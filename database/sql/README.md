@@ -77,12 +77,13 @@ Run hanya kalau klinik mau aktifkan integrasi SatuSehat (kirim FHIR ke Kemenkes)
 
 ### 🆕 `install_bundle_fitur_lanjutan.sql` — fitur lanjutan (Juni 2026, + SatuSehat Sep 2026)
 
-Gabungan idempotent dari 7 file referensi (file aslinya tetap ada sbg dokumentasi:
+Gabungan idempotent dari 8 file referensi (file aslinya tetap ada sbg dokumentasi:
 `create_tkmst_signa_catatans.sql`, `create_penerimaan_non_medis.sql`,
 `create_kartu_stock_non_medis.sql`, `alter_users_add_last_seen.sql`,
 `2026_09_11_alter_skmst_products_add_satusehat.sql`,
 `2026_09_11_alter_skmst_radiologis_add_loinc.sql`,
-`2026_09_11_alter_penunjang_add_klinis_desc.sql`).
+`2026_09_11_alter_penunjang_add_klinis_desc.sql`,
+`2026_09_21_create_sktxn_ttds.sql`).
 
 | Section | Object | Dipakai oleh | Idempotency |
 |---------|--------|--------------|-------------|
@@ -93,6 +94,7 @@ Gabungan idempotent dari 7 file referensi (file aslinya tetap ada sbg dokumentas
 | **KFA master obat** | `SKMST_PRODUCTS.PRODUCT_ID_SATUSEHAT` + `PRODUCT_NAME_SATUSEHAT` + index | Master Produk Apotek (tab KFA), kartu SatuSehat MedicationRequest & MedicationDispense | ✅ per-kolom check |
 | **LOINC master radiologi** | `SKMST_RADIOLOGIS.LOINC_CODE` + `LOINC_DISPLAY` + index | Master Radiologis, kartu SatuSehat Radiologi | ✅ per-kolom check (juga dibuat `install_bundle_satusehat.sql` — no-op kalau sudah) |
 | **Ket. klinis order penunjang** | `SKTXN_CHECKUPHDRS.KLINIS_DESC` + `SKTXN_RJRADS.KLINIS_DESC` (`VARCHAR2(500)`) | Form order Lab & Radiologi EMR RJ (wajib diisi), Daftar Laborat, Display Pasien Laborat, Radiologi RJ | ✅ per-kolom check |
+| **TTD pasien/wali/saksi** | `SKTXN_TTDS` (`TTD_NO` PK, `REG_NO`, `TTD_DATE`, `TTD_DATA` CLOB) + `SEQ_TTDS` + index `SKTXN_TTDS_REG_NO_IX` | General Consent & Inform Consent EMR RJ (`App\Support\TtdPasien`) — JSON kunjungan menyimpan referensi `TTD:<no>`, bukan base64 | ✅ per-objek check; **tanpa DROP** (bukti tanda tangan) |
 
 #### 🩺 Dua SQL SatuSehat baru (11 Sep 2026) — bisa dijalankan terpisah
 
@@ -122,6 +124,21 @@ sqlplus siklik/<pwd>@//<host>:1521/<service> @database/sql/2026_09_11_alter_penu
 > menampilkan `-`. Sesudah SQL jalan, order berikutnya langsung menyimpan & menampilkannya —
 > order lama tetap kosong. Radiologi: keterangan klinis tampil di **Transaksi RJ → Administrasi
 > → Radiologi**; `SKVIEW_RADS` (riwayat radiologi rekam medis) belum mengekspos kolom ini.
+
+#### ✍️ Gambar TTD pasien/wali/saksi (21 Sep 2026)
+
+| File | Isi | Kenapa perlu |
+|------|-----|--------------|
+| `2026_09_21_create_sktxn_ttds.sql` | `SKTXN_TTDS` (`TTD_NO NUMBER` PK dari `SEQ_TTDS`, `REG_NO VARCHAR2(10)`, `TTD_DATE DATE`, `TTD_DATA CLOB`) + index `SKTXN_TTDS_REG_NO_IX` | TTD hasil signature-pad (±27 KB base64 per TTD) selama ini disimpan inline di JSON kunjungan `SKTXN_RJHDRS.DATADAFTARPOLIRJ_JSON`, membengkakkan CLOB yang dibaca semua komponen EMR dan ikut snapshot Livewire tiap request. Kini JSON cukup menyimpan `TTD:<no>`; gambar dibaca hanya saat form dibuka/dicetak. Padanan sirus: `RSTXN_TTDS` (`docs/ddl-ttd-pasien.sql`). |
+
+```bash
+sqlplus siklik/<pwd>@//<host>:1521/<service> @database/sql/2026_09_21_create_sktxn_ttds.sql
+```
+
+> **Sebelum SQL ini dijalankan aplikasi TIDAK error** — `App\Support\TtdPasien::tabelTersedia()` (cache 5 menit)
+> mengembalikan `false` dan TTD tetap disimpan inline seperti sebelumnya. Data lama **tidak dimigrasi**: field JSON
+> yang sama menampung `data:image/...` (lama) maupun `TTD:<no>` (baru), diselesaikan `TtdPasien::sumberGambar()`.
+> Baris tabel bersifat log (tak pernah di-UPDATE/DELETE aplikasi; TTD ulang = baris baru), skrip **tidak punya bagian DROP**.
 
 > Sesudah kolom KFA ada, isi kodenya lewat **Master → Apotek → Master Produk** (bagian
 > "SATUSEHAT — Kode KFA", input manual dari `kfa.kemkes.go.id`). Baris tanpa KFA ditandai

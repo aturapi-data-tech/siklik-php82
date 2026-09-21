@@ -47,6 +47,15 @@ satu baris per kunjungan RJ. Aksesnya lewat `App\Http\Traits\Txn\Rj\EmrRJTrait`:
 → ubah **hanya key modulnya** → `updateJsonRJ` → `appendAdminLogRJ(..., 'MR')`.
 Muat entri lama dengan `array_replace_recursive(defaultForm(), $tersimpan)` supaya record legacy aman.
 
+**Gambar TTD pasien/wali/saksi TIDAK inline** (sejak 21 Sep 2026): `setSignature*()` →
+`App\Support\TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null)` → field
+`signature`/`signatureSaksi` berisi referensi `TTD:<no>` ke tabel `SKTXN_TTDS`
+(`database/sql/2026_09_21_create_sktxn_ttds.sql`; fallback inline otomatis bila tabel belum ada).
+Nilai lama data-URL tetap ada & tak dimigrasi. Render ke `<img>` **selalu**
+`TtdPasien::sumberGambar($nilai)` — di layar sudah ditangani `x-signature.signature-result`,
+di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus baris uji **per PK**
+(`whereIn('ttd_no', $dibuat)`), jangan `delete()` polos.
+
 > **JANGAN mengubah bentuk node JSON yang sudah tersimpan.** Menambah flag baru
 > (mis. `finalized`) dilarang tanpa alasan kuat — status final diturunkan dari data
 > yang sudah ada (lihat aturan #1).
@@ -101,7 +110,8 @@ Muat entri lama dengan `array_replace_recursive(defaultForm(), $tersimpan)` supa
    `x-signature.ttd-gambar :code="…"` → `App\Support\TtdUser::urlDariKode()`.
 10. **Saksi WAJIB saat kunci di dokumen yang memang punya saksi** (Inform Consent:
    `saksi` + `signatureSaksi` `required`). Modul tanpa saksi tidak usah dipaksa punya saksi.
-11. **Cetak PDF/viewer: path gambar TTD WAJIB `TtdUser::pathBerkasDariKode($kode)`** —
+11. **Cetak PDF/viewer: path gambar TTD PETUGAS WAJIB `TtdUser::pathBerkasDariKode($kode)`**, gambar TTD
+   PASIEN/SAKSI WAJIB `TtdPasien::sumberGambar($nilai)` (jangan `src="{{ $consent['signature'] }}"` mentah) —
    jangan `public_path('storage/' . $nilai)` sendiri (kolom `myuser_ttd_image` punya dua
    format; format nama-berkas-saja gagal `file_exists`). Siklik **tidak punya** directive
    `@ttdSrc()`. `DokumenViewSupportTrait::dvTtdPath()` sudah mendelegasikan ke sana.

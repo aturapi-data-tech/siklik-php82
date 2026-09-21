@@ -1,4 +1,5 @@
 {{-- resources/views/pages/components/modul-dokumen/rj/general-consent/cetak-general-consent-rj-print.blade.php --}}
+@use('App\Support\TtdPasien')
 
 <x-pdf.layout-a4-with-out-background title="FORMULIR PERSETUJUAN UMUM (GENERAL CONSENT)">
 
@@ -126,7 +127,7 @@
 
                             <div class="text-center my-1">
                                 @if (!empty($consent['signature']))
-                                    <img src="{{ $consent['signature'] }}" class="h-16" alt="Tanda Tangan Pasien" />
+                                    <img src="{{ TtdPasien::sumberGambar($consent['signature']) }}" class="h-16" alt="Tanda Tangan Pasien" />
                                 @else
                                     <div class="h-16">&nbsp;</div>
                                 @endif

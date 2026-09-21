@@ -1,7 +1,7 @@
 -- =============================================================================
 -- File   : install_bundle_fitur_lanjutan.sql
 -- Tujuan : Bundle SEMUA SQL fitur lanjutan siklik-php82 (Juni 2026) dalam 1 file.
---          Gabungan idempotent dari 7 file referensi:
+--          Gabungan idempotent dari 8 file referensi:
 --            01  create_tkmst_signa_catatans.sql   — LOV catatan khusus signa e-resep
 --            02  create_penerimaan_non_medis.sql   — master + penerimaan + hutang non-medis
 --            03  create_kartu_stock_non_medis.sql  — saldo awal + opname + view mutasi non-medis
@@ -9,6 +9,7 @@
 --            05  2026_09_11_alter_skmst_products_add_satusehat.sql  — kolom KFA master obat
 --            06  2026_09_11_alter_skmst_radiologis_add_loinc.sql    — kolom LOINC master radiologi
 --            07  2026_09_11_alter_penunjang_add_klinis_desc.sql     — kolom Diagnosis/Ket. Klinis order penunjang
+--            08  2026_09_21_create_sktxn_ttds.sql                   — tabel gambar TTD pasien/wali/saksi (SKTXN_TTDS)
 --
 --          Catatan stok non-medis: stok TUNGGAL di SKMST_PRODUCTNONS.QTY_BOX
 --          (tanpa lokasi/transfer). Tabel ini TANPA trigger legacy — qty_box
@@ -40,7 +41,7 @@ PROMPT ╚═══════════════════════�
 -- SECTION 01 — SKMST_SIGNA_CATATANS (LOV catatan khusus signa e-resep)
 -- =============================================================================
 PROMPT
-PROMPT ─── [1/7] SKMST_SIGNA_CATATANS ───────────────────────────────
+PROMPT ─── [1/8] SKMST_SIGNA_CATATANS ───────────────────────────────
 
 DECLARE
     v_count NUMBER;
@@ -79,7 +80,7 @@ END;
 --   rcv_status: H=hutang, L=lunas, F=batal, A=daftar tunggu/rollback.
 -- =============================================================================
 PROMPT
-PROMPT ─── [2/7] Penerimaan Non-Medis (6 tabel + 5 sequence) ────────
+PROMPT ─── [2/8] Penerimaan Non-Medis (6 tabel + 5 sequence) ────────
 
 DECLARE
     v_count NUMBER;
@@ -244,7 +245,7 @@ END;
 -- SECTION 03 — Kartu Stock NON-MEDIS (saldo awal + opname + view mutasi)
 -- =============================================================================
 PROMPT
-PROMPT ─── [3/7] Kartu Stock Non-Medis ──────────────────────────────
+PROMPT ─── [3/8] Kartu Stock Non-Medis ──────────────────────────────
 
 DECLARE
     v_count NUMBER;
@@ -324,7 +325,7 @@ COMMENT ON TABLE skview_iostockwhsnon IS 'View mutasi stok non-medis: RCV (pener
 -- SECTION 04 — USERS: kolom tracking aktivitas (halaman User Online)
 -- =============================================================================
 PROMPT
-PROMPT ─── [4/7] USERS.LAST_SEEN_AT + LAST_SEEN_ROUTE ───────────────
+PROMPT ─── [4/8] USERS.LAST_SEEN_AT + LAST_SEEN_ROUTE ───────────────
 
 DECLARE
     v_count NUMBER;
@@ -363,7 +364,7 @@ COMMIT;
 -- bisa dikirim ke SATUSEHAT (MedicationRequest & MedicationDispense).
 -- =============================================================================
 PROMPT
-PROMPT ─── [5/7] SKMST_PRODUCTS.PRODUCT_ID_SATUSEHAT + _NAME_ ───────
+PROMPT ─── [5/8] SKMST_PRODUCTS.PRODUCT_ID_SATUSEHAT + _NAME_ ───────
 
 DECLARE
     v_count NUMBER;
@@ -412,7 +413,7 @@ COMMIT;
 -- tapi memakai LOINC generik 18748-4 untuk semua pemeriksaan (dan melaporkannya).
 -- =============================================================================
 PROMPT
-PROMPT ─── [6/7] SKMST_RADIOLOGIS.LOINC_CODE + LOINC_DISPLAY ────────
+PROMPT ─── [6/8] SKMST_RADIOLOGIS.LOINC_CODE + LOINC_DISPLAY ────────
 
 DECLARE
     v_count NUMBER;
@@ -466,7 +467,7 @@ COMMIT;
 -- SKTXN_CHECKUPHDRS.KLINIS_DESC.
 -- =============================================================================
 PROMPT
-PROMPT ─── [7/7] SKTXN_CHECKUPHDRS + SKTXN_RJRADS: KLINIS_DESC ──────
+PROMPT ─── [7/8] SKTXN_CHECKUPHDRS + SKTXN_RJRADS: KLINIS_DESC ──────
 
 DECLARE
     v_count NUMBER;
@@ -495,6 +496,57 @@ END;
 
 COMMIT;
 
+-- =============================================================================
+-- [8/8] SKTXN_TTDS + SEQ_TTDS — gambar TTD pasien/wali/saksi
+--       (= 2026_09_21_create_sktxn_ttds.sql). JSON EMR menyimpan referensi
+--       "TTD:<no>"; sebelum tabel ada, app tetap menyimpan inline (fallback).
+-- =============================================================================
+PROMPT
+PROMPT ─── [8/8] SKTXN_TTDS + SEQ_TTDS (gambar TTD pasien) ──────────
+
+DECLARE
+    v_count NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_count FROM user_tables WHERE table_name = 'SKTXN_TTDS';
+    IF v_count = 0 THEN
+        EXECUTE IMMEDIATE q'[
+            CREATE TABLE sktxn_ttds (
+                ttd_no    NUMBER        NOT NULL,
+                reg_no    VARCHAR2(10),
+                ttd_date  DATE          NOT NULL,
+                ttd_data  CLOB,
+                CONSTRAINT sktxn_ttds_pk PRIMARY KEY (ttd_no)
+            )]';
+        EXECUTE IMMEDIATE q'[COMMENT ON TABLE sktxn_ttds IS 'Gambar TTD pasien/wali/saksi dari signature-pad. JSON EMR menyimpan referensi TTD:<TTD_NO>. Baris tak pernah diubah/dihapus aplikasi (TTD ulang = baris baru)']';
+        EXECUTE IMMEDIATE q'[COMMENT ON COLUMN sktxn_ttds.ttd_no IS 'PK dari SEQ_TTDS - angka di referensi TTD:<no> dalam JSON dokumen']';
+        EXECUTE IMMEDIATE q'[COMMENT ON COLUMN sktxn_ttds.reg_no IS 'No. RM pemilik dokumen (SKMST_PASIENS.REG_NO) - satu-satunya penyaring lewat SQL']';
+        EXECUTE IMMEDIATE q'[COMMENT ON COLUMN sktxn_ttds.ttd_date IS 'Waktu goresan diterima server']';
+        EXECUTE IMMEDIATE q'[COMMENT ON COLUMN sktxn_ttds.ttd_data IS 'data-URL apa adanya (image/png). Peran penanda tangan & modul tetap di JSON dokumen']';
+        DBMS_OUTPUT.PUT_LINE('  + tabel SKTXN_TTDS dibuat');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('  = SKTXN_TTDS sudah ada — skip');
+    END IF;
+
+    SELECT COUNT(*) INTO v_count FROM user_indexes WHERE index_name = 'SKTXN_TTDS_REG_NO_IX';
+    IF v_count = 0 THEN
+        EXECUTE IMMEDIATE 'CREATE INDEX sktxn_ttds_reg_no_ix ON sktxn_ttds (reg_no)';
+        DBMS_OUTPUT.PUT_LINE('  + index SKTXN_TTDS_REG_NO_IX dibuat');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('  = SKTXN_TTDS_REG_NO_IX sudah ada — skip');
+    END IF;
+
+    SELECT COUNT(*) INTO v_count FROM user_sequences WHERE sequence_name = 'SEQ_TTDS';
+    IF v_count = 0 THEN
+        EXECUTE IMMEDIATE 'CREATE SEQUENCE seq_ttds START WITH 1 INCREMENT BY 1 NOCACHE';
+        DBMS_OUTPUT.PUT_LINE('  + sequence SEQ_TTDS dibuat');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('  = SEQ_TTDS sudah ada — skip');
+    END IF;
+END;
+/
+
+COMMIT;
+
 PROMPT
 PROMPT ╔════════════════════════════════════════════════════════════╗
 PROMPT ║  SIKLIK-PHP82 INSTALL BUNDLE FITUR LANJUTAN — SELESAI ✓    ║
@@ -510,4 +562,5 @@ PROMPT ║    SELECT COUNT(*) FROM skmst_radiologis                   ║
 PROMPT ║     WHERE loinc_code IS NOT NULL;                          ║
 PROMPT ║    SELECT column_name FROM user_tab_columns                ║
 PROMPT ║     WHERE column_name = 'KLINIS_DESC';                     ║
+PROMPT ║    SELECT COUNT(*) FROM sktxn_ttds;                        ║
 PROMPT ╚════════════════════════════════════════════════════════════╝

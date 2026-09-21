@@ -261,6 +261,30 @@ Untuk layar, jangan menyusun `<img>` sendiri — pakai komponen baku:
 Komponen itu memanggil `x-signature.ttd-gambar :code=...` → `TtdUser::urlDariKode()`.
 Kartu stempel bespoke (div nama/Kode/tanggal rata tengah) **dilarang** di modul dokumen.
 
+## 6b. Gambar TTD pasien/wali/saksi — `App\Support\TtdPasien` (WAJIB)
+
+TTD hasil `x-signature.signature-pad` (pasien, wali, saksi) **bukan** berkas di `storage/` —
+sejak 21 Sep 2026 gambarnya disimpan di tabel `SKTXN_TTDS` dan field JSON dokumen hanya
+memuat referensi. Field yang sama menampung dua format:
+
+| Nilai di JSON | Arti |
+|---|---|
+| `data:image/png;base64,…` | TTD warisan, inline (tidak dimigrasi) |
+| `TTD:184223` | TTD baru — gambar di `SKTXN_TTDS.TTD_DATA`, PK `TTD_NO` |
+
+Blade cetak & viewer tidak boleh menaruh nilai itu langsung ke `src`:
+
+```blade
+@use('App\Support\TtdPasien')
+…
+<img src="{{ TtdPasien::sumberGambar($consent['signature']) }}" class="h-16" alt="TTD Pasien">
+```
+
+`sumberGambar()` mengembalikan data-URL untuk kedua format ('' bila kosong/tak ditemukan) dan
+meng-cache per request, jadi dompdf maupun layar menerima gambar yang sama. Penyimpanan
+(`TtdPasien::simpan($dataUrl, $regNo)`) hanya di `setSignature*()` komponen dokumen —
+lihat `docs/modul-dokumen-rj-pattern.md` §2. DDL: `database/sql/2026_09_21_create_sktxn_ttds.sql`.
+
 ## 7. Komponen layout PDF & Tailwind compile
 
 Layout PDF yang dipakai: `resources/views/components/pdf/layout-a4-with-out-background.blade.php` (atau `layout-a4`, `layout-sep` untuk BPJS).

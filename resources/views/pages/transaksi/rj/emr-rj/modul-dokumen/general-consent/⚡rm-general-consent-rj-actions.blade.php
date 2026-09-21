@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Support\TtdPasien;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, WithRenderVersioningTrait;
@@ -206,8 +207,11 @@ new class extends Component {
             return;
         }
 
-        $this->signature = $dataUrl;
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signature'] = $dataUrl;
+        // Gambar ke SKTXN_TTDS; di JSON cukup referensi "TTD:<no>" (fallback inline bila tabel belum ada).
+        $nilaiTtd = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
+
+        $this->signature = $nilaiTtd;
+        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signature'] = $nilaiTtd;
         $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signatureDate'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
     }
 
