@@ -10,6 +10,8 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Support\TtdPasien;
+use App\Support\Clause\GeneralConsentClause;
+use Illuminate\Support\Facades\Cache;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, WithRenderVersioningTrait;
@@ -69,7 +71,10 @@ new class extends Component {
     {
         $default = $this->getDefaultGeneralConsent();
         $current = $this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? [];
+        // Versi klausul: stempel tersimpan dipertahankan; record lama berisi TTD tanpa stempel = LEGACY (v1),
+        // jangan diam-diam naik ke CURRENT (docs/clause-versioning.md).
         $this->dataDaftarPoliRJ['generalConsentPasienRJ'] = array_replace_recursive($default, $current);
+        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['clauseVersion'] = GeneralConsentClause::versiUntukRecord($current);
     }
 
     /* ===============================
@@ -460,7 +465,26 @@ new class extends Component {
             'petugasPemeriksa' => '',
             'petugasPemeriksaCode' => '',
             'petugasPemeriksaDate' => '',
+            // Versi teks klausul yang berlaku saat record dibuat (clause versioning) — cetak ulang
+            // memakai redaksi saat TTD. rendering() menimpanya dengan versiUntukRecord() untuk record lama.
+            'clauseVersion' => GeneralConsentClause::CURRENT,
         ];
+    }
+
+    /**
+     * Versi klausul yang dirender form. Dibaca lewat method (bukan `$consent['clauseVersion']` di
+     * template): data view Volt diambil SEBELUM hook rendering(), jadi stempel yang baru dipasang
+     * rendering() belum terlihat template pada request yang sama.
+     */
+    public function versiKlausul(): string
+    {
+        return GeneralConsentClause::versiUntukRecord($this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? []);
+    }
+
+    /** Nama klinik untuk klausul di layar (cetak mengambil dari identitasRs sendiri). */
+    public function namaKlinik(): string
+    {
+        return (string) Cache::remember('identitas.int_name', 3600, fn() => DB::table('skmst_identitases')->value('int_name') ?? '');
     }
 
     /* ===============================

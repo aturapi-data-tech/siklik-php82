@@ -3,7 +3,7 @@
 > Bagian dari [Standar UI & Komponen](standar-ui-komponen.md). Lihat juga
 > [Standar Komponen Tombol](standar-komponen-tombol.md),
 > [Pola Dokumen Viewer](dokumen-view-pattern.md), dan
-> [TTD Pattern di PDF Print](ttd-pattern-pdf-print.md).
+> [TTD Pattern di PDF Print](ttd-pattern-pdf-print.md), [Clause Versioning](clause-versioning.md) (teks klausul General Consent per versi).
 >
 > Ringkasan aturan untuk agen: `.claude/skills/modul-dokumen/SKILL.md`.
 
@@ -138,6 +138,10 @@ try {
   **Jangan** `src="{{ $consent['signature'] }}"` mentah — nilai baru berupa `TTD:<no>`, bukan
   gambar. Baris `SKTXN_TTDS` tak pernah di-UPDATE/DELETE aplikasi; Hapus & Ulangi TTD = baris baru,
   baris yatim (petugas batal simpan) wajar.
+- **Teks klausul legal = clause versioning** (`docs/clause-versioning.md`): General Consent membaca
+  `App\Support\Clause\GeneralConsentClause` di layar & cetak lewat `x-consent.general-consent-rj`,
+  record menstempel `clauseVersion` (`CURRENT` = v2; legacy tanpa stempel → v1). Jangan hardcode
+  redaksi klausul di komponen/cetak; ubah teks = tambah versi baru.
 - **Cetak/viewer: path gambar TTD PETUGAS WAJIB `App\Support\TtdUser::pathBerkasDariKode($kode)`**
   (`DokumenViewSupportTrait::dvTtdPath()` sudah mendelegasikan). Jangan menyusun
   `public_path('storage/' . $nilai)` sendiri; siklik **tidak punya** directive `@ttdSrc()`.

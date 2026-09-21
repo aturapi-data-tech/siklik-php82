@@ -1,5 +1,6 @@
 {{-- resources/views/pages/components/modul-dokumen/rj/general-consent/cetak-general-consent-rj-print.blade.php --}}
 @use('App\Support\TtdPasien')
+@use('App\Support\Clause\GeneralConsentClause')
 
 <x-pdf.layout-a4-with-out-background title="FORMULIR PERSETUJUAN UMUM (GENERAL CONSENT)">
 
@@ -31,10 +32,6 @@
         $rsName = $identitasRs->int_name ?? 'KLINIK MADINAH PRATAMA';
         $rsAddress = $identitasRs->int_address ?? '';
         $rsCity = $identitasRs->int_city ?? 'Tulungagung';
-        $agreementText = ($consent['agreement'] ?? '1') === '1' ? 'SETUJU' : 'TIDAK SETUJU';
-        $agreementClass =
-            ($consent['agreement'] ?? '1') === '1' ? 'font-bold text-green-700' : 'font-bold text-red-700';
-
         $hubunganMap = [
             'pasien' => 'Pasien Sendiri',
             'suami' => 'Suami',
@@ -54,62 +51,10 @@
         {{-- ── ISI PERSETUJUAN ── --}}
         <tr>
             <td colspan="4" class="border border-black px-2 py-2 text-[10px] leading-relaxed">
-                <p>
-                    Saya yang bertanda tangan di bawah ini, <strong>{{ strtoupper($consent['wali'] ?? '-') }}</strong>
-                    (sebagai <strong>{{ $hubunganText }}</strong> pasien), menyatakan bahwa saya telah mendapat
-                    penjelasan yang cukup mengenai tujuan, prosedur, risiko, dan manfaat dari pelayanan medis yang
-                    akan diberikan di <strong>{{ $rsName }}</strong>, dengan bahasa yang saya pahami.
-                </p>
-                <br>
-                <p>
-                    Dengan ini saya menyatakan <strong class="{{ $agreementClass }}">{{ $agreementText }}</strong>
-                    untuk menerima pelayanan kesehatan, pemeriksaan, dan tindakan yang diperlukan sesuai dengan
-                    standar pelayanan medis yang berlaku di klinik ini.
-                </p>
-                <br>
-                <p>
-                    Saya memahami bahwa:
-                </p>
-                <p style="padding-left: 12px;">
-                    1. Saya berhak mendapat informasi yang jelas mengenai kondisi kesehatan, diagnosis, prosedur,
-                    risiko, dan alternatif tindakan.<br>
-                    2. Saya berhak menolak/menghentikan tindakan, termasuk pelayanan resusitasi, setelah mendapat
-                    penjelasan.<br>
-                    3. Saya berhak meminta konsultasi dokter lain (<em>second opinion</em>) bila diperlukan.<br>
-                    4. Klinik menjaga kerahasiaan informasi medis saya sesuai ketentuan yang berlaku.<br>
-                    5. Saya bertanggung jawab atas biaya pelayanan sesuai ketentuan klinik.<br>
-                    6. Untuk tindakan invasif, pembedahan, anestesi, transfusi darah, dan tindakan berisiko tinggi
-                    akan diminta <em>persetujuan tindakan (informed consent)</em> tersendiri.
-                </p>
-                <br>
-                <p>
-                    <strong>Pihak yang Diberi Akses Informasi Medis:</strong>
-                </p>
-                @php $pihakList = collect($consent['pihakInfoMedis'] ?? [])->filter(fn($r) => !empty(trim($r['nama'] ?? ''))); @endphp
-                @if ($pihakList->count() > 0)
-                    <table class="w-full mt-1 text-[9px] border-collapse">
-                        <thead>
-                            <tr>
-                                <th class="border border-black px-1 py-0.5 w-6">No</th>
-                                <th class="border border-black px-1 py-0.5">Nama</th>
-                                <th class="border border-black px-1 py-0.5">Hubungan</th>
-                                <th class="border border-black px-1 py-0.5">No. HP</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($pihakList as $i => $row)
-                                <tr>
-                                    <td class="border border-black px-1 py-0.5 text-center">{{ $i + 1 }}</td>
-                                    <td class="border border-black px-1 py-0.5">{{ $row['nama'] ?? '-' }}</td>
-                                    <td class="border border-black px-1 py-0.5">{{ $row['hubungan'] ?? '-' }}</td>
-                                    <td class="border border-black px-1 py-0.5">{{ $row['noHp'] ?? '-' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @else
-                    <p style="padding-left:12px;"><em>Belum ada pihak yang ditunjuk.</em></p>
-                @endif
+                {{-- Teks klausul dari satu sumber (App\Support\Clause\GeneralConsentClause) dengan VERSI TERSIMPAN
+                     di record; fallback LEGACY (v1) untuk record lama tanpa stempel — BUKAN null (= CURRENT). --}}
+                <x-consent.general-consent-rj mode="print" :consent="$consent" :rsName="$rsName"
+                    :version="$consent['clauseVersion'] ?? GeneralConsentClause::LEGACY" />
             </td>
         </tr>
 
