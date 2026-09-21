@@ -26,8 +26,11 @@ tab di hub `⚡modul-dokumen-rj.blade.php`. Blade cetak PDF di
 `resources/views/pages/components/modul-dokumen/rj/<dok>/`. Viewer rekam medis di
 `resources/views/pages/components/rekam-medis/rj/dokumen-view/`.
 
-Template General/Inform Consent dipecah ke `<dok>/partials/*.blade.php` (kartu-ringkas, modal-header,
-form-*, tabel-entri, modal-footer) yang di-`@include` dari komponen ⚡. Blok PHP tetap di ⚡; partial
+Template General/Inform Consent dipecah ke `<dok>/partials/*.blade.php` (General: `form-persetujuan`,
+`modal-footer`; Inform: `form-entri`, `tabel-entri`) yang di-`@include` dari komponen ⚡. Kartu, header modal,
+banner, footer dua layar, tabel daftar, badge status & sel Aksi = **komponen baku `x-modul-dokumen.*`**
+(`resources/views/components/modul-dokumen/`, 9 berkas, `docs/modul-dokumen-rj-pattern.md` §6a) — jangan
+menulis markupnya sendiri; butuh variasi → tambah prop/slot di komponen. Blok PHP tetap di ⚡; partial
 memakai properti komponen & `$this`. Variabel `@php` lokal TIDAK bocor antar-partial.
 
 ## Penyimpanan: satu CLOB, banyak node
@@ -84,7 +87,10 @@ di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus ba
 4. **Buka kunci hanya mencabut TTD PETUGAS.** TTD pasien/wali & saksi DIPERTAHANKAN
    (tak boleh dihapus sepihak oleh staf). Wajib `appendAdminLogRJ(..., 'MR')` yang
    menyebut pelakunya.
-5. **Tombol aksi per entri = komponen baku, tinggi 40px, tanpa `px-2 py-1 text-xs`:**
+5. **Sel Aksi tabel daftar = `<x-modul-dokumen.aksi-entri kunci :final :terkunci …>`** (Lanjutkan · Lihat ·
+   Cetak │ Buka Kunci · Hapus; Gate `dokumen.bukaKunci`/`dokumen.hapus` di dalam komponen, guard server
+   tetap wajib; nama method bawaan `editEntri/lihat/cetak/bukaKunci/hapus`, `""` = tombol tidak ada).
+   Di luar tabel daftar, tombol aksi per entri = komponen baku, tinggi 40px, tanpa `px-2 py-1 text-xs`:
    `<x-cetak-button>` (ikon biru), `<x-lihat-button>` (ikon mata),
    `<x-hapus-button action="hapus('…')" …>` (ikon tong sampah merah, dialog modal),
    Buka Kunci = `<x-confirm-button variant="warning-soft">` (kuning — aksi koreksi, bukan merah).
@@ -92,8 +98,10 @@ di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus ba
    `whitespace-nowrap`); kelompok berisiko dibungkus
    `<div class="flex items-center gap-2 pl-3 ml-1 border-l border-hairline dark:border-gray-700">`
    yang **hanya dirender bila user punya salah satu hak** (supaya tak menyisakan garis kosong).
-6. **Tabel daftar entri (modul multi-entri)** — `<table class="ds-table ds-table-entri">`,
-   kolom `[▸] Tanggal · ringkasan khas modul · Petugas (TTD) · Status · Aksi`, **tanpa kolom No**.
+6. **Tabel daftar entri (modul multi-entri)** — `<x-modul-dokumen.tabel-daftar :kolom="['', 'Tanggal', …, 'Aksi' => 'ds-c']">`
+   (di dalamnya `ds-table ds-table-entri`), kolom `[▸] Tanggal · ringkasan khas modul · Petugas (TTD) · Status · Aksi`,
+   **tanpa kolom No**; `@empty` → `<x-modul-dokumen.baris-kosong :kolom="N" />`; Status =
+   `<x-modul-dokumen.status-entri :final>`; layar daftar polos (kartu berbingkai hanya `diForm()`).
    Kolom pertama panah rincian: `<tbody wire:key x-data="{ open: false }">`,
    `<tr @click="open = !open">` + `<svg :class="{ 'rotate-90': open }">`, lalu
    `<tr x-show="open" x-cloak><td colspan="N"><dl class="… md:grid-cols-2">`. Semua mulai
@@ -102,8 +110,9 @@ di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus ba
    strtotime(strtr($entri['signatureDate'] ?? '', '/', '-')))->values()->all()` —
    **jangan** `array_reverse` (itu urutan simpan), **jangan** `Carbon::parse` (menebak m/d/Y),
    **jangan** `Carbon::createFromFormat` (exception untuk satu entri menyimpang → modal 500).
-8. **Kolom "Petugas (TTD)" hanya menampilkan nama bila entri final**; draft →
-   `<x-badge variant="danger">Belum TTD</x-badge>`, walau data lama membawa stempel tertinggal.
+8. **Kolom "Petugas (TTD)" = `<x-modul-dokumen.status-ttd :nama="$entriIsFinal ? ($entri['dokter'] ?? '') : ''" />`**
+   — pemanggil hanya mengirim nama bila entri final; draft otomatis badge merah `Belum TTD`, walau data
+   lama membawa stempel tertinggal. `:sudah` untuk TTD pasien/saksi tanpa nama, `:waktu` menambah jam.
 9. **Stempel petugas di layar = `x-signature.ttd-petugas`** (`:framed="false"`,
    `:locked="true"` pada keadaan sudah TTD/terkunci, `:allowClear="false"`). Kartu stempel
    bespoke (div nama/Kode/tanggal rata tengah) **DILARANG**. Gambar TTD user lewat
@@ -116,15 +125,23 @@ di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus ba
    format; format nama-berkas-saja gagal `file_exists`). Siklik **tidak punya** directive
    `@ttdSrc()`. `DokumenViewSupportTrait::dvTtdPath()` sudah mendelegasikan ke sana.
    Tabel `USERS` siklik **tidak punya `emp_id`** — pencarian selalu `myuser_code`.
+11b. **Susunan modal & kartu = komponen baku**: modal = `<x-modul-dokumen.header judul ikon jalur="RJ" :jumlah :readOnly>deskripsi</…>`
+   (slot `badge`) → display pasien → isi `flex-1 px-4 py-4 bg-surface-soft/70` (banner
+   `<x-modul-dokumen.banner jenis="terkunci|lihat|lanjut">`, kondisi `@if` tetap di modul) → footer:
+   dua layar `<x-modul-dokumen.footer :formulir="$this->diForm()" :terkunci :bisaSimpan :mengedit>petunjuk</…>`,
+   sekali-entri footer sendiri (Tutup · Cetak · Simpan Draft). Kartu di tab =
+   `<x-modul-dokumen.kartu judul :jumlah satuan tombol :nonaktif>` + slot `deskripsi`/`badge`/`ringkasan`/bawaan
+   (pratinjau 3 entri terbaru, tetap tampil saat kosong); Suket `:tampilTombol="false"` (formulir inline).
+   Prop di-escape → tulis `&` asli; slot = HTML → `&amp;`.
 12. **Penanda "ada data" di hub** — tiap tab di `⚡modul-dokumen-rj.blade.php` wajib
    menampilkan badge saat modulnya berisi: **multi** → jumlah entri
    (`{{ $this->jumlahInformConsent() }}`), **sekali-entri** → `&#10003;`
    (`$this->generalConsentTerisi()`, `$this->suketTerisi()`). Gaya seragam
    `<x-badge variant="success" class="text-[10px] px-1.5 py-0">`. Hitungannya di **method
    komponen**, bukan logika di `@php` template.
-13. **Deskripsi panjang pakai `<x-deskripsi-ringkas>`** (> ~90 karakter), di dalam baris judul
-   `flex items-baseline flex-1 gap-2 min-w-0` — tanpa `min-w-0` di induknya `truncate` tak
-   menggigit dan kartunya melar.
+13. **Deskripsi panjang** → slot `deskripsi` kartu / slot bawaan header sudah otomatis `<x-deskripsi-ringkas>`
+   (> ~90 karakter). Di luar komponen baku, letakkan di baris judul `flex items-baseline flex-1 gap-2 min-w-0`
+   — tanpa `min-w-0` di induknya `truncate` tak menggigit dan kartunya melar.
 
 ## Verifikasi (WAJIB sebelum lapor selesai)
 

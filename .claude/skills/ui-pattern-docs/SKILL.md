@@ -25,6 +25,7 @@ Sebelum membuat komponen baru, cek apakah polanya sudah ada di `docs/`. Ikuti po
 | Whitelist IP BPJS & proxy VPS (BpjsHttp, config/bpjs.php) | `docs/bpjs-whitelist-ip-proxy.md` |
 | Struktur tabel Oracle (prefix SK, modul, relasi FK) | `docs/struktur-tabel.md` + menu Sistem → Struktur Tabel |
 | Modul dokumen bertanda tangan RJ (consent, surat keterangan): siklus draft→TTD→kunci, tabel daftar entri, gate `dokumen.*` | `docs/modul-dokumen-rj-pattern.md` + skill `modul-dokumen` |
+| Komponen baku modul dokumen `x-modul-dokumen.*` (kartu, header, banner, footer dua layar, tabel-daftar, baris-kosong, status-entri, status-ttd, aksi-entri) | `docs/modul-dokumen-rj-pattern.md` §6a + `resources/views/components/modul-dokumen/` |
 | Stempel TTD petugas di layar — `x-signature.ttd-petugas`, `x-signature.ttd-gambar`, `App\Support\TtdUser` | `docs/ttd-pattern-pdf-print.md` §6 |
 | Editor rich text | `docs/tinymce-editor-pattern.md` |
 | List/lookup stabil (decouple dari filter) | `docs/stable-lookup-list-pattern.md` |

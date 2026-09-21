@@ -481,17 +481,66 @@ new class extends Component {
 ?>
 
 <div>
-    @include('pages.transaksi.rj.emr-rj.modul-dokumen.general-consent.partials.kartu-ringkas')
+    @php
+        $gc = $dataDaftarPoliRJ['generalConsentPasienRJ'] ?? [];
+        $gcSigned = !empty($gc['signature']);
+    @endphp
+
+    {{-- ══ KARTU DI TAB (komponen baku x-modul-dokumen.kartu, docs §6) ══ --}}
+    <x-modul-dokumen.kartu judul="General Consent" tombol="Buka General Consent" :nonaktif="$disabled || !$rjNo">
+        <x-slot:deskripsi>Persetujuan umum pasien terhadap pelayanan rawat jalan, hak &amp; tanggung jawab pasien,
+            pihak yang boleh menerima informasi medis, serta perlindungan data pribadi. Dikunci oleh
+            tanda tangan petugas pemberi penjelasan.</x-slot:deskripsi>
+        <x-slot:badge>
+            @if ($this->entriFinal())
+                <x-badge variant="info" class="shrink-0 whitespace-nowrap">Terkunci</x-badge>
+            @elseif ($gcSigned)
+                <x-badge variant="success" class="shrink-0 whitespace-nowrap">Sudah ditandatangani</x-badge>
+            @else
+                <x-badge variant="warning" class="shrink-0 whitespace-nowrap">Belum ditandatangani</x-badge>
+            @endif
+        </x-slot:badge>
+        <x-slot:ringkasan>
+            @if ($gcSigned)
+                <dl class="grid grid-cols-1 gap-2 text-base sm:grid-cols-4 text-muted dark:text-gray-300">
+                    <div>
+                        <dt class="text-sm uppercase text-muted-soft">Wali</dt>
+                        <dd class="font-medium">{{ $gc['wali'] ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm uppercase text-muted-soft">Persetujuan</dt>
+                        <dd class="font-medium">{{ ($gc['agreement'] ?? '1') === '1' ? 'Setuju' : 'Tidak Setuju' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm uppercase text-muted-soft">Tanggal TTD</dt>
+                        <dd class="font-medium">{{ $gc['signatureDate'] ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        {{-- Nama petugas hanya dikirim bila entri final (aturan #8) --}}
+                        <dt class="text-sm uppercase text-muted-soft">Petugas (TTD)</dt>
+                        <dd class="font-medium">
+                            <x-modul-dokumen.status-ttd :nama="$this->entriFinal() ? ($gc['petugasPemeriksa'] ?? '') : ''" gaya="polos" />
+                        </dd>
+                    </div>
+                </dl>
+            @endif
+        </x-slot:ringkasan>
+    </x-modul-dokumen.kartu>
 
     {{-- ══ MODAL FORM ══ --}}
     <x-modal name="rm-general-consent-rj-{{ $rjNo ?? 'init' }}" size="full" height="full" focusable>
         <div class="flex flex-col min-h-[calc(100vh-8rem)]"
             wire:key="{{ $this->renderKey('modal-general-consent-rj', [$rjNo ?? 'new']) }}">
 
-            @include('pages.transaksi.rj.emr-rj.modul-dokumen.general-consent.partials.modal-header')
+            <x-modul-dokumen.header judul="General Consent" ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" jalur="RJ" :readOnly="$isFormLocked">
+                <x-slot:badge>
+                    <x-modul-dokumen.status-entri :final="$this->entriFinal()" class="shrink-0 whitespace-nowrap" />
+                </x-slot:badge>
+                Persetujuan umum pasien rawat jalan — tampilan ini dapat diputar ke arah pasien
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
-            <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
+            <div class="flex-1 px-4 py-4 bg-surface-soft/70 dark:bg-gray-950/20">
                 <div class="max-w-full mx-auto space-y-4">
 
                     {{-- Display Pasien --}}
@@ -499,28 +548,14 @@ new class extends Component {
                         wire:key="gc-rj-display-pasien-{{ $rjNo ?? 'init' }}" />
 
                     <div
-                        class="p-6 space-y-6 bg-white border border-gray-200 shadow-sm sm:p-8 rounded-2xl dark:bg-gray-900 dark:border-gray-700">
+                        class="p-6 space-y-6 bg-canvas border border-hairline shadow-sm sm:p-8 rounded-2xl dark:bg-gray-900 dark:border-gray-700">
 
                         @if ($isFormLocked)
-                            <div
-                                class="flex items-center gap-2 px-4 py-2.5 text-base font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                EMR terkunci — data tidak dapat diubah.
-                            </div>
+                            <x-modul-dokumen.banner jenis="terkunci" />
                         @endif
 
                         @if ($this->entriFinal() && !$isFormLocked)
-                            <div
-                                class="flex items-center gap-2 px-4 py-2.5 text-base font-medium text-info-deep bg-info-tint border border-info/30 rounded-xl dark:bg-blue-900/20 dark:border-blue-700 dark:text-blue-200">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                Dokumen sudah ditandatangani petugas dan terkunci — buka kunci dulu untuk mengubah.
-                            </div>
+                            <x-modul-dokumen.banner jenis="lihat">Dokumen sudah ditandatangani petugas dan terkunci — buka kunci dulu untuk mengubah.</x-modul-dokumen.banner>
                         @endif
 
                         @if (isset($dataDaftarPoliRJ['generalConsentPasienRJ']))
