@@ -10,6 +10,7 @@ Legenda status: ✅ sudah dijalankan · ⏳ belum · — tidak perlu.
 
 | Tgl | Perubahan | Skrip / perintah | Dev (127.0.0.1) | Produksi | Catatan |
 |---|---|---|---|---|---|
+| 2026-09-21 | Tabel `SKTXN_TTDS` + `SEQ_TTDS` + index `SKTXN_TTDS_REG_NO_IX` (gambar TTD pasien/wali/saksi; JSON kunjungan menyimpan referensi `TTD:<no>`) | `database/sql/2026_09_21_create_sktxn_ttds.sql` (= bundle fitur lanjutan §08) | ✅ | ⏳ | Sebelum tabel ada, TTD tetap inline (`TtdPasien::tabelTersedia()`); data lama tidak dimigrasi. Tanpa bagian DROP (bukti tanda tangan) |
 | 2026-09-11 | Rename prefix tabel/view `DI/IM/LB/RS/SC/TK` → `SKMST_/SKTXN_/SKACC_/SKVIEW_` (93 tabel, 40 view), synonym nama lama untuk siklik-lite, constraint/index `AKAR_KOLOM_PK/FK/UK/IX` | `php artisan siklik:ddl-rename --prefix=SK` → `database/sql/rename-siklik/01…04` (SQL*Plus) | ✅ | ⏳ | Generator dijalankan terhadap DB target dulu. Kode sejak commit `4f4a4be` hanya kenal nama SK. `05_drop_synonym_legacy.sql` hanya setelah siklik-lite pensiun |
 | 2026-09-11 | 39 FK relasi implisit + 42 index kolom FK; drop 27 PL/SQL INVALID (BRPROC_*, APEX); drop 43 sequence tak terpakai | `php artisan siklik:audit-skema` → `database/sql/skema-tahap3/01…03` | ✅ | ⏳ | Laporan `docs/audit-skema.md`. 3 FK NOVALIDATE (ada baris yatim). Rollback `99_rollback.sql` |
 | 2026-06 | Bundle fitur lanjutan: `SKMST_SIGNA_CATATANS`, 6 tabel non-medis + view, `USERS.LAST_SEEN_*` | `database/sql/install_bundle_fitur_lanjutan.sql` §01–04 | ✅ (11 Sep) | ⏳ cek | Idempoten; nama index `SIGNA_CATATANS_ACTIVE_IX` (yang lama 31 karakter gagal) |
@@ -26,6 +27,7 @@ Cara memeriksa server lain: `php artisan siklik:audit-skema` (laporan `docs/audi
 
 | Tgl | Node | Bentuk lama → baru | Cara | Dev | Produksi | Rollback |
 |---|---|---|---|---|---|---|
+| 2026-09-21 | `generalConsentPasienRJ.signature`, `informConsentPasienRJ[].signature` / `signatureSaksi` | data-URL base64 inline (±27 KB) → referensi `TTD:<no>` ke `SKTXN_TTDS`; nilai lama tetap inline | **tanpa migrasi** — dua format dibaca `App\Support\TtdPasien::sumberGambar()`; TTD baru langsung ke tabel begitu DDL terpasang | — | — | tidak perlu (baris tabel tak pernah dihapus) |
 | 2026-09-11 | `anamnesa.alergi` | teks bebas ("-", "tidak ada", kosong) → `adaAlergi` Ya/Tidak + SNOMED 716186003 | **saat dibuka** di anamnesa (`AlergiSnomed::normalisasi`), bukan migrasi massal; record yang belum dibuka tetap lama dan tetap terbaca (`untukCetak`) | — | — | tidak perlu |
 | 2026-09-12 | `anamnesa.alergi.alergiMakanan` (legacy siklik-lite, 20.787 kunjungan) vs `alergiMakan` (kode baru, 420) | key lama tetap ada; **pembaca dua key** `App\Support\Terminologi\AlergiPcare` (form anamnesa saat dibuka, payload PCare `buildKunjunganPayload`); saat simpan key lama dicerminkan dari key baru bila record punya key lama | **tanpa migrasi** (siklik-lite masih membaca key lama); drop key lama = setelah legacy pensiun | — | — | tidak perlu |
 | 2026-09-11 | `pemeriksaan.tandaVital.tingkatKesadaran` | tiga bentuk nilai (kode BPJS `01`, teks lama `Sadar Baik / Alert`, kosong) | dibaca apa adanya (`NyeriKesadaranObservationMap::labelKesadaran`), belum dimigrasi | — | — | — |

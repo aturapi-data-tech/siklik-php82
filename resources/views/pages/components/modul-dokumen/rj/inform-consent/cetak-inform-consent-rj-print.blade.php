@@ -1,4 +1,5 @@
 {{-- resources/views/pages/components/modul-dokumen/rj/inform-consent/cetak-inform-consent-rj-print.blade.php --}}
+@use('App\Support\TtdPasien')
 
 @php
     $isSetuju = ($data['consent']['agreement'] ?? '1') === '1';
@@ -176,7 +177,7 @@
 
                             <div class="text-center my-1">
                                 @if (!empty($consent['signature']))
-                                    <img src="{{ $consent['signature'] }}" class="h-16" alt="TTD Pasien/Wali" />
+                                    <img src="{{ TtdPasien::sumberGambar($consent['signature']) }}" class="h-16" alt="TTD Pasien/Wali" />
                                 @else
                                     <div class="h-16">&nbsp;</div>
                                 @endif
@@ -199,7 +200,7 @@
 
                             <div class="text-center my-1">
                                 @if (!empty($consent['signatureSaksi']))
-                                    <img src="{{ $consent['signatureSaksi'] }}" class="h-16" alt="TTD Saksi" />
+                                    <img src="{{ TtdPasien::sumberGambar($consent['signatureSaksi']) }}" class="h-16" alt="TTD Saksi" />
                                 @else
                                     <div class="h-16">&nbsp;</div>
                                 @endif

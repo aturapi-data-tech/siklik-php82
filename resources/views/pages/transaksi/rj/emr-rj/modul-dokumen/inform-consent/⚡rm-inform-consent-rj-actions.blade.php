@@ -10,6 +10,7 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Dokumen\DokumenViewSupportTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Support\TtdPasien;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, DokumenViewSupportTrait, WithRenderVersioningTrait;
@@ -194,7 +195,8 @@ new class extends Component {
         if ($this->isFormLocked) {
             return;
         }
-        $this->signature = $dataUrl;
+        // Gambar ke SKTXN_TTDS; di JSON cukup referensi "TTD:<no>" (fallback inline bila tabel belum ada).
+        $this->signature = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
         $this->incrementVersion('modal-inform-consent-rj');
     }
 
@@ -212,7 +214,7 @@ new class extends Component {
         if ($this->isFormLocked) {
             return;
         }
-        $this->signatureSaksi = $dataUrl;
+        $this->signatureSaksi = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
         $this->incrementVersion('modal-inform-consent-rj');
     }
 

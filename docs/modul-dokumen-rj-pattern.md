@@ -54,6 +54,14 @@ DB::transaction(function () {
 
 Node yang dipakai sekarang: `suket`, `generalConsentPasienRJ`, `informConsentPasienRJ` (list).
 
+**Gambar TTD pasien/wali/saksi TIDAK inline di CLOB (sejak 21 Sep 2026).** `setSignature*()`
+memanggil `App\Support\TtdPasien::simpan($dataUrl, $regNo)` yang menyimpan data-URL ke tabel
+`SKTXN_TTDS` (`database/sql/2026_09_21_create_sktxn_ttds.sql`) dan mengembalikan referensi
+`TTD:<no>` — itulah yang masuk field `signature` / `signatureSaksi`. Field yang sama masih boleh
+berisi data-URL warisan (tidak dimigrasi, dibaca apa adanya). Tabel belum ada → fallback inline
+otomatis (`TtdPasien::tabelTersedia()`, cache 5 menit). Alasannya: satu TTD ±27 KB; inline berarti
+CLOB kunjungan membengkak untuk SEMUA komponen EMR dan ikut snapshot Livewire tiap request.
+
 > **Bentuk node yang sudah tersimpan tidak boleh berubah.** Jangan menambah flag baru
 > (mis. `finalized`) hanya untuk kenyamanan kode — status final diturunkan dari data yang
 > memang sudah ada (§3).
@@ -124,7 +132,13 @@ try {
 - TTD masuk `rules()` (`'signature' => 'required|string'`) supaya error tampil **merah di
   kolomnya** + toast — bukan cek manual yang cuma memunculkan toast. Nama/waktu petugas
   TIDAK divalidasi (di-stempel oleh aksinya sendiri).
-- **Cetak/viewer: path gambar TTD WAJIB `App\Support\TtdUser::pathBerkasDariKode($kode)`**
+- **Gambar TTD pasien/saksi selalu lewat `TtdPasien::sumberGambar($nilai)`** saat dirender ke
+  `<img>`. Di layar sudah ditangani `x-signature.signature-result`; di blade cetak/viewer tulis
+  `@use('App\Support\TtdPasien')` lalu `src="{{ TtdPasien::sumberGambar($consent['signature']) }}"`.
+  **Jangan** `src="{{ $consent['signature'] }}"` mentah — nilai baru berupa `TTD:<no>`, bukan
+  gambar. Baris `SKTXN_TTDS` tak pernah di-UPDATE/DELETE aplikasi; Hapus & Ulangi TTD = baris baru,
+  baris yatim (petugas batal simpan) wajar.
+- **Cetak/viewer: path gambar TTD PETUGAS WAJIB `App\Support\TtdUser::pathBerkasDariKode($kode)`**
   (`DokumenViewSupportTrait::dvTtdPath()` sudah mendelegasikan). Jangan menyusun
   `public_path('storage/' . $nilai)` sendiri; siklik **tidak punya** directive `@ttdSrc()`.
   Layout TTD di PDF wajib `<table>` — lihat `docs/ttd-pattern-pdf-print.md`.

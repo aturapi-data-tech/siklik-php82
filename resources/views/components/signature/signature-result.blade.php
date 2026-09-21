@@ -1,3 +1,5 @@
+@use('App\Support\TtdPasien')
+
 @props([
     'signature' => '',
     'date' => '',
@@ -6,6 +8,8 @@
     'wireMethod' => 'clearSignature',
 ])
 
+{{-- Prop signature boleh data-URL (warisan, inline) ATAU referensi "TTD:<no>" ke SKTXN_TTDS —
+     TtdPasien::sumberGambar() yang menyelesaikannya jadi src gambar. --}}
 <div class="text-center">
 
     @if ($label)
@@ -17,7 +21,7 @@
     @endif
 
     <div class="border border-gray-200 rounded-xl overflow-hidden dark:border-gray-700 bg-white">
-        <img src="{{ $signature }}" alt="Tanda Tangan" class="mx-auto max-h-40 object-contain p-2" />
+        <img src="{{ TtdPasien::sumberGambar($signature) }}" alt="Tanda Tangan" class="mx-auto max-h-40 object-contain p-2" />
     </div>
 
     @if (!$disabled)

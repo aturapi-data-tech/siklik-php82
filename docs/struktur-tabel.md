@@ -1,11 +1,11 @@
 # Struktur Tabel siklik
 
-Dibuat otomatis oleh `php artisan siklik:dok-tabel` pada 11/09/2026 08:46 dari data dictionary Oracle. Jangan edit manual.
+Dibuat otomatis oleh `php artisan siklik:dok-tabel` pada 21/09/2026 12:47 dari data dictionary Oracle. Jangan edit manual.
 Versi interaktif (selalu terbaru): menu **Sistem → Struktur Tabel** (`/panduan-dev/struktur-tabel`).
 
 | Tabel | View | Relasi FK | Relasi implisit | Objek di-rename |
 |---|---|---|---|---|
-| 122 | 41 | 147 | 3 | 133 |
+| 123 | 41 | 147 | 4 | 133 |
 
 ## 1. Aturan nama (sejak 11 Sep 2026)
 
@@ -296,7 +296,7 @@ _Master item lab & transaksi pemeriksaan lab (rawat jalan maupun langsung)_
 | `SKMST_CLABITEMS` | TABLE | 25 |
 | `SKMST_CLABS` | TABLE | 3 |
 | `SKTXN_CHECKUPDTLS` | TABLE | 7 |
-| `SKTXN_CHECKUPHDRS` | TABLE | 11 |
+| `SKTXN_CHECKUPHDRS` | TABLE | 12 |
 | `SKTXN_CHECKUPOBATS` | TABLE | 5 |
 | `SKTXN_CHECKUPOUTDTLS` | TABLE | 6 |
 
@@ -589,7 +589,7 @@ _Master obat/barang (SKMST_PRODUCTS = master obat klinik), satuan, kategori, sup
 | `SKMST_PRODUCTCONTENTS` | TABLE | 5 |
 | `SKMST_PRODUCTNONS` | TABLE | 7 |
 | `SKMST_PRODUCTPAKETS` | TABLE | 4 |
-| `SKMST_PRODUCTS` | TABLE | 14 |
+| `SKMST_PRODUCTS` | TABLE | 16 |
 | `SKMST_PROVS` | TABLE | 2 |
 | `SKMST_SIGNA_CATATANS` | TABLE | 2 |
 | `SKMST_SUPPLIERS` | TABLE | 7 |
@@ -797,10 +797,12 @@ _Tabel yang belum dipetakan ke modul mana pun_
 | Objek | Jenis | Kolom |
 |---|---|---|
 | `INSTALL_TOKOKU` | TABLE | 2 |
+| `SKTXN_TTDS` | TABLE | 4 |
 
 | Anak.kolom | | Induk.kolom | Constraint |
 |---|---|---|---|
 | `INSTALL_TOKOKU.ID_EX` | ⇢ | `SKMST_EX_IMS` | implisit |
+| `SKTXN_TTDS.REG_NO` | ⇢ | `SKMST_PASIENS` | implisit |
 
 ## 4. Konvensi tabel baru
 
