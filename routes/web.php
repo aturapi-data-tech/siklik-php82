@@ -85,7 +85,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('master.kemasan');
 
     // ===========================================
-    // MASTER WILAYAH RS (RSMST_*)
+    // MASTER WILAYAH (SKMST_*)
     // ===========================================
     Route::livewire('/master/provinsi', 'pages::master.master-wilayah.master-provinsi.master-provinsi')
         ->name('master.provinsi');
@@ -109,7 +109,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('master.jasa-paramedis');
 
     // ===========================================
-    // MASTER TOKO / APOTEK (TKMST_*)
+    // MASTER TOKO / APOTEK (SKMST_*)
     // ===========================================
     Route::livewire('/master/kategori', 'pages::master.master-apotek.master-kategori.master-kategori')
         ->name('master.kategori');

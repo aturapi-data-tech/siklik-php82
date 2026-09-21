@@ -123,7 +123,7 @@ Pola di atas berlaku untuk **lookup dropdown filter di halaman listing transaksi
 
 ### 4.1 Master/setting (mis. /master/dokter)
 
-Master Dokter punya tabel sendiri yang murni metadata user — list dokter di sini tidak depend ke transaksi sama sekali. Sumbernya `skmst_doctors` langsung, tanpa join ke `rstxn_*hdrs`.
+Master Dokter punya tabel sendiri yang murni metadata user — list dokter di sini tidak depend ke transaksi sama sekali. Sumbernya `skmst_doctors` langsung, tanpa join ke `sktxn_*hdrs`.
 
 ### 4.2 Dropdown picker untuk transaksi baru
 
@@ -202,7 +202,7 @@ public function dokterList()
 ## 7. Checklist saat menambah halaman listing baru dengan filter dokter
 
 - [ ] Pakai `#[Computed] public function dokterList()` (Livewire 3 computed property).
-- [ ] Query SELECT dr_id + dr_name + poli + total_pasien dari tabel transaksi (`rstxn_*hdrs`) JOIN `skmst_doctors` + `skmst_polis`.
+- [ ] Query SELECT dr_id + dr_name + poli + total_pasien dari tabel transaksi (`sktxn_*hdrs`) JOIN `skmst_doctors` + `skmst_polis`.
 - [ ] WHERE clause **HANYA** `rj_date = filterTanggal` (daily) atau `whereBetween('rj_date', [$start, $end])` (range).
 - [ ] JANGAN tambah `if filterStatus/filterKlaim/filterPoli/searchKeyword` di dokterList.
 - [ ] GROUP BY `dr_id + poli_id`, ORDER BY `poli_desc`, `dr_name`.
