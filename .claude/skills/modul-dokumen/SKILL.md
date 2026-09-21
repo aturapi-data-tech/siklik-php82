@@ -59,6 +59,12 @@ Nilai lama data-URL tetap ada & tak dimigrasi. Render ke `<img>` **selalu**
 di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus baris uji **per PK**
 (`whereIn('ttd_no', $dibuat)`), jangan `delete()` polos.
 
+**Teks klausul General Consent = clause versioning** (`docs/clause-versioning.md`, 21 Sep 2026):
+`App\Support\Clause\GeneralConsentClause` (registry v1 = cetakan lama, v2 = CURRENT klinik terpadu),
+komponen `x-consent.general-consent-rj mode="screen|print" :version`, record stempel `clauseVersion`.
+Layar: `:version="$this->versiKlausul()"` (data view Volt diambil SEBELUM `rendering()`); cetak:
+`?? GeneralConsentClause::LEGACY` (bukan null). Ubah redaksi = TAMBAH versi, jangan edit versi lama.
+
 > **JANGAN mengubah bentuk node JSON yang sudah tersimpan.** Menambah flag baru
 > (mis. `finalized`) dilarang tanpa alasan kuat — status final diturunkan dari data
 > yang sudah ada (lihat aturan #1).

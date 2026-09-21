@@ -1,10 +1,13 @@
 {{-- Partial: form-persetujuan — dipakai ⚡rm-general-consent-rj-actions.blade.php lewat @include; variabel & $this milik komponen induk. --}}
 {{-- ══ ISI PERSETUJUAN ══ --}}
 <section>
-    {{-- Isi Persetujuan — entry pihak akses dirender via slot,
-         langsung di bawah paragraf izin akses info medis --}}
-    <x-consent.general-consent-body context="rj" :showReleaseInfo="true"
-        :pihakInfoList="$pihakInfoMedis">
+    {{-- Isi Persetujuan — teks klausul dari GeneralConsentClause: versi tersimpan record, record lama
+         ber-TTD tanpa stempel = v1, record baru = CURRENT ($this->versiKlausul(), bukan $consent —
+         data view Volt diambil sebelum rendering()). Bagian dinamis dari state form; entry pihak akses via slot. --}}
+    <x-consent.general-consent-rj mode="screen"
+        :consent="['wali' => $wali, 'waliHubungan' => $waliHubungan, 'agreement' => $agreement, 'pihakInfoMedis' => $pihakInfoMedis]"
+        :rsName="$this->namaKlinik()"
+        :version="$this->versiKlausul()">
 
         {{-- Tabel entry bergaris tipis — selaras tabel di cetakan (No/Nama/Hubungan/No. HP) --}}
         <div class="overflow-hidden border border-gray-200 rounded-lg dark:border-gray-700">
@@ -59,7 +62,7 @@
                 </x-primary-button>
             </div>
         @endif
-    </x-consent.general-consent-body>
+    </x-consent.general-consent-rj>
 </section>
 
 {{-- ══ DATA PERSETUJUAN ══ --}}
