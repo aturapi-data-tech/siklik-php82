@@ -1,7 +1,7 @@
 {{-- Partial: modal-footer — dipakai ⚡rm-general-consent-rj-actions.blade.php lewat @include; variabel & $this milik komponen induk. --}}
-{{-- FOOTER --}}
+{{-- FOOTER sekali-entri: Tutup · Cetak · Simpan Draft (x-modul-dokumen.footer hanya untuk modul dua layar) --}}
 <div
-    class="sticky bottom-0 z-10 px-6 py-4 bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
+    class="sticky bottom-0 z-10 px-6 py-4 bg-canvas border-t border-hairline dark:bg-gray-900 dark:border-gray-700">
     <div class="flex flex-wrap items-center justify-end gap-3">
         <x-secondary-button wire:click="closeModal">
             Tutup

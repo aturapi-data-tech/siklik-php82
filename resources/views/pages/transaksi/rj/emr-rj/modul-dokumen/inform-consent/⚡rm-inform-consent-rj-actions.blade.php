@@ -717,35 +717,82 @@ new class extends Component {
 ?>
 
 <div>
-    @include('pages.transaksi.rj.emr-rj.modul-dokumen.inform-consent.partials.kartu-ringkas')
+    @php $icCount = count($consentList ?? []); @endphp
 
-    {{-- ══ MODAL FORM ══ --}}
+    {{-- ══ KARTU DI TAB (x-modul-dokumen.kartu + pratinjau 3 entri terbaru, tetap tampil saat kosong) ══ --}}
+    <x-modul-dokumen.kartu judul="Inform Consent" :jumlah="$icCount" satuan="tindakan"
+        tombol="Buka Inform Consent" :nonaktif="$disabled || !$rjNo">
+        <x-slot:deskripsi>Persetujuan tindakan medis per-tindakan: diagnosa, tujuan, risiko dan alternatif tindakan,
+            beserta tanda tangan pasien/wali, saksi, dan pemberi informasi. Setiap tindakan berdiri
+            sendiri sebagai satu entri.</x-slot:deskripsi>
+        <div class="overflow-x-auto border rounded-2xl border-hairline dark:border-gray-700">
+            <table class="ds-table ds-table-entri min-w-full">
+                <thead>
+                    <tr>
+                        <th class="whitespace-nowrap">Tindakan</th>
+                        <th class="whitespace-nowrap">Tanggal</th>
+                        <th class="whitespace-nowrap">Petugas (TTD)</th>
+                        <th class="whitespace-nowrap ds-c">Persetujuan</th>
+                        <th class="whitespace-nowrap ds-c">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse (array_slice($this->daftarEntri(), 0, 3) as $ic)
+                        <tr>
+                            <td class="ds-td-strong">{{ Str::limit($ic['tindakan'] ?? '-', 50) }}</td>
+                            <td class="ds-td-token">{{ $ic['signatureDate'] ?? '-' }}</td>
+                            <td class="text-muted">
+                                <x-modul-dokumen.status-ttd :nama="$this->entriFinal($ic) ? ($ic['dokter'] ?? '') : ''" gaya="polos" />
+                            </td>
+                            <td class="ds-c">
+                                @if (($ic['agreement'] ?? '1') === '1')
+                                    <x-badge variant="success">Menyetujui</x-badge>
+                                @else
+                                    <x-badge variant="danger">Menolak</x-badge>
+                                @endif
+                            </td>
+                            <td class="ds-c"><x-modul-dokumen.status-entri :final="$this->entriFinal($ic)" /></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="ds-c text-muted-soft">Belum ada data tersimpan</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+            @if ($icCount > 3)
+                <p class="px-3 py-2 text-sm italic text-muted-soft">+{{ $icCount - 3 }} lainnya — buka modul untuk daftar lengkap.</p>
+            @endif
+        </div>
+    </x-modul-dokumen.kartu>
+
+    {{-- ══ MODAL FORM (dua layar: daftar ⇄ formulir, docs §5b) ══ --}}
     <x-modal name="rm-inform-consent-rj-{{ $rjNo ?? 'init' }}" size="full" height="full" focusable>
         <div class="flex flex-col min-h-[calc(100vh-8rem)]"
             wire:key="{{ $this->renderKey('modal-inform-consent-rj', [$rjNo ?? 'new']) }}">
 
-            @include('pages.transaksi.rj.emr-rj.modul-dokumen.inform-consent.partials.modal-header')
+            <x-modul-dokumen.header judul="Inform Consent" ikon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" jalur="RJ" :jumlah="$icCount" :readOnly="$isFormLocked">
+                Persetujuan tindakan medis — tampilan ini dapat diputar ke arah pasien
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
-            <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
+            <div class="flex-1 px-4 py-4 bg-surface-soft/70 dark:bg-gray-950/20">
                 <div class="max-w-full mx-auto space-y-4">
 
                     {{-- Display Pasien --}}
                     <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
                         wire:key="ic-rj-display-pasien-{{ $rjNo ?? 'init' }}" />
 
+                    {{-- Kartu berbingkai hanya di layar formulir; layar daftar polos selebar modal --}}
                     <div
-                        class="p-6 space-y-6 bg-white border border-gray-200 shadow-sm sm:p-8 rounded-2xl dark:bg-gray-900 dark:border-gray-700">
+                        class="{{ $this->diForm() ? 'p-6 bg-canvas border border-hairline shadow-sm sm:p-8 rounded-2xl dark:bg-gray-900 dark:border-gray-700' : '' }} space-y-6">
 
                         @if ($isFormLocked)
-                            <div
-                                class="flex items-center gap-2 px-4 py-2.5 text-base font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                EMR terkunci — data tidak dapat diubah.
-                            </div>
+                            <x-modul-dokumen.banner jenis="terkunci" />
+                        @endif
+
+                        @if ($this->diForm() && $editingKey && !$isFormLocked)
+                            <x-modul-dokumen.banner jenis="lanjut" />
                         @endif
 
                         @include('pages.transaksi.rj.emr-rj.modul-dokumen.inform-consent.partials.form-entri')
@@ -756,7 +803,11 @@ new class extends Component {
                 </div>
             </div>
 
-            @include('pages.transaksi.rj.emr-rj.modul-dokumen.inform-consent.partials.modal-footer')
+            {{-- FOOTER dua layar (komponen baku) --}}
+            <x-modul-dokumen.footer :formulir="$this->diForm()" :terkunci="$isFormLocked"
+                :bisaSimpan="(bool) $rjNo && !$isFormLocked" :mengedit="(bool) $editingKey">
+                Simpan draft dulu, lalu <strong>kunci</strong> lewat tombol <strong>TTD sebagai Pemberi Informasi &amp; Kunci</strong> di kolom petugas.
+            </x-modul-dokumen.footer>
 
         </div>
     </x-modal>

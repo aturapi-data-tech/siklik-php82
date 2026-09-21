@@ -152,44 +152,58 @@ try {
     ↳ baris rincian <dl> 2 kolom (terbuka saat baris diklik; sel Aksi @click.stop)
 ```
 
-- Pembungkus `<div class="overflow-x-auto rounded-2xl">`, tabel
-  `<table class="ds-table ds-table-entri min-w-full">`, `<thead class="sticky top-0 z-10">`,
-  judul kolom `whitespace-nowrap`.
-- **Tanpa kolom No** — nomor urut tak bermakna karena daftar diurut ulang.
-- **Kolom pertama = panah rincian.** Satu `<tbody wire:key x-data="{ open: false }">` per
-  entri; `<tr class="cursor-pointer" @click="open = !open">` dengan
-  `<svg :class="{ 'rotate-90': open }">`; lalu `<tr x-show="open" x-cloak><td colspan="N">`
-  berisi `<dl class="grid … md:grid-cols-2">`. Semua baris **mulai tertutup**. Isi `<dl>` =
-  ringkasan isian yang tidak muat di kolom, bukan seluruh formulir.
-- Tanggal `ds-td-token` (mono); ringkasan utama `ds-td-strong`; teks lain `text-muted`.
-- **Petugas (TTD)** = nama petugas **hanya bila entri final**, selain itu
-  `<x-badge variant="danger">Belum TTD</x-badge>`.
-- **Status** = `<x-badge variant="info">Terkunci</x-badge>` / `<x-badge variant="warning">Draft</x-badge>`.
-- **Aksi — SATU baris rata kanan**, sel `whitespace-nowrap`:
+**Sejak 21 Sep 2026 tabel daftar dirakit dari komponen baku `x-modul-dokumen.*`** (§6a) — jangan
+menulis ulang `<table>`, badge status, atau sel Aksi sendiri. Acuan kanonik:
+`inform-consent/partials/tabel-entri.blade.php`.
 
 ```blade
-<td class="whitespace-nowrap" @click.stop>
-    <div class="flex items-center justify-end gap-2">
-        <x-lihat-button wire:click="lihat('{{ $entriTgl }}')" />
-        <x-cetak-button wire:click="cetak('{{ $entriTgl }}')" />
-
-        {{-- kelompok berisiko: dipisah garis, hanya dirender bila user berhak --}}
-        @if (!$isFormLocked && $bolehHapus)
-            <div class="flex items-center gap-2 pl-3 ml-1 border-l border-hairline dark:border-gray-700">
-                @can('dokumen.hapus')
-                    <x-hapus-button :action="'hapus(\'' . $entriTgl . '\')'"
-                        title="Hapus …" message="Entri ini akan dihapus beserta tanda tangannya. Lanjutkan?" />
-                @endcan
-            </div>
-        @endif
-    </div>
-</td>
+@unless ($this->diForm())
+<x-modul-dokumen.tabel-daftar :kolom="['', 'Tanggal', 'Tindakan', 'Persetujuan', 'Petugas (TTD)', 'Status', 'Aksi' => 'ds-c']">
+    @forelse ($this->daftarEntri() as $entri)
+        @php $entriTgl = $entri['signatureDate'] ?? ''; $entriIsFinal = $this->entriFinal($entri); @endphp
+        <tbody wire:key="ic-entri-{{ $loop->index }}-{{ $entriTgl }}" x-data="{ open: false }">
+            <tr class="cursor-pointer" @click="open = !open">
+                <td class="ds-c"><svg :class="{ 'rotate-90': open }" …/></td>
+                <td class="ds-td-token">{{ $entriTgl ?: '-' }}</td>
+                <td class="ds-td-strong">{{ Str::limit($entri['tindakan'] ?? '-', 50) }}</td>
+                <td>…badge khas modul…</td>
+                <td><x-modul-dokumen.status-ttd :nama="$entriIsFinal ? ($entri['dokter'] ?? '') : ''" /></td>
+                <td><x-modul-dokumen.status-entri :final="$entriIsFinal" /></td>
+                <td class="whitespace-nowrap" @click.stop>
+                    <x-modul-dokumen.aksi-entri kunci="{{ $entriTgl }}" :final="$entriIsFinal" :terkunci="$isFormLocked"
+                        judulBukaKunci="Buka Kunci Inform Consent" pesanBukaKunci="…" judulHapus="Hapus Inform Consent" konfirmasiHapus="…" />
+                </td>
+            </tr>
+            <tr x-show="open" x-cloak><td colspan="7"><dl class="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">…</dl></td></tr>
+        </tbody>
+    @empty
+        <x-modul-dokumen.baris-kosong :kolom="7" />
+    @endforelse
+</x-modul-dokumen.tabel-daftar>
+@endunless
 ```
 
-  Urutan tetap: aksi non-destruktif dulu, lalu garis, lalu Buka Kunci
-  (`<x-confirm-button variant="warning-soft">`, kuning), **Hapus paling kanan**.
-  Semua tombol 40px — **jangan** `class="px-2 py-1 text-xs"`, jangan `x-secondary-button`
-  berteks "Cetak", jangan `x-confirm-button variant="danger"` berteks "Hapus".
+- `tabel-daftar` = pembungkus `overflow-x-auto rounded-2xl` + `<table class="ds-table ds-table-entri">` +
+  `<thead class="sticky top-0">`; prop `kolom`: label berindeks angka, atau `'Label' => 'kelas'`;
+  label `''` = kolom panah rincian (`w-8`, `sr-only` "Rincian"). Slot `atas` = tombol di atas tabel.
+- **Tanpa kolom No** — nomor urut tak bermakna karena daftar diurut ulang.
+- **Kolom pertama = panah rincian.** Satu `<tbody wire:key x-data="{ open: false }">` per entri,
+  `<tr class="cursor-pointer" @click="open = !open">`, lalu `<tr x-show="open" x-cloak>` berisi
+  `<dl>` ringkasan isian yang tidak muat di kolom (bukan seluruh formulir). Semua **mulai tertutup**.
+- Tanggal `ds-td-token` (mono); ringkasan utama `ds-td-strong`; teks lain `text-muted`.
+- **Petugas (TTD)** = `<x-modul-dokumen.status-ttd :nama="…">`; pemanggil **hanya mengirim nama bila entri
+  final** (`$entriIsFinal ? nama : ''`) → draft otomatis `Belum TTD` walau data lama membawa stempel.
+  `:sudah="true"` untuk TTD tanpa nama (pasien/saksi); `:waktu` menambah " — waktu"; `gaya` tebal/biasa/polos.
+- **Status** = `<x-modul-dokumen.status-entri :final>` → Terkunci (info) / Draft (warning).
+- **Aksi** = `<x-modul-dokumen.aksi-entri>`: `[Lanjutkan Pengisian (draft) · slot · Lihat · Cetak] │ [Buka Kunci (final) · Hapus]`,
+  satu baris rata kanan; kelompok berisiko hanya dirender bila user punya Gate `dokumen.bukaKunci` /
+  `dokumen.hapus` (tak menyisakan garis kosong). Nama method bawaan = nama baku siklik
+  (`editEntri`, `lihat`, `cetak`, `bukaKunci`, `hapus`), bisa ditimpa per prop; `""` = tombol tidak ada.
+  Hapus = dialog modal `x-hapus-button action` (bukan `wire:confirm` browser); Buka Kunci kuning
+  `x-confirm-button warning-soft`. **Guard server tetap wajib** (`auth()->user()?->can(...)` statement
+  pertama method) — Gate di komponen hanya menyembunyikan tombol.
+- Varian: `:cetakHanyaFinal="true"` (dokumen legal), `:lihatHanyaFinal="true"`, `:hapusHanyaDraft="true"`,
+  `argumenAwal="formA"` (method berargumen dua). Slot bawaan = tombol khusus modul di kelompok kiri.
 - **Urutan: TERBARU DI ATAS.** Dihitung di method komponen, bukan di template:
 
 ```php
@@ -209,8 +223,10 @@ public function daftarEntri(): array
 | **Jangan** `Carbon::parse` | dengan garis miring ia menebak m/d/Y (Amerika): 09/08 jadi 9 Agustus |
 | **Jangan** `Carbon::createFromFormat` | melempar exception untuk satu entri berformat menyimpang → modal 500 |
 
-- Tabel **tetap tampil saat kosong**, dengan
-  `<td colspan="N" class="ds-c text-muted">Belum ada data tersimpan</td>`.
+- Tabel **tetap tampil saat kosong** (`<x-modul-dokumen.baris-kosong :kolom="N" />` di `@empty`).
+- Layar daftar **polos, selebar modal**: kartu berbingkai `p-6 … sm:p-8` hanya untuk layar formulir
+  (`class="{{ $this->diForm() ? 'p-6 bg-canvas border …' : '' }} space-y-6"`). Kalimat "Setiap entri
+  berdiri sendiri …" sudah ada di footer komponen — jangan ditulis lagi di bawah tabel.
 - Daftar kartu-baris (`<div>` per entri) tidak dipakai.
 
 ---
@@ -241,8 +257,8 @@ private function resetNewConsent(): void { /* … */ $this->layar = 'daftar'; } 
 | `@unless ($this->diForm())` | membungkus tabel daftar |
 | Simpan Draft | upsert by `editingKey` (`persistEntry($key, …)`), hanya kolom kunci (mis. `tindakan`) yang wajib; sesudahnya `editingKey = $key` supaya simpan dua kali tidak membuat entri kembar; **tetap di form** |
 | TTD petugas | validasi penuh → stempel → `persistEntry` → `cancelEdit()` (balik ke daftar). Entri final ditolak `persistEntry` (harus Buka Kunci dulu) |
-| Footer | layar form: **Kembali ke Daftar** + **Simpan Draft / Simpan Perubahan**; layar daftar: **Tutup** + **Isi Formulir Baru** (`tambahEntri`) |
-| Aksi tabel | entri Draft: `<x-primary-button wire:click="editEntri(...)">Lanjutkan Pengisian</x-primary-button>` sebelum Lihat/Cetak; entri final: Buka Kunci (`x-confirm-button warning-soft`, `@can('dokumen.bukaKunci')`) di kelompok berisiko |
+| Footer | `<x-modul-dokumen.footer :formulir="$this->diForm()" :terkunci :bisaSimpan :mengedit="(bool) $editingKey">petunjuk</…>` — layar form: **Kembali ke Daftar** + **Simpan Draft / Simpan Perubahan** (`saveDraft`); layar daftar: **Tutup** + **Isi Formulir Baru** (`tambahEntri`) |
+| Aksi tabel | `<x-modul-dokumen.aksi-entri>` (§5): Lanjutkan Pengisian hanya entri draft, Buka Kunci hanya entri final di kelompok berisiko |
 
 Modul **sekali-entri** (General Consent, Suket) tidak memakai dua layar.
 
@@ -250,23 +266,36 @@ Modul **sekali-entri** (General Consent, Suket) tidak memakai dua layar.
 
 ## 6. Kartu & tab di hub
 
-Kartu ringkas (dirender oleh komponen anaknya, di atas modal):
+Kartu ringkas (dirender oleh komponen anaknya, di atas modal) = `<x-modul-dokumen.kartu>`:
 
 ```
 [judul · badge · deskripsi (1 baris + "Selengkapnya")]              [Buka … ]
-[ringkasan entri terbaru — opsional]
+[slot ringkasan — dl di bawah judul]
+[slot bawaan — pratinjau 3 entri terbaru (multi-entri), tetap tampil saat kosong]
 ```
 
 ```blade
-<div class="flex items-baseline flex-1 gap-2 min-w-0">        {{-- min-w-0 WAJIB --}}
-    <h3 class="text-base font-semibold truncate shrink-0 …">Inform Consent</h3>
-    <x-badge variant="success" class="shrink-0 whitespace-nowrap">{{ $icCount }} tindakan</x-badge>
-    <x-deskripsi-ringkas>Persetujuan tindakan medis per-tindakan: …</x-deskripsi-ringkas>
-</div>
+<x-modul-dokumen.kartu judul="Inform Consent" :jumlah="$icCount" satuan="tindakan"
+    tombol="Buka Inform Consent" :nonaktif="$disabled || !$rjNo">
+    <x-slot:deskripsi>Persetujuan tindakan medis per-tindakan: …</x-slot:deskripsi>
+    <div class="overflow-x-auto border rounded-2xl border-hairline dark:border-gray-700">
+        <table class="ds-table ds-table-entri min-w-full">…3 entri terbaru…</table>
+    </div>
+</x-modul-dokumen.kartu>
 ```
 
-Tanpa `min-w-0` pada induk `flex-1`, `truncate` tidak menggigit dan kartunya melar sampai
-tombol "Buka …" terdorong keluar layar. Badge tanpa `shrink-0 whitespace-nowrap` patah dua baris.
+| Prop / slot | Isi |
+|---|---|
+| `jumlah` + `satuan` | badge hijau "N tindakan" / kuning "Belum ada" (multi-entri). `null` = tanpa badge hitungan |
+| slot `badge` | badge status khusus sekali-entri (General Consent: Terkunci / Sudah ditandatangani / Belum ditandatangani) |
+| slot `deskripsi` | teks deskripsi → otomatis `x-deskripsi-ringkas` + Selengkapnya |
+| slot `ringkasan` | `<dl>` ringkasan di bawah judul (General Consent: Wali · Persetujuan · Tanggal TTD · Petugas) |
+| slot bawaan | pratinjau tabel / isi inline; komponen sudah memberi `mt-3 space-y-3` |
+| `:tampilTombol="false"` | tanpa tombol pembuka — Suket: formulir inline di dalam kartu, tanpa modal |
+| slot `tombolLain` | tombol tambahan di samping tombol pembuka |
+
+Komponen sudah memasang `min-w-0` pada induk baris judul (tanpa itu `truncate` tidak menggigit dan
+tombol "Buka …" terdorong keluar) dan `shrink-0 whitespace-nowrap` pada badge.
 
 **Badge "ada data" di tab hub** (`⚡modul-dokumen-rj.blade.php`) — wajib untuk setiap tab:
 
@@ -281,15 +310,48 @@ Hitungannya **di method komponen**, bukan logika di `@php` template (lihat skill
 
 ---
 
+## 6a. Komponen baku `x-modul-dokumen.*` (BAKU sejak 21 Sep 2026)
+
+Diport dari sirus-php82 (`resources/views/components/modul-dokumen/`, 9 berkas), disesuaikan ke
+siklik: `ds-table`, nama method baku (`editEntri`/`lihat`/`cetak`/`bukaKunci`/`hapus`), dialog hapus
+modal, jalur hanya RJ. **Semua modul dokumen WAJIB memakainya** — markup tab/kartu/header/footer/tabel
+manual dilarang; kalau butuh variasi, tambah prop/slot di komponennya, jangan salin markupnya.
+
+| Komponen | Dipakai di | Inti |
+|---|---|---|
+| `x-modul-dokumen.kartu` | kartu di tab hub (§6) | judul · badge · deskripsi · tombol pembuka · pratinjau |
+| `x-modul-dokumen.header` | baris pertama modal | `judul ikon jalur="RJ" :jumlah :readOnly`; slot bawaan = deskripsi (>90 karakter otomatis diringkas); slot `badge`; tombol ✕ `ml-auto` |
+| `x-modul-dokumen.banner` | di atas formulir | `jenis="terkunci\|lihat\|lanjut"`; kondisi `@if` tetap di modul; slot = teks khusus |
+| `x-modul-dokumen.tabel-daftar` | layar daftar (§5) | `:kolom` → thead; slot = `<tbody>` per entri |
+| `x-modul-dokumen.baris-kosong` | `@empty` tabel | `:kolom="N"` colspan |
+| `x-modul-dokumen.status-entri` | kolom Status & pratinjau | `:final` → Terkunci / Draft |
+| `x-modul-dokumen.status-ttd` | kolom Petugas (TTD), rincian, pratinjau | `:nama` / `:sudah` / `:waktu` / `gaya` |
+| `x-modul-dokumen.aksi-entri` | sel Aksi (§5) | Lanjutkan · Lihat · Cetak │ Buka Kunci · Hapus, Gate di dalam |
+| `x-modul-dokumen.footer` | footer modal **dua layar** (§5b) | `:formulir :terkunci :bisaSimpan :mengedit`; slot = petunjuk; modul sekali-entri (General Consent) memakai footer sendiri: Tutup · Cetak · Simpan Draft |
+
+Susunan modal baku: `header` → display pasien (`px-4`) → isi `flex-1 px-4 py-4 bg-surface-soft/70`
+→ `footer` sticky. Susunan kartu di tab: `[judul · badge · deskripsi 1 baris] [Buka …]` + pratinjau.
+
+Jebakan yang sudah ditemui:
+- Prop `judul`/`tombol` di-escape → tulis `&` asli, bukan `&amp;`. Slot (deskripsi) = HTML → `&amp;` benar.
+- Atribut `wire:click` Lanjut/Lihat/Cetak di `aksi-entri` ditulis literal; `action` Buka Kunci/Hapus
+  boleh binding karena `x-confirm-button` memakainya sebagai string, bukan atribut HTML.
+- `x-modul-dokumen.status-ttd :nama` untuk entri draft **harus dikirim kosong** oleh pemanggil —
+  komponen tidak tahu status final.
+- Kelas Tailwind komponen ikut dikompilasi karena `tailwind.config.cjs` memindai `resources/views/**`;
+  sesudah menambah kelas baru jalankan `npm run build` dan cek `public/build/assets/app-*.css`.
+
+---
+
 ## 7. Keadaan modul yang ada sekarang + backlog
 
-Tiga modul RJ sudah diselaraskan ke §3–§6, dan modul multi-entri sudah dua layar (§5b):
+Tiga modul RJ sudah diselaraskan ke §3–§6a (komponen baku `x-modul-dokumen.*` sejak 21 Sep 2026), dan modul multi-entri sudah dua layar (§5b):
 
 | Modul | Dua layar? | Catatan |
 |---|---|---|
 | Surat Keterangan (`suket`) | — (sekali-entri, tak perlu) | 2 sub-tab (Sehat / Istirahat), `x-cetak-button` per tab; TTD di cetakan = dokter pemeriksa kunjungan, tidak ada stempel petugas di layar; viewer RM `⚡suket-view-rj` (12 Sep 2026) dua baris Sehat/Istirahat, hanya yang terisi |
 | General Consent | — (sekali-entri, tak perlu) | TTD petugas = pengunci + Buka Kunci (`dokumen.bukaKunci`); form read-only saat final |
-| Inform Consent | **Ya** (11 Sep 2026) | `$layar`/`$editingKey`/`diForm()`; Simpan Draft (hanya tindakan wajib) → TTD pemberi informasi = validasi penuh + kunci; Lanjutkan Pengisian; Buka Kunci per entri |
+| Inform Consent | **Ya** (11 Sep 2026) | `$layar`/`$editingKey`/`diForm()`; Simpan Draft (hanya tindakan wajib) → TTD pemberi informasi = validasi penuh + kunci; Lanjutkan Pengisian; Buka Kunci per entri; tabel + footer + kartu = komponen baku (acuan kanonik) |
 
 ### Backlog (sengaja belum dikerjakan)
 

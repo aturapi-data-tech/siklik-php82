@@ -266,30 +266,20 @@ new class extends Component {
     {{-- CONTAINER UTAMA - SATU-SATUNYA WIRE:KEY --}}
     <div class="flex flex-col w-full" wire:key="{{ $this->renderKey('modal-suket-rj', [$rjNo ?? 'new']) }}">
 
-        {{-- BODY --}}
-        <div class="w-full mx-auto">
-            <div
-                class="w-full p-4 space-y-6 bg-white border border-gray-200 shadow-sm rounded-2xl dark:bg-gray-900 dark:border-gray-700">
+        {{-- Kartu baku x-modul-dokumen.kartu tanpa tombol pembuka: formulir Suket inline di dalam kartu (tanpa modal) --}}
+        <x-modul-dokumen.kartu judul="Surat Keterangan" :tampilTombol="false" class="w-full">
+            <x-slot:deskripsi>Surat keterangan sehat dan surat keterangan istirahat (sakit) untuk pasien rawat jalan.
+                Keterangan yang diisi di sini langsung dipakai pada cetakan; tanda tangan pada cetakan
+                memakai TTD dokter pemeriksa kunjungan ini.</x-slot:deskripsi>
+            <x-slot:badge>
+                @if ($this->suketTerisi())
+                    <x-badge variant="success" class="shrink-0 whitespace-nowrap">Ada data</x-badge>
+                @else
+                    <x-badge variant="warning" class="shrink-0 whitespace-nowrap">Belum diisi</x-badge>
+                @endif
+            </x-slot:badge>
 
-                {{-- Baris judul kartu: judul · badge · deskripsi (min-w-0 wajib agar truncate menggigit) --}}
-                <div class="flex items-baseline flex-1 gap-2 min-w-0">
-                    <h3 class="text-base font-semibold truncate shrink-0 text-gray-800 dark:text-gray-200">
-                        Surat Keterangan
-                    </h3>
-                    @if ($this->suketTerisi())
-                        <x-badge variant="success" class="shrink-0 whitespace-nowrap">Ada data</x-badge>
-                    @else
-                        <x-badge variant="warning" class="shrink-0 whitespace-nowrap">Belum diisi</x-badge>
-                    @endif
-
-                    <x-deskripsi-ringkas>
-                        Surat keterangan sehat dan surat keterangan istirahat (sakit) untuk pasien rawat jalan.
-                        Keterangan yang diisi di sini langsung dipakai pada cetakan; tanda tangan pada cetakan
-                        memakai TTD dokter pemeriksa kunjungan ini.
-                    </x-deskripsi-ringkas>
-                </div>
-
-                @if (isset($dataDaftarPoliRJ['suket']))
+            @if (isset($dataDaftarPoliRJ['suket']))
                     <div class="w-full">
                         <div id="SuketRawatJalan" x-data="{ activeTab: '{{ $dataDaftarPoliRJ['suket']['suketSehatTab'] ?? 'Suket Sehat' }}' }" class="w-full">
 
@@ -347,10 +337,8 @@ new class extends Component {
                             </div>
                         </div>
                     </div>
-                @endif
-
-            </div>
-        </div>
+            @endif
+        </x-modul-dokumen.kartu>
     </div>
 
     {{-- Cetak components — daftar sekali di parent/modal --}}
