@@ -12,8 +12,8 @@
 > - Permission `Read / Write` (warisan siklik-lite, DB dipakai bersama) dikecualikan dari bersih-bersih
 >   `akses:sinkron` (`SinkronAksesHalaman::PERMISSION_WARISAN`).
 > - `akses:sinkron` memajukan `PERMISSIONS_ID_SEQ` melewati MAX(id) dulu (baris lama diisi tanpa sequence → ORA-00001).
-> - Mode awal **`log`** (`AKSES_HALAMAN_MODE=log`): akses di luar hak hanya dicatat ke
->   `storage/logs/akses-halaman-*.log`. Ganti ke `tolak` setelah log ±1 minggu bersih.
+> - **Tanpa saklar mode** (keputusan user 1 Des 2026): `AKSES_HALAMAN_MODE` dihapus — akses di luar centang role
+>   SELALU ditolak 403 (URL halaman & pintu modal) dan dicatat ke `storage/logs/akses-halaman-*.log`.
 > - **Belum dikerjakan** (tahap berikut, urutan di bawah): `#[Authorize]`/`@can` Tambah/Ubah/Hapus di
 >   komponen master & transaksi, `#[Locked]` ID record, katalog `pintu` + penjaga listener modal.
 >   Beberapa view masih memakai `hasAnyRole([... 'Tu' ...])` literal — ikut dibereskan di tahap itu.
@@ -42,8 +42,7 @@ User ──(model_has_roles)──> Role ──(role_has_permissions)──> Per
   (`App\Http\Middleware\CekAksesHalaman`), juga untuk setiap aksi Livewire (persistent middleware).
 - **Tambah/Ubah/Hapus/Khusus** = dijaga di komponen (blade + server).
 - Aturan pusat: `App\Support\AksesHalaman`. Deny-by-default: route yang tak dikenal ditolak.
-- Mode penjaga URL: `AKSES_HALAMAN_MODE=log` (izinkan + catat ke `storage/logs/akses-halaman-*.log`)
-  atau `tolak` (403). Role Control & User Control selalu 403 di kedua mode.
+- Penjaga URL: di luar hak → 403 + catat ke `storage/logs/akses-halaman-*.log` (siklik: tanpa saklar mode).
 
 ## SATU PROGRAM = SATU BERKAS (sumber tunggal definisi)
 
