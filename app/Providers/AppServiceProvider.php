@@ -6,6 +6,9 @@ use App\Services\AppMenu;
 use App\Support\AksesHalaman;
 use App\Support\AksiRole;
 use Livewire\Livewire;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -46,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
         foreach (array_keys(AksesHalaman::pintu()) as $eventPintu) {
             Gate::define('pintu.' . $eventPintu, fn ($user) => AksesHalaman::gatePintu($user, $eventPintu));
         }
+
+        // API SIKEU (keuangan): satu snapshot = satu panggilan per cabang jurnal → 600/menit per IP; token 10/menit.
+        // WAJIB di sini (bukan di callback then: withRouting) supaya tetap ada saat route di-cache.
+        RateLimiter::for('sikeu-api', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
+        RateLimiter::for('sikeu-token', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         // Share $sidebarMenus (grouped + filtered by user role) ke sidebar layout.
         // Tidak query DB di guest pages — guard via auth check.

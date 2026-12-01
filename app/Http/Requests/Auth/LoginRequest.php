@@ -49,6 +49,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Akun API SIKEU (role services.sikeu.role) hanya untuk mesin — tidak boleh masuk ke web.
+        if (Auth::user()->hasRole((string) config('services.sikeu.role', 'Api Sikeu'))) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun API tidak bisa dipakai untuk masuk ke siklik.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

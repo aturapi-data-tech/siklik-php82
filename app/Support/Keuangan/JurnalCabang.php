@@ -6,6 +6,8 @@ namespace App\Support\Keuangan;
  * KATALOG CABANG JURNAL siklik — SUMBER KEBENARAN definisi jurnal untuk laporan keuangan web.
  *
  * Diturunkan 2026-09-11 secara mekanis dari DDL view SKVIEW_ACCOUNTS (46 cabang = 23 pasang cermin), lalu dirawat DI SINI.
+ * 2026-12-01: +2 cabang sumber WEB (BAYAR NON MEDIS, tidak ada di view) → 48 cabang = 24 pasang. Cabang baru
+ * SELALU ditambahkan di AKHIR daftar: API SIKEU memakai nomor urut cabang.
  * View SKVIEW_ACCOUNTS / _LABARUGI / _NERACA kini hanya untuk form Oracle 6i; halaman web (Buku Besar,
  * Cek Saldo Kas, Laba Rugi, Neraca) membaca tabel transaksi langsung lewat App\Support\Keuangan\Jurnal.
  *
@@ -27,7 +29,18 @@ namespace App\Support\Keuangan;
  */
 final class JurnalCabang
 {
-    /** @return list<array{label:string,akun:string,akunLawan:string,tanggal:string,debit:string,kredit:string,from:string,where:string}> */
+    /**
+     * conf_id semu akun hutang supplier NON-MEDIS (siklik tak punya baris konfigurasinya; sirus: RCVNON1).
+     * Diselesaikan Jurnal::konfigurasiAkun(): baris skacc_confacctxns dengan conf_id ini bila kelak dibuat →
+     * config('keuangan.akun_hutang_non_medis') → akun conf 8 (HUTANG, sama dengan hutang PBF).
+     */
+    public const CONF_HUTANG_NON_MEDIS = 'HUTANG_NON_MEDIS';
+
+    /**
+     * 'sumber' (opsional, hanya cabang 'WEB') = cabang tanpa padanan di view 6i; siklik:verif-jurnal mengecualikannya.
+     *
+     * @return list<array{sumber?:string,label:string,akun:string,akunLawan:string,tanggal:string,debit:string,kredit:string,from:string,where:string}>
+     */
     public static function semua(): array
     {
         return [
@@ -272,7 +285,10 @@ final class JurnalCabang
                 'where'     => 'a.CB_ID=b.CB_ID and ci_STATUS=\'L\'',
             ],
             [
-                'label'     => '\'BAYAR RJ \'||RJC_DESC',
+                // Label 2026-12-01 (pola sirus c27078403): nama pasien / no RM / no RJ dari tabel saat query, bukan rjc_desc
+                // (isi rjc_desc tak seragam: siklik-lite 'NAMA / rj_no', kasir web 'reg_no / rj_no'). Dua kata pertama
+                // tetap 'BAYAR RJ' (rekap per jenis); siklik tak punya penanda PIUT di rjc_desc seperti sirus.
+                'label'     => '\'BAYAR RJ (\'||(select p.reg_name||\' / \'||h.reg_no from sktxn_rjhdrs h, skmst_pasiens p where h.rj_no=a.rj_no and p.reg_no(+)=h.reg_no)||\' / \'||a.rj_no||\')\'',
                 'akun'      => 'b.acc_id',
                 'akunLawan' => 'conf:7',
                 'tanggal'   => 'RJC_DATE',
@@ -282,7 +298,7 @@ final class JurnalCabang
                 'where'     => 'a.cb_id=b.cb_id',
             ],
             [
-                'label'     => '\'BAYAR PIUTANG RJ \'||RJC_DESC',
+                'label'     => '\'BAYAR PIUTANG RJ (\'||(select p.reg_name||\' / \'||h.reg_no from sktxn_rjhdrs h, skmst_pasiens p where h.rj_no=a.rj_no and p.reg_no(+)=h.reg_no)||\' / \'||a.rj_no||\')\'',
                 'akun'      => 'conf:7',
                 'akunLawan' => 'b.acc_id',
                 'tanggal'   => 'RJC_DATE',
@@ -490,6 +506,38 @@ final class JurnalCabang
                 'kredit'    => 'nvl(RJ_DISKON,0)',
                 'from'      => 'SKTXN_RJHDRS a',
                 'where'     => 'txn_status in (\'H\',\'L\')',
+            ],
+
+            // ── NON-MEDIS (sumber WEB — tidak ada di view SKVIEW_ACCOUNTS / form 6i) ──
+            // Ditambahkan 2026-12-01, paritas sirus 7acfc5b1b: bayar hutang supplier non-medis (menu Pembayaran
+            // Hutang Non-Medis & bayar langsung di Penerimaan Non-Medis → SKTXN_CASHOUTHDRNONS) harus mengurangi kas.
+            //   BAYAR NON MEDIS : kas (cara bayar b.acc_id) K ↔ hutang non-medis D
+            // Akun hutang non-medis = 'conf:'.CONF_HUTANG_NON_MEDIS, diselesaikan Jurnal::konfigurasiAkun()
+            // (baris skacc_confacctxns conf_id itu bila ada → config keuangan.akun_hutang_non_medis → akun conf 8 HUTANG).
+            // Penerimaan non-medis (SKTXN_RCVHDRNONS) BELUM dijurnal (siklik tak punya akun persediaan non-medis) —
+            // hutang di Neraca berkurang oleh bayar non-medis tanpa pasangan kreditnya; lihat docs/jurnal-keuangan.md.
+            // Siklik tak punya tabel DP/topup supplier → tidak ada cabang TOPUP/DIMUKA seperti sirus.
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR NON MEDIS / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'b.acc_id',
+                'akunLawan' => 'conf:'.self::CONF_HUTANG_NON_MEDIS,
+                'tanggal'   => 'cashout_date',
+                'debit'     => '0',
+                'kredit'    => 'cashout_value',
+                'from'      => 'SKTXN_CASHOUTHDRNONS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id and nvl(cashout_value,0)>0',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR NON MEDIS / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_HUTANG_NON_MEDIS,
+                'akunLawan' => 'b.acc_id',
+                'tanggal'   => 'cashout_date',
+                'debit'     => 'cashout_value',
+                'kredit'    => '0',
+                'from'      => 'SKTXN_CASHOUTHDRNONS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id and nvl(cashout_value,0)>0',
             ],
         ];
     }

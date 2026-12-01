@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Keuangan\Hpp;
 use App\Support\Keuangan\Jurnal;
+use App\Support\Keuangan\JurnalCabang;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -37,12 +38,16 @@ class SiklikVerifJurnal extends Command
         $this->info("Rentang $dari s/d $sampai — ".count($akunList).' akun');
         $beda = 0;
         $baris = [];
+        $barisWeb = 0;
         foreach ($akunList as $acc) {
             $acc = (string) $acc;
             $j = Jurnal::query($acc, Jurnal::SISI_ACC, $dari, $sampai)->get();
             $v = DB::table('skview_accounts')->where('txn_acc', $acc)->whereRaw($rentang[0], $rentang[1])->get();
-            // Cabang semu HPP (1 Des) tidak ada di SKVIEW_ACCOUNTS (ada di _LABARUGI) → keluarkan dari pembanding.
-            $j = $j->filter(fn ($r) => $r->txn_name !== 'HPP');
+            // Cabang semu HPP (1 Des) tidak ada di SKVIEW_ACCOUNTS (ada di _LABARUGI) → keluarkan dari pembanding;
+            // begitu pula cabang sumber WEB (mis. BAYAR NON MEDIS) yang memang tidak ada di view 6i.
+            $jumlahSemula = $j->count();
+            $j = $j->filter(fn ($r) => $r->txn_name !== 'HPP' && ! $this->dariCabangWeb((string) $r->txn_name));
+            $barisWeb += $jumlahSemula - $j->count();
             $sama = $j->count() === $v->count()
                 && round((float) $j->sum('txn_d')) === round((float) $v->sum('txn_d'))
                 && round((float) $j->sum('txn_k')) === round((float) $v->sum('txn_k'));
@@ -56,6 +61,8 @@ class SiklikVerifJurnal extends Command
         $hppView = DB::table('skview_hppes')->where('hpp_year', (string) $tahun)->value('hpp');
         $this->line(sprintf('HPP %d: Jurnal/Hpp = %s | view HPPES = %s', $tahun, number_format(Hpp::nilai($tahun)), $hppView === null ? 'null' : number_format((float) $hppView)));
 
+        $this->line('Baris cabang WEB / HPP di luar pembanding: '.$barisWeb);
+
         if ($beda > 0) {
             $this->error("$beda akun BEDA — periksa katalog JurnalCabang (atau view di DB target berbeda dari yang diturunkan).");
 
@@ -64,5 +71,23 @@ class SiklikVerifJurnal extends Command
         $this->info('Semua akun SAMA.');
 
         return self::SUCCESS;
+    }
+
+    /** Prefiks literal label cabang sumber WEB (tanpa padanan di view), mis. 'BAYAR NON MEDIS / '. */
+    private function dariCabangWeb(string $txnName): bool
+    {
+        static $prefiksList = null;
+        $prefiksList ??= collect(JurnalCabang::semua())
+            ->filter(fn ($cabang) => ($cabang['sumber'] ?? '') === 'WEB')
+            ->map(fn ($cabang) => preg_match("/^'([^']*)'/", $cabang['label'], $m) ? $m[1] : null)
+            ->filter()->unique()->values()->all();
+
+        foreach ($prefiksList as $prefiks) {
+            if (str_starts_with($txnName, $prefiks)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
