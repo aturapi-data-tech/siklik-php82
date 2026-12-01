@@ -38,6 +38,20 @@ Untuk satu kunjungan, kirim salah satu saja — jangan dua-duanya.
 
 Tidak ada tahap setuju/tolak untuk rawat jalan (itu hanya ada di jalur FKRTL rawat inap/gawat darurat).
 
+### 1.1 Sinkron ke EMR, PCare & SATUSEHAT (sejak 1 Des 2026)
+
+| Saat | Yang ikut berubah |
+|---|---|
+| Rujukan terbit | `perencanaan.tindakLanjut` = `4` Rujuk Vertikal (+keterangan tujuan & no. SATUSEHAT); `taskIdPelayanan.pcareKunjungan` = code 201, `jalur: sisrute`, `noKunjungan` |
+| Rujukan dibatalkan | `pcareKunjungan` & `pcarePendaftaran` di-reset code 0 (BPJS menghapus sampai pendaftaran) |
+| Daftar RJ kirim/edit/hapus kunjungan | ditolak bila `EmrPcare::dirujukVertikal()` (Tindak Lanjut 4 **atau** rujukan terbit) → diarahkan ke panel |
+| Panel, prasyarat | ditolak bila kunjungan sudah terkirim lewat jalur `kunjungan` biasa — hapus dulu, cegah kunjungan ganda |
+| SATUSEHAT Finish Encounter | **ditahan** selama Tindak Lanjut = 4 tapi rujukan belum terbit (Encounter dirujuk oleh ketiga langkah Sisrute); saat finish diisi `hospitalization.dischargeDisposition` `other-hcf` + teks no. rujukan (`DischargeDispositionRJ`) |
+| SATUSEHAT ServiceRequest rujukan | **tidak** dikirim siklik — dibuat BPJS; kartu Encounter menampilkan no. rujukan SATUSEHAT |
+
+Urutan kerja yang benar: Kirim Encounter (+Condition) → panel Rujukan (kriteria → faskes → kirim)
+→ Kirim Semua sisanya → Finish Encounter.
+
 ---
 
 ## 2. Konfigurasi & prasyarat administratif

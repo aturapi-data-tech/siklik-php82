@@ -9,14 +9,15 @@ use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Txn\Rj\KunjunganPcarePayloadTrait;
-use App\Support\Rujukan\RujukanKompetensiOptions;
+use App\Http\Traits\Txn\Rj\PcareKirimRJTrait;
+use App\Support\Pcare\EmrPcare;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\BPJS\PcareTrait;
 use App\Http\Traits\BPJS\AntrianTrait;
 
 new class extends Component {
-    use EmrRJTrait, KunjunganPcarePayloadTrait, MasterPasienTrait, WithRenderVersioningTrait, PcareTrait, AntrianTrait;
+    use EmrRJTrait, KunjunganPcarePayloadTrait, PcareKirimRJTrait, MasterPasienTrait, WithRenderVersioningTrait, PcareTrait, AntrianTrait;
 
     public string $formMode = 'create';
     public bool $isFormLocked = false;
@@ -486,99 +487,8 @@ new class extends Component {
             return;
         }
         $this->dataDaftarPoliRJ = $rjData;
-        $this->dataPasien = $this->getMasterPasien($rjData['regNo'] ?? '') ?? [];
-        $this->pushPendaftaranBPJS();
-    }
-
-    private function pushPendaftaranBPJS(): void
-    {
-        if (($this->dataDaftarPoliRJ['klaimId'] ?? '') !== 'JM') {
-            return; // Bukan BPJS, skip
-        }
-
-        $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
-            return;
-        }
-
-        // Skip kalau sudah pernah berhasil
-        $sentCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcarePendaftaran']['code'] ?? '';
-        if ($sentCode == 200 || $sentCode == 201) {
-            \Log::info('PCare addPedaftaran skipped — already sent', ['rjNo' => $rjNo, 'code' => $sentCode]);
-            return;
-        }
-
-        // Build vital signs dari pemeriksaanFisik (perawat) dgn fallback tandaVital
-        $pf = $this->dataDaftarPoliRJ['pemeriksaanFisik'] ?? ($this->dataDaftarPoliRJ['tandaVital'] ?? []);
-
-        $sistole = (int) ($pf['sistole'] ?? 0);
-        $diastole = (int) ($pf['diastole'] ?? 0);
-        $nadi = (int) ($pf['nadi'] ?? 0);
-        $rr = (int) ($pf['rr'] ?? ($pf['respirasi'] ?? 0));
-        $bb = (int) ($pf['beratBadan'] ?? 0);
-        $tb = (int) ($pf['tinggiBadan'] ?? 0);
-        $lp = (int) ($pf['lingkarPerut'] ?? 0);
-
-        // Skip kalau vital signs belum lengkap (perawat belum input pemeriksaan)
-        if ($sistole === 0 || $diastole === 0 || $nadi === 0 || $rr === 0) {
-            \Log::info('PCare addPedaftaran skipped — vital signs belum lengkap', [
-                'rjNo' => $rjNo,
-                'sistole' => $sistole,
-                'diastole' => $diastole,
-                'nadi' => $nadi,
-                'rr' => $rr,
-            ]);
-            return;
-        }
-
-        $rjDate = Carbon::createFromFormat('d/m/Y H:i:s', $this->dataDaftarPoliRJ['rjDate']);
-        $noKartu = preg_replace('/\D/', '', $this->dataPasien['pasien']['identitas']['nokartuBpjs'] ?? '');
-        $keluhan = $this->dataDaftarPoliRJ['anamnesa']['keluhanUtama'] ?? ($this->dataDaftarPoliRJ['anamnesa']['anamnesa'] ?? '-');
-
-        $payload = [
-            'kdProviderPeserta' => config('bpjs.pcare.provider'),
-            'tglDaftar' => $rjDate->format('d-m-Y'),
-            'noKartu' => $noKartu,
-            'kdPoli' => $this->dataDaftarPoliRJ['kdpolibpjs'] ?? '',
-            'keluhan' => $keluhan,
-            'kunjSakit' => (int) ($this->dataDaftarPoliRJ['kunjSakit'] ?? 1), // 1=sakit, 0=sehat
-            'sistole' => $sistole,
-            'diastole' => $diastole,
-            'beratBadan' => $bb,
-            'tinggiBadan' => $tb,
-            'respRate' => $rr,
-            'lingkarPerut' => $lp,
-            'heartRate' => $nadi,
-            'rujukBalik' => 'N',
-            'kdTkp' => (string) ($this->dataDaftarPoliRJ['kdTkp'] ?? '10'), // 10=RJTP, 50=Promotif
-        ];
-
-        try {
-            \Log::info('PCare addPedaftaran request', ['rjNo' => $rjNo, 'payload' => $payload]);
-            $response = $this->addPedaftaran($payload)->getOriginalContent();
-            $code = $response['metadata']['code'] ?? 0;
-            $msg = $response['metadata']['message'] ?? '';
-
-            // Simpan status ke JSON
-            $rjData = $this->findDataRJ($rjNo) ?: [];
-            $rjData['taskIdPelayanan'] ??= [];
-            $rjData['taskIdPelayanan']['pcarePendaftaran'] = [
-                'code' => $code,
-                'message' => $msg,
-                'sentAt' => now()->format('Y-m-d H:i:s'),
-                'response' => $response['response'] ?? null,
-            ];
-            DB::transaction(function () use ($rjNo, $rjData) {
-                $this->lockRJRow($rjNo);
-                $this->updateJsonRJ($rjNo, $rjData);
-            });
-
-            $isOk = $code == 200 || $code == 201;
-            $this->dispatch('toast', type: $isOk ? 'success' : 'warning', message: 'PCare Pendaftaran: ' . $msg, title: $isOk ? 'BPJS Berhasil' : 'BPJS Gagal', duration: 6000);
-        } catch (\Exception $e) {
-            \Log::error('PCare addPedaftaran exception', ['rjNo' => $rjNo, 'error' => $e->getMessage()]);
-            $this->dispatch('toast', type: 'error', message: 'Error PCare: ' . $e->getMessage(), title: 'BPJS Error');
-        }
+        $this->dataPasien = $this->findDataMasterPasien($rjData['regNo'] ?? '') ?? [];
+        $this->pushPendaftaranBPJS(manual: true);
     }
 
     /* ===============================
@@ -597,75 +507,8 @@ new class extends Component {
             return;
         }
         $this->dataDaftarPoliRJ = $rjData;
-        $this->dataPasien = $this->getMasterPasien($rjData['regNo'] ?? '') ?? [];
+        $this->dataPasien = $this->findDataMasterPasien($rjData['regNo'] ?? '') ?? [];
         $this->pushKunjunganBPJS();
-    }
-
-    private function pushKunjunganBPJS(): void
-    {
-        if (($this->dataDaftarPoliRJ['klaimId'] ?? '') !== 'JM') {
-            return;
-        }
-
-        $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
-            return;
-        }
-
-        // Wajib: pendaftaran sudah sukses dulu
-        $pendaftaranCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcarePendaftaran']['code'] ?? '';
-        if ($pendaftaranCode != 200 && $pendaftaranCode != 201) {
-            $this->dispatch('toast', type: 'warning', message: 'Kirim Pendaftaran BPJS dulu sebelum kirim Kunjungan.', title: 'BPJS Pendaftaran Belum');
-            return;
-        }
-
-        // Skip kalau sudah berhasil
-        $kunjunganCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['code'] ?? '';
-        if ($kunjunganCode == 200 || $kunjunganCode == 201) {
-            \Log::info('PCare addKunjungan skipped — already sent', ['rjNo' => $rjNo]);
-            return;
-        }
-
-        // Pasien yang DIRUJUK (kdStatusPulang '4' = Rujuk Vertikal) kunjungannya
-        // TIDAK boleh lewat endpoint `kunjungan` biasa: rujukan FKTP terbit dari
-        // satu panggilan Sisrute/postKunjungan yang membawa rujukLanjut +
-        // satuSehatRujukan sekaligus. Mengirim dua-duanya menghasilkan kunjungan
-        // ganda di PCare, dan yang pertama terkirim mengunci yang kedua.
-        if (($this->dataDaftarPoliRJ['perencanaan']['kdStatusPulang'] ?? '') === RujukanKompetensiOptions::STATUS_PULANG_RUJUK) {
-            $this->dispatch('toast', type: 'info', message: 'Kunjungan pasien dirujuk dikirim lewat panel Rujukan Kompetensi di EMR (tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
-            return;
-        }
-
-        $payload = $this->buildKunjunganPayload($rjNo);
-        if ($payload === null) {
-            return;
-        }
-
-        try {
-            \Log::info('PCare addKunjungan request', ['rjNo' => $rjNo, 'payload' => $payload]);
-            $response = $this->addKunjungan($payload)->getOriginalContent();
-            $code = $response['metadata']['code'] ?? 0;
-            $msg = $response['metadata']['message'] ?? '';
-
-            $rjData = $this->findDataRJ($rjNo) ?: [];
-            $rjData['taskIdPelayanan'] ??= [];
-            $rjData['taskIdPelayanan']['pcareKunjungan'] = [
-                'code' => $code,
-                'message' => $msg,
-                'sentAt' => now()->format('Y-m-d H:i:s'),
-                'response' => $response['response'] ?? null,
-            ];
-            DB::transaction(function () use ($rjNo, $rjData) {
-                $this->lockRJRow($rjNo);
-                $this->updateJsonRJ($rjNo, $rjData);
-            });
-
-            $isOk = $code == 200 || $code == 201;
-            $this->dispatch('toast', type: $isOk ? 'success' : 'warning', message: 'PCare Kunjungan: ' . $msg, title: $isOk ? 'BPJS Berhasil' : 'BPJS Gagal', duration: 6000);
-        } catch (\Exception $e) {
-            \Log::error('PCare addKunjungan exception', ['rjNo' => $rjNo, 'error' => $e->getMessage()]);
-            $this->dispatch('toast', type: 'error', message: 'Error PCare: ' . $e->getMessage(), title: 'BPJS Error');
-        }
     }
 
     /* ===============================
@@ -683,8 +526,8 @@ new class extends Component {
             return;
         }
 
-        $pasien = $this->getMasterPasien($rjData['regNo'] ?? '') ?? [];
-        $noKartu = preg_replace('/\D/', '', $pasien['pasien']['identitas']['nokartuBpjs'] ?? '');
+        $pasien = $this->findDataMasterPasien($rjData['regNo'] ?? '') ?? [];
+        $noKartu = $this->noKartuBpjsKunjungan($rjData, $pasien);
         $nama = $pasien['pasien']['regName'] ?? ($rjData['regName'] ?? '');
 
         if (strlen($noKartu) !== 13) {
@@ -736,64 +579,8 @@ new class extends Component {
             return;
         }
         $this->dataDaftarPoliRJ = $rjData;
-        $this->dataPasien = $this->getMasterPasien($rjData['regNo'] ?? '') ?? [];
+        $this->dataPasien = $this->findDataMasterPasien($rjData['regNo'] ?? '') ?? [];
         $this->editKunjunganBPJS();
-    }
-
-    private function editKunjunganBPJS(): void
-    {
-        if (($this->dataDaftarPoliRJ['klaimId'] ?? '') !== 'JM') {
-            return;
-        }
-
-        $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
-            return;
-        }
-
-        // Pasien dirujuk: kunjungan hidup di Sisrute/postKunjungan, jangan diedit lewat endpoint biasa.
-        if (($this->dataDaftarPoliRJ['perencanaan']['kdStatusPulang'] ?? '') === RujukanKompetensiOptions::STATUS_PULANG_RUJUK) {
-            $this->dispatch('toast', type: 'info', message: 'Kunjungan pasien dirujuk dikelola lewat panel Rujukan Kompetensi di EMR (tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
-            return;
-        }
-
-        $kunjunganCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['code'] ?? '';
-        if ($kunjunganCode != 200 && $kunjunganCode != 201) {
-            $this->dispatch('toast', type: 'warning', message: 'Kunjungan belum pernah dikirim sukses. Pakai "Kirim Kunjungan BPJS" dulu.', title: 'BPJS Edit');
-            return;
-        }
-
-        $payload = $this->buildKunjunganPayload($rjNo);
-        if ($payload === null) {
-            return;
-        } // toast sudah di-dispatch
-
-        try {
-            \Log::info('PCare editKunjungan request', ['rjNo' => $rjNo, 'payload' => $payload]);
-            $response = $this->editKunjungan($payload)->getOriginalContent();
-            $code = $response['metadata']['code'] ?? 0;
-            $msg = $response['metadata']['message'] ?? '';
-
-            $rjData = $this->findDataRJ($rjNo) ?: [];
-            $rjData['taskIdPelayanan'] ??= [];
-            $rjData['taskIdPelayanan']['pcareKunjungan'] = [
-                'code' => $code,
-                'message' => $msg,
-                'sentAt' => now()->format('Y-m-d H:i:s'),
-                'response' => $response['response'] ?? null,
-                'editedAt' => now()->format('Y-m-d H:i:s'),
-            ];
-            DB::transaction(function () use ($rjNo, $rjData) {
-                $this->lockRJRow($rjNo);
-                $this->updateJsonRJ($rjNo, $rjData);
-            });
-
-            $isOk = $code == 200 || $code == 201;
-            $this->dispatch('toast', type: $isOk ? 'success' : 'warning', message: 'PCare Edit Kunjungan: ' . $msg, title: $isOk ? 'BPJS Berhasil' : 'BPJS Gagal', duration: 6000);
-        } catch (\Exception $e) {
-            \Log::error('PCare editKunjungan exception', ['rjNo' => $rjNo, 'error' => $e->getMessage()]);
-            $this->dispatch('toast', type: 'error', message: 'Error PCare: ' . $e->getMessage(), title: 'BPJS Error');
-        }
     }
 
     /* ===============================
@@ -811,45 +598,7 @@ new class extends Component {
             return;
         }
         $this->dataDaftarPoliRJ = $rjData;
-
-        $kunjunganCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['code'] ?? '';
-        if ($kunjunganCode != 200 && $kunjunganCode != 201) {
-            $this->dispatch('toast', type: 'warning', message: 'Kunjungan belum pernah dikirim sukses, tidak bisa dihapus.', title: 'BPJS Hapus');
-            return;
-        }
-
-        $noKunjungan = 'RJ-' . $rjNo;
-
-        try {
-            \Log::info('PCare deleteKunjungan request', ['rjNo' => $rjNo, 'noKunjungan' => $noKunjungan]);
-            $response = $this->deleteKunjungan($noKunjungan)->getOriginalContent();
-            $code = $response['metadata']['code'] ?? 0;
-            $msg = $response['metadata']['message'] ?? '';
-
-            $rjData = $this->findDataRJ($rjNo) ?: [];
-            $rjData['taskIdPelayanan'] ??= [];
-            $rjData['taskIdPelayanan']['pcareKunjunganDelete'] = [
-                'code' => $code,
-                'message' => $msg,
-                'sentAt' => now()->format('Y-m-d H:i:s'),
-                'response' => $response['response'] ?? null,
-            ];
-            // Reset pcareKunjungan code supaya bisa Kirim ulang
-            if ($code == 200 || $code == 201) {
-                $rjData['taskIdPelayanan']['pcareKunjungan']['code'] = 0;
-                $rjData['taskIdPelayanan']['pcareKunjungan']['message'] = 'Deleted on ' . now()->format('Y-m-d H:i:s');
-            }
-            DB::transaction(function () use ($rjNo, $rjData) {
-                $this->lockRJRow($rjNo);
-                $this->updateJsonRJ($rjNo, $rjData);
-            });
-
-            $isOk = $code == 200 || $code == 201;
-            $this->dispatch('toast', type: $isOk ? 'success' : 'warning', message: 'PCare Hapus Kunjungan: ' . $msg, title: $isOk ? 'BPJS Berhasil' : 'BPJS Gagal', duration: 6000);
-        } catch (\Exception $e) {
-            \Log::error('PCare deleteKunjungan exception', ['rjNo' => $rjNo, 'error' => $e->getMessage()]);
-            $this->dispatch('toast', type: 'error', message: 'Error PCare: ' . $e->getMessage(), title: 'BPJS Error');
-        }
+        $this->deleteKunjunganBPJS();
     }
 
     /* -------------------------

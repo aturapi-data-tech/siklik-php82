@@ -447,11 +447,12 @@ new class extends Component {
             return;
         }
 
-        $kunjungan = $this->buildKunjunganPayload((string) $this->rjNo, $this->dataDaftarPoliRJ);
+        $kunjungan = $this->buildKunjunganPayload((string) $this->rjNo, $this->dataDaftarPoliRJ, null, RujukanKompetensiOptions::STATUS_PULANG_RUJUK);
         if ($kunjungan === null) {
             return;
         }
-        $kunjungan['kdStatusPulang'] = RujukanKompetensiOptions::STATUS_PULANG_RUJUK;
+        // Kunjungan baru: nomornya diterbitkan BPJS bersama rujukan.
+        $kunjungan['noKunjungan'] = null;
 
         $catatan = trim((string) $this->formRujukan['catatan']);
         $keterangan = $catatan !== '' ? $catatan : 'Rujukan ke ' . $kandidat['nama'];
@@ -502,7 +503,7 @@ new class extends Component {
             'noRujukanSatuSehat' => $nomor['noRujukanSatuSehat'],
             'serviceRequestId' => $nomor['serviceRequestId'],
             'traceId' => $nomor['traceId'],
-            'noKunjunganPcare' => $nomor['noKunjunganPcare'] ?: (string) ($kunjungan['noKunjungan'] ?? ''),
+            'noKunjunganPcare' => $nomor['noKunjunganPcare'] ?: $nomor['noRujukanPcare'],
             'tglRujukan' => Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s'),
             'tujuanNama' => $kandidat['nama'],
             'tujuanPpk' => $kandidat['kdppk'],
@@ -525,6 +526,7 @@ new class extends Component {
             'Rujukan Kompetensi — TERKIRIM ke ' . $kandidat['nama'] .
                 ' (PCare ' . ($nomor['noRujukanPcare'] ?: '-') . ' / SATUSEHAT ' . $nomor['noRujukanSatuSehat'] . ')',
             true,
+            fn (array $data) => $this->tandaiRujukanTerbit($data, $this->formRujukan['hasil']),
         );
 
         $this->dispatch('toast', type: 'success', message: 'Rujukan terkirim. No. PCare ' . ($nomor['noRujukanPcare'] ?: '-') . ', No. SATUSEHAT ' . $nomor['noRujukanSatuSehat'], duration: 8000);
@@ -541,9 +543,14 @@ new class extends Component {
             return;
         }
 
-        $noKunjungan = (string) ($this->formRujukan['hasil']['noKunjunganPcare'] ?? '');
+        // Nomor ASLI terbitan BPJS. Dulu jatuh ke 'RJ-' . rjNo yang tak dikenal PCare.
+        $noKunjungan = trim((string) ($this->formRujukan['hasil']['noKunjunganPcare'] ?? ''));
         if ($noKunjungan === '') {
-            $noKunjungan = 'RJ-' . $this->rjNo;
+            $noKunjungan = trim((string) ($this->formRujukan['hasil']['noRujukanPcare'] ?? ''));
+        }
+        if ($noKunjungan === '') {
+            $this->dispatch('toast', type: 'error', message: 'No. kunjungan PCare rujukan ini tidak tersimpan — batalkan dari PCare web, jangan dari sini.', duration: 10000);
+            return;
         }
 
         $hasil = $this->sisruteDeleteKunjungan($noKunjungan);
@@ -568,6 +575,7 @@ new class extends Component {
             'Rujukan Kompetensi — DIBATALKAN (PCare ' . ($hasilLama['noRujukanPcare'] ?? '-') .
                 ' / SATUSEHAT ' . ($hasilLama['noRujukanSatuSehat'] ?? '-') . '); pendaftaran PCare ikut terhapus',
             true,
+            fn (array $data) => $this->tandaiRujukanBatal($data),
         );
 
         $this->dispatch('toast', type: 'success', message: 'Rujukan dibatalkan. Pendaftaran PCare pasien ini IKUT TERHAPUS — daftarkan ulang dari Daftar kunjungan.', duration: 12000);

@@ -270,6 +270,12 @@ Route::middleware(['auth'])->group(function () {
         ->name('rujukan.keluar');
 
     // ===========================================
+    // BRIDGING PCARE - monitoring, tindakan, MCU, Prolanis, cek peserta
+    // ===========================================
+    Route::livewire('/bridging/pcare', 'pages::transaksi.bridging-pcare.bridging-pcare')
+        ->name('bridging.pcare');
+
+    // ===========================================
     // DATABASE MONITOR - MONITORING DASHBOARD
     // ===========================================
     Route::livewire('/database-monitor/monitoring-dashboard', 'pages::database-monitor.monitoring-dashboard.monitoring-dashboard')

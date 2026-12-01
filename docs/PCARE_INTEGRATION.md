@@ -69,17 +69,32 @@ Klik dropdown "⋮" di baris pasien → **"Kirim Pendaftaran BPJS"**.
 - `klaim_status === 'BPJS'` ATAU `klaim_id === 'JM'`
 - Role: Admin, Mr, Perawat
 
-### Required vital signs (dari `pemeriksaanFisik` di JSON):
-- `sistole` (>0)
-- `diastole` (>0)
-- `nadi` (>0)
-- `rr` atau `respirasi` (>0)
-- `beratBadan`, `tinggiBadan`, `lingkarPerut` (boleh 0, tapi BPJS prefer non-zero)
+### Sumber data EMR — `App\Support\Pcare\EmrPcare`
 
-> **Sisa pekerjaan:** `resources/views/.../⚡daftar-rj-actions.blade.php` masih memakai
-> `env('PCARE_PROVIDER')` — harus diganti `config('bpjs.pcare.provider')` (file view sedang
-> dikerjakan paralel, jadi belum disentuh di perubahan ini). Selama belum diganti,
-> `php artisan config:cache` akan membuat `kdProviderPeserta` kosong.
+Semua payload PCare (pendaftaran, kunjungan, Sisrute/postKunjungan) membaca EMR lewat
+**`EmrPcare`**. Jangan membaca CLOB langsung: sampai 1 Des 2026 payload membaca
+`pemeriksaanFisik.sistole` / `perencanaan.kdStatusPulang` / `anamnesa.keluhanUtama` (string) —
+key yang tak pernah ditulis EMR siklik-php82 — sehingga pendaftaran selalu dilewati (tanda vital 0)
+dan `kdStatusPulang` jatuh ke '4' (Rujuk Vertikal) untuk semua pasien.
+
+| Field PCare | Key EMR |
+|---|---|
+| `sistole` / `diastole` / `heartRate` / `respRate` (wajib >0) | `pemeriksaan.tandaVital.{sistolik, distolik, frekuensiNadi, frekuensiNafas}` |
+| `suhu`, `kdSadar` | `pemeriksaan.tandaVital.{suhu, tingkatKesadaran}` (kode BPJS 2 digit, selain itu '01') |
+| `beratBadan` / `tinggiBadan` / `lingkarPerut` | `pemeriksaan.nutrisi.{bb, tb, liPerut}` |
+| `keluhan`, `anamnesa` | `anamnesa.keluhanUtama.keluhanUtama` |
+| `terapiObat` / `terapiNonObat` | `perencanaan.terapi.{terapi, terapiNonObat}` |
+| `kdStatusPulang` | `perencanaan.tindakLanjut.tindakLanjut` (kosong → kunjungan ditolak, tidak ditebak) |
+| `tglPulang` | tanggal kunjungan (`rjDate`), bukan hari kirim |
+
+Key lama siklik-lite (`pemeriksaanFisik.*`) tetap dibaca sebagai cadangan.
+
+### Nomor terbitan BPJS
+
+`noKunjungan` & `noUrut` diterbitkan BPJS dan disimpan di `taskIdPelayanan.pcareKunjungan.noKunjungan`
+/ `pcarePendaftaran.noUrut` (`EmrPcare::nomorDariRespons`). Kunjungan baru dikirim dengan
+`noKunjungan: null`; edit/hapus memakai nomor tersimpan. Nomor karangan `RJ-<rjNo>` sudah dihapus.
+`pcareKunjungan.jalur` = `kunjungan` (endpoint biasa) atau `sisrute` (terbit bersama rujukan RBKP).
 
 ### Field yang dikirim ke BPJS
 | Field BPJS | Source |
@@ -212,3 +227,43 @@ Kolom utama:
 - **kdDokter BPJS** di `skmst_doctors.kd_dr_bpjs` harus terisi.
 - Method PcareTrait lain yg belum di-wire: `getRiwayatKunjungan` (riwayat pasien), `getDiagnosa` (cari ICD-10 dari BPJS), `editKunjungan/deleteKunjungan` (revisi).
 - TaskID 1-7 + 99 internal state tracking masih ada (di `task-id-pelayanan/`), tapi **TIDAK dipush ke BPJS Antrol** (klinik pratama tidak pakai Antrol).
+
+## Layar Bridging PCare (`/bridging/pcare`, sejak 1 Des 2026)
+
+Menu **Rujukan → Bridging PCare** (Admin, Mr, Perawat, Dokter). Berkas: `resources/views/pages/transaksi/bridging-pcare/`.
+
+| Tab / modal | Isi | Kode |
+|---|---|---|
+| Monitoring Kunjungan | kunjungan BPJS per tanggal: status pendaftaran (+noUrut), kunjungan (+noKunjungan, jalur `kunjungan`/`sisrute`), status pulang, TTV kurang, jumlah tindakan, MCU. Aksi Daftar / Kunjungan / Edit / Hapus / **Kirim Semua Tertunda** | `PcareKirimRJTrait` (sama dengan menu Daftar RJ) |
+| Modal Tindakan & MCU | tindakan dari **referensi tindakan BPJS** (tambah/edit/hapus, cek tarif maks), MCU per kunjungan (pra-isi tensi & GDS dari EMR) | `PcareLayananTrait`, `McuPcare` |
+| Prolanis / Kelompok | club per program (01 DM, 02 HT), kegiatan per bulan, peserta per kegiatan | `PcareLayananTrait` |
+| Cek Peserta | No. Kartu 13 digit / NIK 16 digit + riwayat kunjungan | `PcareTrait::getPesertabyJenisKartu`, `getRiwayatKunjungan` |
+
+Pasien dirujuk vertikal (RBKP) **tidak** dikirim dari layar ini — jalurnya panel Rujukan Kompetensi di EMR.
+
+### Endpoint layanan tambahan (`PcareLayananTrait::ENDPOINT`)
+
+| Layanan | Metode & path |
+|---|---|
+| Referensi tindakan | `GET tindakan/kdTkp/{kdTkp}/{start}/{limit}` |
+| Tindakan kunjungan | `GET tindakan/kunjungan/{noKunjungan}` · `POST/PUT tindakan` · `DELETE tindakan/{kdTindakanSK}/kunjungan/{noKunjungan}` |
+| MCU | `GET MCU/kunjungan/{noKunjungan}` · `POST/PUT MCU` · `DELETE MCU/{kdMCU}/kunjungan/{noKunjungan}` |
+| Club Prolanis | `GET kelompok/club/{kdProgram}` |
+| Kegiatan | `GET kelompok/kegiatan/{dd-mm-yyyy}` · `POST kelompok/kegiatan` · `DELETE kelompok/kegiatan/{eduId}` |
+| Peserta kegiatan | `GET kelompok/peserta/{eduId}` · `POST kelompok/peserta` · `DELETE kelompok/peserta/{eduId}/{noKartu}` |
+
+> **Belum diuji ke server BPJS.** Path & bentuk body disusun dari katalog PCare REST; cocokkan saat uji
+> UAT di `pcare-rest-dev` (checklist "WS PCare 4.0" bagian 11–14) dan koreksi cukup di konstanta
+> `ENDPOINT` / `McuPcare` / kode kegiatan (`01` Senam, `10` Penyuluhan, `11` Penyuluhan & Senam).
+
+### Mode simulasi
+
+`PCARE_SIMULASI=true` → tindakan, MCU, Prolanis dijawab `App\Support\Pcare\PcareSimulasi` (state di cache
+1 hari, log `[SIMULASI]` di web_log_status). **Pendaftaran & kunjungan tidak ikut disimulasikan** — tetap
+ke `PCARE_URL`. Jangan menekan "Kirim Semua Tertunda" bila `.env` menunjuk produksi kecuali memang mau mengirim.
+
+### Perbaikan yang ikut (1 Des 2026)
+
+- `getMasterPasien()` tidak pernah ada → semua aksi PCare dari menu Daftar RJ error; diganti `findDataMasterPasien()`.
+- No. Kartu dibaca dari `identitas.idbpjs` → `nokartuBpjs` → kolom `nokartu_bpjs` (`noKartuBpjsKunjungan()`); dulu
+  hanya `nokartuBpjs` yang 0/300 pasien berisi.
