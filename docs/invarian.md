@@ -44,3 +44,19 @@ Tes properti untuk fungsi murni (tanpa DB) ada di `tests/Unit/Properti` — `ven
   properti ringkasan `#[Locked]`, posting menghitung ulang tagihan dari DB. Data lama dibiarkan (keputusan keuangan).
 - **S1** (2026): 17 produk saldo stok akhir negatif (mis. VITAMIN B COMPLEX −825) — data, perlu stock opname.
 - **U1**: lulus. Role berawalan `Api ` (akun mesin, mis. `Api Sikeu`) memang tanpa menu dan dikecualikan.
+
+## Tes properti (tests/Unit/Properti, 67 tes)
+
+Fungsi murni diuji dengan masukan acak (seed tetap 20261201, contoh gagal diperkecil otomatis — `tests/Support/Acak.php`).
+Temuan pertama yang **diperbaiki**:
+
+- `Jwt::decode` — tanda tangan dibandingkan dari hasil `base64_decode` longgar: karakter asing tersisip & 2 bit sisa
+  karakter terakhir diabaikan → 4 ejaan token lolos. Kini dibandingkan teks kanonik (hanya `+/` & satu `=` padding sah).
+- `EmrPcare` — array di posisi teks (`kdSadar: []`, keluhan, terapi, status pulang …) → "Array to string conversion" (500).
+- `HasilLab::teksTampil` — hasil berkoma ("12,5") tak dikonversi di layar padahal dikirim ×unit_convert ke SATUSEHAT.
+- `KategoriNilaiRujukanLab::bakukanHasil` — pola berawalan alternatif kosong ("|NEG") menghapus hasil jadi "".
+- `McuPcare` — isian teks "0" hilang saat edit ulang; nol angka kini selalu float.
+- `PcareSimulasi` — kode tindakan dicocokkan longgar (`"2003"` = `"02003"`).
+
+Masih `#[Group('temuan')]` (bergantung konfigurasi master): `bakukanHasil` tak idempoten bila satu kata dipakai di dua
+baris kategori item yang sama. Jalankan: `vendor/bin/phpunit tests/Unit --exclude-group temuan`.

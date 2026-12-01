@@ -38,7 +38,7 @@ final class EmrPcare
         $nutrisi = (array) ($dataRJ['pemeriksaan']['nutrisi'] ?? []);
         $lama = (array) ($dataRJ['pemeriksaanFisik'] ?? ($dataRJ['tandaVital'] ?? []));
 
-        $kdSadar = trim((string) ($tv['tingkatKesadaran'] ?? ($lama['kdSadar'] ?? '')));
+        $kdSadar = self::teks(($tv['tingkatKesadaran'] ?? ($lama['kdSadar'] ?? '')));
 
         return [
             'sistole' => self::angka($tv['sistolik'] ?? null, $lama['sistole'] ?? null),
@@ -69,7 +69,7 @@ final class EmrPcare
         if (is_array($keluhan)) {
             $keluhan = $keluhan['keluhanUtama'] ?? '';
         }
-        $keluhan = trim((string) $keluhan);
+        $keluhan = self::teks($keluhan);
 
         return $keluhan !== '' ? $keluhan : '-';
     }
@@ -80,14 +80,14 @@ final class EmrPcare
         if (is_array($terapi)) {
             $terapi = $terapi['terapi'] ?? '';
         }
-        $terapi = trim((string) ($terapi ?: ($dataRJ['perencanaan']['terapiObat'] ?? '')));
+        $terapi = self::teks(($terapi ?: ($dataRJ['perencanaan']['terapiObat'] ?? '')));
 
         return $terapi !== '' ? $terapi : '-';
     }
 
     public static function terapiNonObat(array $dataRJ): string
     {
-        return trim((string) ($dataRJ['perencanaan']['terapi']['terapiNonObat'] ?? ($dataRJ['perencanaan']['terapiNonObat'] ?? '')));
+        return self::teks(($dataRJ['perencanaan']['terapi']['terapiNonObat'] ?? ($dataRJ['perencanaan']['terapiNonObat'] ?? '')));
     }
 
     /** Kode Status Pulang RJ BPJS dari Tindak Lanjut EMR; '' = belum diisi dokter. */
@@ -96,13 +96,13 @@ final class EmrPcare
         $tindakLanjut = $dataRJ['perencanaan']['tindakLanjut'] ?? null;
         $kode = is_array($tindakLanjut) ? ($tindakLanjut['tindakLanjut'] ?? '') : '';
 
-        return trim((string) ($kode !== '' ? $kode : ($dataRJ['perencanaan']['kdStatusPulang'] ?? '')));
+        return self::teks(($kode !== '' ? $kode : ($dataRJ['perencanaan']['kdStatusPulang'] ?? '')));
     }
 
     /** Nomor rujukan RBKP sudah terbit (node rujukanKompetensi). */
     public static function rujukanTerbit(array $dataRJ): bool
     {
-        return trim((string) ($dataRJ['rujukanKompetensi']['hasil']['noRujukanSatuSehat'] ?? '')) !== '';
+        return self::teks(($dataRJ['rujukanKompetensi']['hasil']['noRujukanSatuSehat'] ?? '')) !== '';
     }
 
     /**
@@ -128,7 +128,7 @@ final class EmrPcare
      */
     public static function noKunjungan(array $dataRJ): string
     {
-        $tersimpan = trim((string) ($dataRJ['taskIdPelayanan']['pcareKunjungan']['noKunjungan'] ?? ''));
+        $tersimpan = self::teks(($dataRJ['taskIdPelayanan']['pcareKunjungan']['noKunjungan'] ?? ''));
         if ($tersimpan !== '') {
             return $tersimpan;
         }
@@ -138,12 +138,12 @@ final class EmrPcare
             return $dariRespons;
         }
 
-        return trim((string) ($dataRJ['rujukanKompetensi']['hasil']['noKunjunganPcare'] ?? ''));
+        return self::teks(($dataRJ['rujukanKompetensi']['hasil']['noKunjunganPcare'] ?? ''));
     }
 
     public static function noUrut(array $dataRJ): string
     {
-        $tersimpan = trim((string) ($dataRJ['taskIdPelayanan']['pcarePendaftaran']['noUrut'] ?? ''));
+        $tersimpan = self::teks(($dataRJ['taskIdPelayanan']['pcarePendaftaran']['noUrut'] ?? ''));
 
         return $tersimpan !== ''
             ? $tersimpan
@@ -164,11 +164,20 @@ final class EmrPcare
         }
         foreach ($response as $baris) {
             if (is_array($baris) && ($baris['field'] ?? '') === $field) {
-                return trim((string) ($baris['message'] ?? ''));
+                return self::teks(($baris['message'] ?? ''));
             }
         }
 
         return '';
+    }
+
+    /**
+     * Teks daun EMR: hanya skalar yang dibaca. JSON EMR rusak/lama bisa menaruh array di posisi teks —
+     * dulu "Array to string conversion" (500) atau terkirim ke PCare sebagai "Array" (temuan tes properti).
+     */
+    private static function teks(mixed $nilai): string
+    {
+        return is_scalar($nilai) ? trim((string) $nilai) : '';
     }
 
     private static function angka(mixed $nilai, mixed $cadangan = null): int
@@ -180,7 +189,7 @@ final class EmrPcare
 
     private static function desimal(mixed $nilai): string
     {
-        $teks = str_replace(',', '.', trim((string) $nilai));
+        $teks = str_replace(',', '.', self::teks($nilai));
 
         // Jangan mengarang suhu (dulu default '36.5'): data klinis yang tak diukur dikirim kosong.
         return is_numeric($teks) ? (string) (float) $teks : '';

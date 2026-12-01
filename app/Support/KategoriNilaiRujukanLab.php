@@ -140,7 +140,7 @@ class KategoriNilaiRujukanLab
     {
         $pilihan = [];
         foreach ($kategoriList as $kategori) {
-            $pertama = trim(explode('|', (string) ($kategori['nilaiTeks'] ?? ''))[0]);
+            $pertama = self::alternatifPertama((string) ($kategori['nilaiTeks'] ?? ''));
             if ($pertama !== '' && !str_contains($pertama, '*')) {
                 $pilihan[] = mb_strtoupper($pertama);
             }
@@ -175,6 +175,18 @@ class KategoriNilaiRujukanLab
      *     ("negatif", "-", "NEAGTIF" → "NEGATIF");
      *   - cocok lewat "*" / baris angka / tak cocok → apa adanya, huruf besar ("(+2)", "1-2", "AMORF PHOSPAT").
      */
+    /** Alternatif pertama yang TIDAK kosong ("|(+)" salah ketik → "(+)", bukan "" yang menghapus hasil). */
+    private static function alternatifPertama(string $pola): string
+    {
+        foreach (explode('|', $pola) as $alternatif) {
+            if (trim($alternatif) !== '') {
+                return trim($alternatif);
+            }
+        }
+
+        return '';
+    }
+
     public static function bakukanHasil(string $hasil, array $kategoriList): string
     {
         $hasil = trim($hasil);
@@ -191,7 +203,7 @@ class KategoriNilaiRujukanLab
             if ($alternatif === null) {
                 continue;
             }
-            $pertama = trim(explode('|', $pola)[0]);
+            $pertama = self::alternatifPertama($pola);
 
             return !str_contains($alternatif, '*') && !str_contains($pertama, '*') ? mb_strtoupper($pertama) : mb_strtoupper($hasil);
         }

@@ -31,7 +31,12 @@ final class Jwt
         if (! is_array($header) || ($header['alg'] ?? '') !== 'HS256') {
             return null;
         }
-        if (! hash_equals(self::tanda("{$kepala}.{$isi}", $secret), self::unb64($tanda))) {
+        // Bandingkan TEKS tanda tangan kanonik (base64url tanpa '='), bukan hasil base64_decode: decode longgar
+        // membuang karakter asing & mengabaikan bit sisa karakter terakhir → 4 ejaan token lolos (tes properti).
+        // Satu-satunya variasi sah: alfabet base64 biasa ('+', '/') dan padding '=' baku (32 byte → tepat satu '=').
+        $harus = self::b64(self::tanda("{$kepala}.{$isi}", $secret));
+        $tanda = strtr($tanda, '+/', '-_');
+        if (! hash_equals($harus, $tanda) && ! hash_equals($harus . '=', $tanda)) {
             return null;
         }
         $payload = json_decode(self::unb64($isi), true);

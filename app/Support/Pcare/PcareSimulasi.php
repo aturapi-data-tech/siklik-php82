@@ -76,7 +76,9 @@ final class PcareSimulasi
     private static function simpanTindakan(array &$state, array $badan): array
     {
         $noKunjungan = (string) ($badan['noKunjungan'] ?? '');
-        $ref = collect(self::REF_TINDAKAN)->firstWhere('kdTindakan', $badan['kdTindakan'] ?? '');
+        $kode = $badan['kdTindakan'] ?? '';
+        // Bandingkan ketat: firstWhere memakai == → "2003" / " 02003" / "01001.0" dulu ikut lolos.
+        $ref = collect(self::REF_TINDAKAN)->first(fn ($r) => is_string($kode) && $r['kdTindakan'] === $kode);
         if ($noKunjungan === '' || !$ref) {
             return ['ok' => false, 'code' => 412, 'message' => 'Kode tindakan tidak sesuai referensi', 'response' => null];
         }

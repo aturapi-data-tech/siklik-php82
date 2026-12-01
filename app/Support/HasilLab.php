@@ -13,12 +13,13 @@ class HasilLab
     public static function teksTampil(mixed $labResult, mixed $unitConvert, mixed $lowhighStatus): string
     {
         $hasil = trim((string) $labResult);
-        if ($hasil === '' || !is_numeric($hasil) || !self::konversiAktif($lowhighStatus)) {
+        $angka = str_replace(',', '.', $hasil);   // sama dengan nilaiKirim: "12,5" = 12.5 (layar & SATUSEHAT harus sepakat)
+        if ($hasil === '' || !is_numeric($angka) || !self::konversiAktif($lowhighStatus)) {
             return $hasil;
         }
 
         $pengali = self::pengali($unitConvert);
-        $nilai = (float) $hasil * $pengali;
+        $nilai = (float) $angka * $pengali;
 
         return $pengali >= 1000
             ? number_format($nilai, 0, ',', ',')
