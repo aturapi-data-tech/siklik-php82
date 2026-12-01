@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +16,10 @@ new class extends Component {
     public ?string $rjNo = null;
 
     #[On('cetak-eresep-rj.open')]
+    #[Authorize('pintu.cetak-eresep-rj.open')] // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(string $rjNo): mixed
     {
+        Gate::authorize('pintu.cetak-eresep-rj.open'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->rjNo = $rjNo;
 
         $dataRJ = $this->findDataRJ($rjNo);

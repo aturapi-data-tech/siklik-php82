@@ -2,7 +2,9 @@
 // resources/views/pages/components/modul-dokumen/rj/general-consent/cetak-general-consent-rj.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,10 @@ new class extends Component {
     public ?int $rjNo = null;
 
     #[On('cetak-general-consent-rj.open')]
+    #[Authorize('pintu.cetak-general-consent-rj.open')] // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjNo): mixed
     {
+        Gate::authorize('pintu.cetak-general-consent-rj.open'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->rjNo = $rjNo;
 
         // ── 1. Data RJ ──

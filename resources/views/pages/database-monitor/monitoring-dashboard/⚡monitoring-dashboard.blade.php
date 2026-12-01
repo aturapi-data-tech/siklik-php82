@@ -1,9 +1,13 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
+    #[Locked] // koneksi DB target query & KILL SESSION — jangan bisa diganti klien
     public string $connection = 'oracle';
 
     // ── Realtime perf (rolling window) ──────────────────────
@@ -306,8 +310,10 @@ SQL
     }
 
     // ── Kill session ─────────────────────────────────────────
+    #[Authorize('database-monitor.monitoring-dashboard.killSession')]
     public function killSession(int $sid, int $serial): void
     {
+        Gate::authorize('database-monitor.monitoring-dashboard.killSession'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         try {
             DB::connection($this->connection)
                 ->statement("ALTER SYSTEM KILL SESSION '{$sid},{$serial}' IMMEDIATE");
@@ -323,6 +329,7 @@ SQL
 ?>
 
 <div>
+    @php $bolehKill = (bool) auth()->user()?->can('database-monitor.monitoring-dashboard.killSession'); @endphp
     {{-- Judul di topbar (sebelah logo) — pola master --}}
     <x-page-title title="Oracle Session Monitor" subtitle="Locks, Long-Running SQL & Kill Session" />
 
@@ -582,10 +589,10 @@ SQL
                                                     @php
                                                         $bOk = isset($r['blocker_sid'], $r['blocker_serial'])
                                                             && is_numeric($r['blocker_sid'])
-                                                            && is_numeric($r['blocker_serial']);
+                                                            && is_numeric($r['blocker_serial']) && $bolehKill;
                                                         $wOk = isset($r['waiter_sid'], $r['waiter_serial'])
                                                             && is_numeric($r['waiter_sid'])
-                                                            && is_numeric($r['waiter_serial']);
+                                                            && is_numeric($r['waiter_serial']) && $bolehKill;
                                                     @endphp
                                                     <tr class="transition bg-white dark:bg-gray-900 hover:shadow-lg hover:bg-red-50 dark:hover:bg-gray-800 rounded-2xl">
 
@@ -731,7 +738,7 @@ SQL
                                                     @php
                                                         $ok = isset($r['sid'], $r['serial'])
                                                             && is_numeric($r['sid'])
-                                                            && is_numeric($r['serial']);
+                                                            && is_numeric($r['serial']) && $bolehKill;
                                                     @endphp
                                                     <tr class="transition bg-white dark:bg-gray-900 hover:shadow-lg hover:bg-amber-50 dark:hover:bg-gray-800 rounded-2xl">
 
@@ -847,7 +854,7 @@ SQL
                                                     @php
                                                         $ok = isset($r['sid'], $r['serial'])
                                                             && is_numeric($r['sid'])
-                                                            && is_numeric($r['serial']);
+                                                            && is_numeric($r['serial']) && $bolehKill;
                                                         $pct = (float) ($r['pct'] ?? 0);
                                                         $pctColor = $pct >= 80
                                                             ? 'bg-emerald-500/80 dark:bg-emerald-400'

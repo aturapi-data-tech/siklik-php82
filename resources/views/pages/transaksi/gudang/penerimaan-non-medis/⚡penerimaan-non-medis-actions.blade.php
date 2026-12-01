@@ -2,8 +2,11 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\QueryException;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
@@ -11,9 +14,11 @@ new class extends Component {
     use WithRenderVersioningTrait;
 
     public array $renderVersions = [];
+    #[Locked] // klien tak bisa membalik mode utk lolos cek tambah/ubah
     public string $formMode = 'create';
 
     // ── Header ──
+    #[Locked] // kunci record yang di-UPDATE saat simpan/batal
     public ?int $rcvNo = null;
     public ?string $rcvDate = null;
     public ?string $dueDate = null; // jatuh tempo (SKTXN_RCVHDRNONS.due_date)
@@ -33,6 +38,7 @@ new class extends Component {
     // ── Keranjang (in-memory array) ──
     public array $details = [];
     private int $detailCounter = 0;
+    #[Locked] // diisi server (cekHargaBeli); kalau tak dikunci, klien bisa ubah harga pokok produk lain
     public array $pendingPriceUpdate = [];
 
     // ── Summary ──
@@ -61,8 +67,10 @@ new class extends Component {
      | OPEN CREATE
      ══════════════════════════════ */
     #[On('penerimaan-non-medis.openCreate')]
+    #[Authorize('gudang.penerimaan-non-medis.tambah')]
     public function openCreate(): void
     {
+        Gate::authorize('gudang.penerimaan-non-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->rcvDate = Carbon::now()->format('d/m/Y H:i:s');
@@ -227,6 +235,11 @@ new class extends Component {
      ══════════════════════════════ */
     public function cekHargaBeliEntry(): void
     {
+        // Bisa menulis harga master (auto update) — hanya bagi yang berhak simpan (Lihat Data: lewati).
+        if (!$this->bolehSimpan()) {
+            return;
+        }
+
         if (!$this->entryProductId || !$this->entryCostPrice) {
             return;
         }
@@ -272,8 +285,21 @@ new class extends Component {
         }
     }
 
+    /** Hak simpan sesuai mode: entri baru = tambah, Ubah Data = ubah. */
+    private function hakSimpan(): string
+    {
+        return $this->formMode === 'create' ? 'gudang.penerimaan-non-medis.tambah' : 'gudang.penerimaan-non-medis.ubah';
+    }
+
+    private function bolehSimpan(): bool
+    {
+        return (bool) auth()->user()?->can($this->hakSimpan());
+    }
+
     public function confirmUpdateHarga(): void
     {
+        Gate::authorize($this->hakSimpan());
+
         if (empty($this->pendingPriceUpdate)) {
             return;
         }
@@ -434,6 +460,8 @@ new class extends Component {
      ══════════════════════════════ */
     public function simpan(): void
     {
+        Gate::authorize($this->hakSimpan());
+
         // Guard edit mode: status selain 'A' (Daftar Tunggu) sudah final.
         if ($this->formMode === 'edit' && $this->rcvNo) {
             $currentStatus = (string) (DB::table('sktxn_rcvhdrnons')->where('rcv_no', $this->rcvNo)->value('rcv_status') ?? '');
@@ -641,12 +669,8 @@ new class extends Component {
     #[On('penerimaan-non-medis.requestDelete')]
     public function deleteFromGrid(string $rcvNo): void
     {
-        if (
-            !auth()
-                ->user()
-                ->hasAnyRole(['Admin', 'Tu'])
-        ) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat menghapus.');
+        if (!auth()->user()?->can('gudang.penerimaan-non-medis.hapus')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk menghapus penerimaan.');
             return;
         }
 
@@ -691,12 +715,8 @@ new class extends Component {
     #[On('penerimaan-non-medis.requestBatal')]
     public function batalFromGrid(string $rcvNo): void
     {
-        if (
-            !auth()
-                ->user()
-                ->hasAnyRole(['Admin', 'Tu'])
-        ) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan.');
+        if (!auth()->user()?->can('gudang.hapusPenerimaan')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk membatalkan transaksi.');
             return;
         }
 
@@ -1222,7 +1242,7 @@ new class extends Component {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     {{-- KIRI: Batalkan Transaksi --}}
                     <div class="flex items-center gap-3">
-                        @can('gudang.nonMedis')
+                        @can('gudang.hapusPenerimaan')
                             @if ($formMode === 'edit' && $rcvNo && $rcvStatus !== 'F')
                                 @php
                                     $batalMsg =
@@ -1246,6 +1266,7 @@ new class extends Component {
                     {{-- KANAN: Tutup + Bayar --}}
                     <div class="flex flex-wrap justify-end gap-2">
                         <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
+                        @can($formMode === 'create' ? 'gudang.penerimaan-non-medis.tambah' : 'gudang.penerimaan-non-medis.ubah')
                         <x-primary-button type="button" wire:click="openBayar" :disabled="count($details) === 0 || ($formMode === 'edit' && $rcvStatus !== 'A')">
                             <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                 stroke-width="2">
@@ -1254,6 +1275,7 @@ new class extends Component {
                             </svg>
                             Proses Pembayaran
                         </x-primary-button>
+                        @endcan
                     </div>
                 </div>
             </div>

@@ -13,7 +13,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->hasAnyRole(['Admin', 'Mr', 'Tu']), 403);
+        abort_unless(auth()->user()?->can('manajemen.laporan-kunjungan-rj.lihat'), 403);
     }
 
     public function setMode(string $mode): void

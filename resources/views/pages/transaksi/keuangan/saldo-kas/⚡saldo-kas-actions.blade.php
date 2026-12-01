@@ -6,7 +6,10 @@
 // bukan view SKVIEW_ACCOUNTS. Pola sirus-php82.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Support\Keuangan\SaldoKas;
@@ -16,12 +19,15 @@ new class extends Component {
 
     public string $cbId         = '';
     public string $cbDesc       = '';
+    #[Locked] // akun & tahun yang ditulis save() — diisi server dari openEdit
     public string $accId        = '';
     public string $accDesc      = '';
+    #[Locked]
     public string $accDkStatus  = 'D';
     public string $tanggal      = '';
     /** Shift terakhir yang dihitung ('' = seluruh hari) — ikut induk; siklik selalu ''. */
     public string $shift        = '';
+    #[Locked]
     public string $tahun        = '';
     public string $saldoCurrent = '0';
     public string $saldoTarget  = '0';
@@ -34,18 +40,11 @@ new class extends Component {
         $this->registerAreas(['modal']);
     }
 
-    private function bolehEdit(): bool
-    {
-        return (bool) auth()->user()?->hasRole('Admin');
-    }
-
     #[On('keuangan.saldo-kas.openEdit')]
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function openEdit(string $cbId, string $tanggal, string $shift = ''): void
     {
-        if (!$this->bolehEdit()) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya admin yang bisa mengedit saldo.');
-            return;
-        }
+        Gate::authorize('keuangan.saldo-kas.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
 
         $caraBayar = DB::table('skacc_carabayars as cb')
             ->leftJoin('skacc_accountses as a', 'a.acc_id', '=', 'cb.acc_id')
@@ -80,12 +79,10 @@ new class extends Component {
         $this->dispatch('open-modal', name: 'saldo-kas-actions');
     }
 
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function save(): void
     {
-        if (!$this->bolehEdit()) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya admin yang bisa mengedit saldo.');
-            return;
-        }
+        Gate::authorize('keuangan.saldo-kas.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
 
         // Sifat akun menentukan KOLOM tujuan (sa_acc_d vs sa_acc_k) — guard whitelist,
         // nilai di luar D/K tidak boleh diam-diam jatuh ke salah satu cabang.

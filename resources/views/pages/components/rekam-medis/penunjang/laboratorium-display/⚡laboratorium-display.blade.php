@@ -5,6 +5,7 @@ use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -189,6 +190,8 @@ new class extends Component {
      * ======================= */
     public function openDetail($checkupNo, $layanan = ''): void
     {
+        Gate::authorize('lab.lihatHasil');
+
         $this->selectedCheckupNo = $checkupNo;
         $this->detailLayanan = strtoupper($layanan);
         $this->selectedRows = [];
@@ -305,6 +308,8 @@ new class extends Component {
      * ======================= */
     public function kirimKePenunjang(): void
     {
+        Gate::authorize('lab.lihatHasil');
+
         if (empty($this->selectedRows)) {
             $this->dispatch('toast', type: 'warning', message: 'Pilih minimal satu item pemeriksaan.');
             return;
@@ -336,6 +341,11 @@ new class extends Component {
      * ======================= */
     public function cetakLaborat(string $checkupNo): mixed
     {
+        // Tombol cetak ada di baris daftar (lab.lihatHasil) & di modal detail (lab.cetak).
+        if (!Gate::any(['lab.lihatHasil', 'lab.cetak'])) {
+            abort(403);
+        }
+
         $header = collect(
             DB::select(
                 "

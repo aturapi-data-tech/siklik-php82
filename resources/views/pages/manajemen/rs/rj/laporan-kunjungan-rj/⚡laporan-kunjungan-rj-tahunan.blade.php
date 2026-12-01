@@ -13,7 +13,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->hasAnyRole(['Admin', 'Mr', 'Tu']), 403);
+        abort_unless(auth()->user()?->can('manajemen.laporan-kunjungan-rj.lihat'), 403);
         $now = Carbon::now()->year;
         $this->tahunFrom = $now - 4;
         $this->tahunTo   = $now;

@@ -2,7 +2,9 @@
 // resources/views/pages/components/modul-dokumen/rj/inform-consent/cetak-inform-consent-rj.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +19,10 @@ new class extends Component {
     public ?string $signatureDate = null;
 
     #[On('cetak-inform-consent-rj.open')]
+    #[Authorize('pintu.cetak-inform-consent-rj.open')] // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjNo, ?string $signatureDate = null): mixed
     {
+        Gate::authorize('pintu.cetak-inform-consent-rj.open'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->rjNo = $rjNo;
         $this->signatureDate = $signatureDate;
 

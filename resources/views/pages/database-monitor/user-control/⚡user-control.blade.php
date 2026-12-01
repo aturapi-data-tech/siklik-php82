@@ -1,9 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -26,8 +28,10 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('database-monitor.user-control.tambah')]
     public function openCreate(): void
     {
+        Gate::authorize('database-monitor.user-control.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('userControl.openCreate');
     }
 
@@ -36,8 +40,10 @@ new class extends Component {
         $this->dispatch('userControl.openEdit', userId: $userId);
     }
 
+    #[Authorize('database-monitor.user-control.hapus')]
     public function requestDelete(int $userId): void
     {
+        Gate::authorize('database-monitor.user-control.hapus'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('userControl.requestDelete', userId: $userId);
     }
 
@@ -97,8 +103,10 @@ new class extends Component {
         return $users;
     }
 
+    #[Authorize('database-monitor.user-control.ubah')]
     public function toggleRole(int $userId, string $roleName): void
     {
+        Gate::authorize('database-monitor.user-control.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $user = \App\Models\User::find($userId);
         if (!$user) {
             $this->dispatch('toast', type: 'error', message: 'User tidak ditemukan.');
@@ -274,9 +282,11 @@ new class extends Component {
                             </x-select-input>
                         </div>
                         {{-- ✅ Tambah: x-primary-button --}}
+                        @can('database-monitor.user-control.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah User
                         </x-primary-button>
+                        @endcan
                     </div>
                 </div>
 
@@ -391,6 +401,7 @@ new class extends Component {
                                                             {{-- ✅ Toggle role: raw <button> (inline list item) --}}
                                                             <button type="button"
                                                                 wire:click="toggleRole({{ $row->id }}, '{{ $role }}')"
+                                                                @disabled(!auth()->user()?->can('database-monitor.user-control.ubah'))
                                                                 @click="open = false"
                                                                 class="flex items-center w-full gap-2 px-3 py-1.5 text-sm transition
                                                                     hover:bg-gray-50 dark:hover:bg-gray-800
@@ -430,11 +441,13 @@ new class extends Component {
                                                  (SKACC_CARABAYARS) — bukan per user. --}}
 
                                             {{-- ✅ Hapus: x-confirm-button variant="danger" (sama seperti master-poli) --}}
+                                            @can('database-monitor.user-control.hapus')
                                             <x-confirm-button variant="danger" :action="'requestDelete(' . $row->id . ')'" title="Hapus User"
                                                 message="Yakin hapus user {{ $row->myuser_name }}?"
                                                 confirmText="Ya, hapus" cancelText="Batal">
                                                 Hapus
                                             </x-confirm-button>
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

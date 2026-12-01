@@ -18,6 +18,7 @@
 use Livewire\Component;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ new class extends Component {
     public string $year;
     public string $searchProduct = '';      // filter master list (kode/nama)
     public int    $itemsPerPage  = 25;
+    #[Locked] // dipilih lewat selectProduct(); kunci produk yang ditulis stock opname
     public ?string $productId = null;
     public ?array $product = null;
 
@@ -122,8 +124,8 @@ new class extends Component {
      */
     public function simpanOpname(): void
     {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Apotek'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin & Apotek yang dapat melakukan stock opname.');
+        if (!auth()->user()?->can('gudang.medis')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk menyimpan stock opname.');
             return;
         }
 

@@ -22,8 +22,10 @@
  */
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -167,8 +169,11 @@ new class extends Component {
     }
 
     /* ── Toggle cek_bayar 0/NULL ↔ 1 ── */
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function toggleCekBayar(int $rjNo): void
     {
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $row = DB::table('sktxn_rjhdrs')
             ->where('rj_no', $rjNo)
             ->where('reg_no', $this->regNo)
@@ -190,8 +195,11 @@ new class extends Component {
         unset($this->rjList, $this->summary);
     }
 
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function toggleAllCekBayar(): void
     {
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         if (!$this->regNo) return;
 
         $allChecked = $this->rjList->every(fn ($r) => $r->is_checked);
@@ -222,8 +230,11 @@ new class extends Component {
     }
 
     /* ── Trigger ke modal actions ── */
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function openGrouping(): void
     {
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         if (!$this->regNo) {
             $this->dispatch('toast', type: 'error', message: 'Pilih pasien terlebih dahulu.');
             return;
@@ -319,7 +330,7 @@ new class extends Component {
                             </div>
                         </div>
 
-                        <x-primary-button type="button" wire:click="openGrouping" class="justify-center w-full h-11"
+                        <x-primary-button type="button" wire:click="openGrouping" class="justify-center w-full h-11" :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')"
                             wire:loading.attr="disabled" wire:target="openGrouping">
                             Proses Pembayaran
                         </x-primary-button>
@@ -350,7 +361,7 @@ new class extends Component {
                         </div>
                         @if ($regNo)
                             <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
-                                wireClick="toggleAllCekBayar" label="Centang semua nota" />
+                                :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')" wireClick="toggleAllCekBayar" label="Centang semua nota" />
                         @endif
                     </div>
 
@@ -381,7 +392,7 @@ new class extends Component {
                                         class="{{ $row->is_checked ? 'bg-brand-green/5 dark:bg-brand-lime/10' : '' }}">
                                         <td>
                                             <x-toggle :current="$row->is_checked ? '1' : '0'" trueValue="1" falseValue="0"
-                                                wireClick="toggleCekBayar({{ $row->rj_no }})" />
+                                                :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')" wireClick="toggleCekBayar({{ $row->rj_no }})" />
                                         </td>
                                         <td class="ds-td-token whitespace-nowrap">{{ $row->rj_no }}</td>
                                         <td class="whitespace-nowrap">{{ $row->rj_date_display }}</td>

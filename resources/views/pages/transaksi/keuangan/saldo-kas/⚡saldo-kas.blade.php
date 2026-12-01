@@ -5,8 +5,10 @@
 // (App\Support\Keuangan\Jurnal), bukan view SKVIEW_ACCOUNTS. Pola sirus-php82.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 use App\Support\Keuangan\SaldoKas;
 
@@ -36,12 +38,10 @@ new class extends Component {
         $this->searchKeyword = '';
     }
 
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function openEdit(string $cbId): void
     {
-        if (!$this->isAdmin()) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya admin yang bisa mengedit saldo.');
-            return;
-        }
+        Gate::authorize('keuangan.saldo-kas.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('keuangan.saldo-kas.openEdit', cbId: $cbId, tanggal: $this->tanggal, shift: $this->shift);
     }
 
@@ -53,9 +53,10 @@ new class extends Component {
     #[On('keuangan.saldo-kas.saved')]
     public function refreshAfterSaved(): void { /* trigger re-render */ }
 
-    public function isAdmin(): bool
+    /** Edit saldo awal = kolom Ubah halaman ini di Role Control (dulu literal role Admin). */
+    public function bolehUbah(): bool
     {
-        return (bool) auth()->user()?->hasRole('Admin');
+        return (bool) auth()->user()?->can('keuangan.saldo-kas.ubah');
     }
 
     /**
@@ -114,7 +115,7 @@ new class extends Component {
 <div>
     <x-page-title
         title="Saldo Kas Per Tanggal"
-        :subtitle="'Posisi saldo kas/bank per tanggal yang dipilih (rumus sama dengan Arus Kas Oracle Forms 6i).' . (!$this->isAdmin() ? ' Mode tampilan saja — edit saldo hanya untuk admin.' : '')" />
+        :subtitle="'Posisi saldo kas/bank per tanggal yang dipilih (rumus sama dengan Arus Kas Oracle Forms 6i).' . (!$this->bolehUbah() ? ' Mode tampilan saja — Anda tidak memiliki hak mengedit saldo.' : '')" />
 
     <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-white dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
@@ -209,7 +210,7 @@ new class extends Component {
                                 <th class="w-60 text-right">
                                     SALDO PER {{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}{{ $shift !== '' ? ' / SHIFT ' . $shift : '' }}
                                 </th>
-                                <th class="{{ $this->isAdmin() ? 'w-56' : 'w-32' }}">AKSI</th>
+                                <th class="{{ $this->bolehUbah() ? 'w-56' : 'w-32' }}">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -248,7 +249,7 @@ new class extends Component {
                                                 class="whitespace-nowrap">
                                                 Riwayat
                                             </x-outline-button>
-                                            @if ($this->isAdmin())
+                                            @if ($this->bolehUbah())
                                                 <x-action-edit
                                                     wire:click="openEdit('{{ $row->cb_id }}')"
                                                     class="whitespace-nowrap">Edit Saldo</x-action-edit>
@@ -269,7 +270,7 @@ new class extends Component {
             </div>
 
             <livewire:pages::transaksi.keuangan.saldo-kas.saldo-kas-history wire:key="saldo-kas-history" />
-            @if ($this->isAdmin())
+            @if ($this->bolehUbah())
                 <livewire:pages::transaksi.keuangan.saldo-kas.saldo-kas-actions wire:key="saldo-kas-actions" />
             @endif
         </div>

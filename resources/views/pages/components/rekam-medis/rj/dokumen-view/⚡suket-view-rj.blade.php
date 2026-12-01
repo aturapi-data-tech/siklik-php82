@@ -4,6 +4,7 @@
 // disamakan persis dengan komponen cetak ⚡cetak-suket-sehat / ⚡cetak-suket-sakit.
 
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, DokumenViewSupportTrait;
 
+    #[Locked] // kunjungan yang dokumennya dilihat/dicetak — diisi host lewat mount
     public ?int $rjNo = null;
     public array $suket = [];
     public string $selected = '';

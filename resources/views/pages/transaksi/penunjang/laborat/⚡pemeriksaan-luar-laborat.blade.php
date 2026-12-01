@@ -3,10 +3,13 @@
 use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Reactive;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
 
+    #[Locked]
     public string $checkupNo = '';
     #[Reactive]
     public string $labStatus = 'P';
@@ -58,6 +61,8 @@ new class extends Component {
      * ======================= */
     public function addOutDtl(): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: $this->labStatus === 'C' ? 'Sedang proses input hasil, tidak bisa menambah item.' : 'Hasil sudah disimpan.');
             return;
@@ -96,6 +101,8 @@ new class extends Component {
      * ======================= */
     public function updateOutDtlResult(int $laboutDtl, string $field, string $value): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         // P = hanya desc, C = hanya hasil & normal, H = terkunci
         if ($this->labStatus === 'H') {
             $this->dispatch('toast', type: 'warning', message: 'Hasil LAB sudah disimpan, tidak bisa diubah.');
@@ -123,6 +130,8 @@ new class extends Component {
      * ======================= */
     public function deleteOutDtlRow(int $laboutDtl): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus, pemeriksaan sudah diproses.');
             return;
@@ -154,6 +163,7 @@ new class extends Component {
 ?>
 
 <div>
+    @php $bolehUbah = (bool) auth()->user()?->can('transaksi.penunjang.laborat.ubah'); @endphp
     <div class="space-y-4">
 
         @if ($labStatus === 'P')
@@ -179,7 +189,7 @@ new class extends Component {
                         <span class="text-xs text-red-500">{{ $message }}</span>
                     @enderror
                 </div>
-                <x-primary-button type="button" wire:click="addOutDtl" wire:loading.attr="disabled">
+                <x-primary-button type="button" wire:click="addOutDtl" :disabled="!$bolehUbah" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="addOutDtl"
                         class="flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor"
@@ -215,7 +225,7 @@ new class extends Component {
                             <td class="text-muted dark:text-gray-400">{{ $idx + 1 }}</td>
                             {{-- Deskripsi: editable saat P, read-only saat C/H --}}
                             <td>
-                                @if ($labStatus === 'P')
+                                @if ($labStatus === 'P' && $bolehUbah)
                                     <x-text-input type="text" value="{{ $out['labout_desc'] ?? '' }}"
                                         wire:change="updateOutDtlResult({{ $out['labout_dtl'] }}, 'labout_desc', $event.target.value)"
                                         class="text-sm" />
@@ -225,7 +235,7 @@ new class extends Component {
                             </td>
                             {{-- Hasil: editable saat C, read-only saat P/H --}}
                             <td>
-                                @if ($labStatus === 'C')
+                                @if ($labStatus === 'C' && $bolehUbah)
                                     <x-text-input type="text" value="{{ $out['labout_result'] ?? '' }}"
                                         wire:change="updateOutDtlResult({{ $out['labout_dtl'] }}, 'labout_result', $event.target.value)"
                                         class="!w-40 text-sm"
@@ -236,7 +246,7 @@ new class extends Component {
                             </td>
                             {{-- Normal: editable saat C, read-only saat P/H --}}
                             <td>
-                                @if ($labStatus === 'C')
+                                @if ($labStatus === 'C' && $bolehUbah)
                                     <x-text-input type="text" value="{{ $out['labout_normal'] ?? '' }}"
                                         wire:change="updateOutDtlResult({{ $out['labout_dtl'] }}, 'labout_normal', $event.target.value)"
                                         class="!w-40 text-sm"
@@ -247,7 +257,7 @@ new class extends Component {
                             </td>
                             {{-- Aksi: hapus hanya saat P --}}
                             <td class="ds-c">
-                                @if ($labStatus === 'P')
+                                @if ($labStatus === 'P' && $bolehUbah)
                                     <x-hapus-button :action="'deleteOutDtlRow(' . $out['labout_dtl'] . ')'" title="Hapus Item"
                                         message="Yakin hapus item ini?" />
                                 @endif

@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -11,8 +13,10 @@ new class extends Component {
      | OPEN & LANGSUNG CETAK — per rjobat_dtl
     ═══════════════════════════════════════ */
     #[On('cetak-etiket-obat.open')]
+    #[Authorize('pintu.cetak-etiket-obat.open')] // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjObatNo = 0): mixed
     {
+        Gate::authorize('pintu.cetak-etiket-obat.open'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         if (!$rjObatNo) {
             $this->dispatch('toast', type: 'error', message: 'ID obat tidak valid.');
             return null;

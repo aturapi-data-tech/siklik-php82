@@ -10,7 +10,10 @@ use App\Support\AksiRole;
 return [
     'nama' => 'Laboratorium & Penunjang',
     'menu' => [
-        ['group' => 'Penunjang', 'groupOrder' => 9, 'order' => 1, 'route' => 'transaksi.penunjang.laborat', 'title' => 'Transaksi Laboratorium', 'desc' => 'Input hasil pemeriksaan laboratorium pasien', 'roles' => ['admin'], 'badge' => 'LAB'],
+        ['group' => 'Penunjang', 'groupOrder' => 9, 'order' => 1, 'route' => 'transaksi.penunjang.laborat', 'aksi' => ['lihat', 'ubah'],
+         // ubah = proses administrasi, input/simpan hasil, item/obat/pemeriksaan luar, kesimpulan.
+         'khusus' => ['batal' => ['Batalkan Transaksi', ['admin']]],
+         'title' => 'Transaksi Laboratorium', 'desc' => 'Input hasil pemeriksaan laboratorium pasien', 'roles' => ['admin'], 'badge' => 'LAB'],
     ],
     'aksiKhusus' => [
         'penunjang.lihatBerkas' => ['label' => 'Penunjang: lihat berkas upload', 'roles' => AksiRole::PENUNJANG_LIHAT_BERKAS],

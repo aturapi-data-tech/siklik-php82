@@ -2,16 +2,22 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
+use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
     use WithFileUploads, WithRenderVersioningTrait;
 
+    #[Locked] // klien tak bisa membalik mode utk lolos cek tambah/ubah
     public string $formMode = 'create';
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // kunci record yang di-UPDATE/DELETE
     public ?int $userId = null;
 
     public array $renderVersions = [];
@@ -39,8 +45,10 @@ new class extends Component {
     /* ── Open create ── */
 
     #[On('userControl.openCreate')]
+    #[Authorize('database-monitor.user-control.tambah')]
     public function openCreate(): void
     {
+        Gate::authorize('database-monitor.user-control.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->resetForm();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -92,8 +100,10 @@ new class extends Component {
     /* ── Delete dari grid ── */
 
     #[On('userControl.requestDelete')]
+    #[Authorize('database-monitor.user-control.hapus')]
     public function deleteFromGrid(int $userId): void
     {
+        Gate::authorize('database-monitor.user-control.hapus'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->userId = $userId;
         $this->hapus();
     }
@@ -169,6 +179,8 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'database-monitor.user-control.tambah' : 'database-monitor.user-control.ubah');
+
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only.');
             return;
@@ -232,6 +244,8 @@ new class extends Component {
 
     public function hapus(): void
     {
+        Gate::authorize('database-monitor.user-control.hapus');
+
         if (!$this->userId) {
             return;
         }
@@ -458,7 +472,7 @@ new class extends Component {
                 class="sticky bottom-0 z-10 px-6 py-4 bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex justify-between">
                     <div>
-                        @if ($formMode === 'edit' && !$isFormLocked)
+                        @if ($formMode === 'edit' && !$isFormLocked && auth()->user()?->can('database-monitor.user-control.hapus'))
                             <x-confirm-button variant="danger" action="hapus()" title="Hapus User"
                                 message="Yakin ingin menghapus user ini? Semua data terkait termasuk akses kas akan dihapus."
                                 confirmText="Ya, hapus" cancelText="Batal">
@@ -468,7 +482,7 @@ new class extends Component {
                     </div>
                     <div class="flex gap-3">
                         <x-secondary-button wire:click="closeModal">Batal</x-secondary-button>
-                        @if (!$isFormLocked)
+                        @if (!$isFormLocked && auth()->user()?->can($formMode === 'create' ? 'database-monitor.user-control.tambah' : 'database-monitor.user-control.ubah'))
                             <x-primary-button wire:click.prevent="save" wire:loading.attr="disabled"
                                 wire:target="save" class="min-w-[100px]">
                                 <span wire:loading.remove>{{ $formMode === 'edit' ? 'Perbarui' : 'Simpan' }}</span>

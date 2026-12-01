@@ -1,9 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -47,8 +49,10 @@ new class extends Component {
     }
 
     /* ── Child modal triggers ── */
+    #[Authorize('gudang.penerimaan-medis.tambah')]
     public function openCreate(): void
     {
+        Gate::authorize('gudang.penerimaan-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-medis.openCreate');
     }
 
@@ -57,13 +61,17 @@ new class extends Component {
         $this->dispatch('penerimaan-medis.openEdit', rcvNo: $rcvNo);
     }
 
+    #[Authorize('gudang.penerimaan-medis.hapus')]
     public function requestDelete(string $rcvNo): void
     {
+        Gate::authorize('gudang.penerimaan-medis.hapus'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-medis.requestDelete', rcvNo: $rcvNo);
     }
 
+    #[Authorize('gudang.hapusPenerimaan')]
     public function requestBatal(string $rcvNo): void
     {
+        Gate::authorize('gudang.hapusPenerimaan'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-medis.requestBatal', rcvNo: $rcvNo);
     }
 
@@ -196,6 +204,7 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('gudang.penerimaan-medis.tambah')
                         <x-primary-button type="button" wire:click="openCreate" class="whitespace-nowrap"
                             title="Catat penerimaan obat baru dari PBF / Supplier">
                             <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -204,6 +213,7 @@ new class extends Component {
                             </svg>
                             Tambah Obat dari PBF
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -276,7 +286,7 @@ new class extends Component {
                                             $canDelete = in_array($st, ['A', 'F'], true);
                                         @endphp
                                         <div class="flex flex-wrap gap-2">
-                                            @if ($editable)
+                                            @if ($editable && auth()->user()?->can('gudang.penerimaan-medis.ubah'))
                                                 <x-outline-button type="button"
                                                     wire:click="openEdit('{{ $row->rcv_no }}')">
                                                     Ubah Data
@@ -287,11 +297,11 @@ new class extends Component {
                                                     Lihat Data
                                                 </x-secondary-button>
                                             @endif
-                                            {{-- @hasanyrole('Admin|Tu')
+                                            {{-- (nonaktif) @can('gudang.penerimaan-medis.hapus')
                                                 @if ($canDelete)
                                                     <x-hapus-button :action="'requestDelete(\'' . $row->rcv_no . '\')'" title="Hapus Penerimaan" message="Yakin ingin menghapus penerimaan #{{ $row->rcv_no }}?" />
                                                 @endif
-                                            @endhasanyrole --}}
+                                            @endcan --}}
                                         </div>
                                     </td>
 

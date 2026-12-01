@@ -1,9 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Authorize;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -32,18 +34,24 @@ new class extends Component {
     }
 
     /* ── Child modal triggers ── */
+    #[Authorize('keuangan.penerimaan-kas-tu.tambah')]
     public function openCreate(): void
     {
+        Gate::authorize('keuangan.penerimaan-kas-tu.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-kas.openCreate');
     }
 
+    #[Authorize('keuangan.penerimaan-kas-tu.ubah')]
     public function openEdit(string $ciNo): void
     {
+        Gate::authorize('keuangan.penerimaan-kas-tu.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-kas.openEdit', ciNo: $ciNo);
     }
 
+    #[Authorize('kas.hapusTransaksi')]
     public function requestDelete(string $ciNo): void
     {
+        Gate::authorize('kas.hapusTransaksi'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
         $this->dispatch('penerimaan-kas.requestDelete', ciNo: $ciNo);
     }
 
@@ -133,9 +141,11 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('keuangan.penerimaan-kas-tu.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Penerimaan Kas
                         </x-primary-button>
+                        @endcan
 
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
@@ -182,10 +192,12 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('keuangan.penerimaan-kas-tu.ubah')
                                             <x-secondary-button type="button"
                                                 wire:click="openEdit('{{ $row->ci_no }}')">
                                                 Edit
                                             </x-secondary-button>
+                                            @endcan
                                             @can('kas.hapusTransaksi')
                                                 <x-hapus-button :action="'requestDelete(\'' . $row->ci_no . '\')'" title="Hapus Transaksi" message="Yakin ingin menghapus transaksi #{{ $row->ci_no }}?" />
                                             @endcan
