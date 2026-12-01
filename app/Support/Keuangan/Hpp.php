@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Rumus (sama dengan view HPPES):
  *   HPP(tahun) = saldo awal persediaan (sktxn_saldoawalakuns akun conf:2, D − K)
  *              + arus persediaan tahun itu (Jurnal, akun conf:2, D − K, TANPA cabang HPP)
- *              − Σ hpp_product × stockwh_akhir (SKVIEW_SALDOAKHIRSTOCKS tahun itu)
+ *              − Σ hpp_product × stockwh_akhir (padanan SKVIEW_SALDOAKHIRSTOCKS tahun itu, lihat nilaiStokAkhir)
  * Dijurnalkan 1 Desember tahun itu: akun HPP (conf:9) debit, persediaan (conf:2) kredit — plus baris cermin.
  *
  * Catatan data: stock opname yang belum rutin dan saldo awal yang belum lengkap membuat HPP bisa
@@ -28,23 +28,7 @@ final class Hpp
 
     public static function nilai(int $tahun): float
     {
-        if (isset(self::$cache[$tahun])) {
-            return self::$cache[$tahun];
-        }
-
-        $akunPersediaan = Jurnal::akunKonfigurasiId(self::CONF_PERSEDIAAN);
-        if ($akunPersediaan === null) {
-            return self::$cache[$tahun] = 0.0;
-        }
-
-        $saldoAwal = Jurnal::saldoAwalPerAkun([$akunPersediaan], $tahun)[$akunPersediaan];
-        $arus = Jurnal::arusPerAkun([$akunPersediaan], sprintf('%04d-01-01', $tahun), sprintf('%04d-12-31', $tahun), false)[$akunPersediaan];
-        $stokAkhir = (float) (DB::table('skview_saldoakhirstocks')
-            ->where('sa_year', (string) $tahun)
-            ->selectRaw('sum(nvl(hpp_product,0) * nvl(stockwh_akhir,0)) nilai')
-            ->value('nilai') ?? 0);
-
-        return self::$cache[$tahun] = ($saldoAwal['debit'] - $saldoAwal['kredit']) + ($arus['debit'] - $arus['kredit']) - $stokAkhir;
+        return self::rincian($tahun)['hpp'];
     }
 
     /**
@@ -56,26 +40,55 @@ final class Hpp
         return self::nilai($tahun) >= 0;
     }
 
-    /** Rincian komponen rumus untuk ditampilkan di laporan. */
+    /**
+     * Rincian komponen rumus untuk ditampilkan di laporan. Dihitung sekali per tahun per proses —
+     * nilai() & rincian() berbagi hasil (SKVIEW_SALDOAKHIRSTOCKS ±150 ms, dulu dihitung dua kali per halaman).
+     */
     public static function rincian(int $tahun): array
     {
-        $akunPersediaan = Jurnal::akunKonfigurasiId(self::CONF_PERSEDIAAN);
-        $saldoAwal = $akunPersediaan ? Jurnal::saldoAwalPerAkun([$akunPersediaan], $tahun)[$akunPersediaan] : ['debit' => 0.0, 'kredit' => 0.0];
-        $arus = $akunPersediaan
-            ? Jurnal::arusPerAkun([$akunPersediaan], sprintf('%04d-01-01', $tahun), sprintf('%04d-12-31', $tahun), false)[$akunPersediaan]
-            : ['debit' => 0.0, 'kredit' => 0.0];
-        $stokAkhir = (float) (DB::table('skview_saldoakhirstocks')
-            ->where('sa_year', (string) $tahun)
-            ->selectRaw('sum(nvl(hpp_product,0) * nvl(stockwh_akhir,0)) nilai')
-            ->value('nilai') ?? 0);
+        if (isset(self::$cache[$tahun])) {
+            return self::$cache[$tahun];
+        }
 
-        return [
+        $akunPersediaan = Jurnal::akunKonfigurasiId(self::CONF_PERSEDIAAN);
+        if ($akunPersediaan === null) {
+            return self::$cache[$tahun] = ['akunPersediaan' => null, 'saldoAwal' => 0.0, 'arus' => 0.0, 'stokAkhir' => 0.0, 'hpp' => 0.0];
+        }
+
+        $saldoAwal = Jurnal::saldoAwalPerAkun([$akunPersediaan], $tahun)[$akunPersediaan];
+        $arus = Jurnal::arusPerAkun([$akunPersediaan], sprintf('%04d-01-01', $tahun), sprintf('%04d-12-31', $tahun), false)[$akunPersediaan];
+        $stokAkhir = self::nilaiStokAkhir($tahun);
+        $saldoAwalBersih = $saldoAwal['debit'] - $saldoAwal['kredit'];
+        $arusBersih = $arus['debit'] - $arus['kredit'];
+
+        return self::$cache[$tahun] = [
             'akunPersediaan' => $akunPersediaan,
-            'saldoAwal' => $saldoAwal['debit'] - $saldoAwal['kredit'],
-            'arus' => $arus['debit'] - $arus['kredit'],
+            'saldoAwal' => $saldoAwalBersih,
+            'arus' => $arusBersih,
             'stokAkhir' => $stokAkhir,
-            'hpp' => self::nilai($tahun),
+            'hpp' => $saldoAwalBersih + $arusBersih - $stokAkhir,
         ];
+    }
+
+    /**
+     * Σ hpp_product × stockwh_akhir tahun itu — padanan persis SKVIEW_SALDOAKHIRSTOCKS (diverifikasi sama sampai
+     * rupiah untuk 2024–2026), tapi tanpa subquery berkorelasi per produk & to_char(txn_date) yang tak bisa memakai
+     * index: ±110–150 ms → ±20–30 ms. Faktor n meniru view: baris saldo awal kembar (produk+hpp sama) ikut
+     * menggandakan saldonya, dan produk tanpa saldo awal (SUM null) bernilai 0 walau ada mutasi.
+     */
+    private static function nilaiStokAkhir(int $tahun): float
+    {
+        $hasil = DB::selectOne(
+            "select sum(nvl(g.hpp_product,0) * nvl(g.n * (t.sa + nvl(io.net,0)),0)) nilai
+               from (select product_id, hpp_product, count(*) n from sktxn_saldoawalstocks where sa_year = ? group by product_id, hpp_product) g
+               join (select product_id, sum(sa_stockwh) sa from sktxn_saldoawalstocks where sa_year = ? group by product_id) t on t.product_id = g.product_id
+               left join (select product_id, nvl(sum(qty_d),0) - nvl(sum(qty_k),0) net from skview_iostockwhs
+                           where txn_date >= to_date(?,'YYYY-MM-DD') and txn_date < to_date(?,'YYYY-MM-DD')
+                           group by product_id) io on io.product_id = g.product_id",
+            [(string) $tahun, (string) $tahun, sprintf('%04d-01-01', $tahun), sprintf('%04d-01-01', $tahun + 1)]
+        );
+
+        return (float) ($hasil->nilai ?? 0);
     }
 
     /**
