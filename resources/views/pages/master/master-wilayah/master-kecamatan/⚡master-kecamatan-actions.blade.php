@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -39,6 +43,7 @@ new class extends Component {
     #[On('master.kecamatan.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.kecamatan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -50,6 +55,7 @@ new class extends Component {
     #[On('master.kecamatan.openEdit')]
     public function openEdit(int $kecId): void
     {
+        Gate::authorize('master.kecamatan.ubah');
         $row = DB::table('skmst_kecamatans')->where('kec_id', $kecId)->first();
         if (!$row) return;
 
@@ -70,6 +76,7 @@ new class extends Component {
     #[On('master.kecamatan.requestDelete')]
     public function deleteKecamatan(int $kecId): void
     {
+        Gate::authorize('master.kecamatan.hapus');
         try {
             $isUsed = DB::table('skmst_desas')->where('kec_id', $kecId)->exists();
             if ($isUsed) {
@@ -96,6 +103,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.kecamatan.tambah' : 'master.kecamatan.ubah');
         $rules = [
             'form.kec_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:9999999|unique:skmst_kecamatans,kec_id'

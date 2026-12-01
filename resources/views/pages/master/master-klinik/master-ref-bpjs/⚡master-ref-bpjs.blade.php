@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\BPJS\PcareTrait;
@@ -38,6 +39,7 @@ new class extends Component {
      * ------------------------- */
     public function updateRef(string $key): void
     {
+        Gate::authorize('master.ref-bpjs.ubah');
         try {
             $list = $this->fetchListByKey($key);
             if ($list === null) {
@@ -239,6 +241,7 @@ new class extends Component {
                                     @endif
                                 </td>
                                 <td class="ds-c">
+                                    @can('master.ref-bpjs.ubah')
                                     <x-secondary-button type="button"
                                         wire:click="updateRef('{{ $cat['key'] }}')"
                                         wire:loading.attr="disabled"
@@ -247,6 +250,7 @@ new class extends Component {
                                         <span wire:loading.remove wire:target="updateRef('{{ $cat['key'] }}')">Update</span>
                                         <span wire:loading wire:target="updateRef('{{ $cat['key'] }}')">...</span>
                                     </x-secondary-button>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach

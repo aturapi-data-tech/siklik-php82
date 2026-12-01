@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -27,6 +31,7 @@ new class extends Component {
     #[On('master.tucico.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.tucico.tambah');
         $this->resetForm();
         $this->formMode = 'create';
         $this->originalId = '';
@@ -37,6 +42,7 @@ new class extends Component {
     #[On('master.tucico.openEdit')]
     public function openEdit(string $tucicoId): void
     {
+        Gate::authorize('master.tucico.ubah');
         $row = DB::table('skacc_tucicos')->where('tucico_id', $tucicoId)->first();
         if (!$row) return;
 
@@ -64,6 +70,7 @@ new class extends Component {
     #[On('master.tucico.requestDelete')]
     public function deleteTucico(string $tucicoId): void
     {
+        Gate::authorize('master.tucico.hapus');
         try {
             $deleted = DB::table('skacc_tucicos')->where('tucico_id', $tucicoId)->delete();
             if ($deleted === 0) {
@@ -84,6 +91,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.tucico.tambah' : 'master.tucico.ubah');
         $rules = [
             'form.tucico_id'     => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skacc_tucicos,tucico_id'

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -35,6 +39,7 @@ new class extends Component {
     #[On('master.medik.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.medik.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -46,6 +51,7 @@ new class extends Component {
     #[On('master.medik.openEdit')]
     public function openEdit(string $medikNo): void
     {
+        Gate::authorize('master.medik.ubah');
         $row = DB::table('skmst_medik')->where('medik_no', $medikNo)->first();
         if (!$row) return;
 
@@ -75,6 +81,7 @@ new class extends Component {
     #[On('master.medik.requestDelete')]
     public function deleteMedik(string $medikNo): void
     {
+        Gate::authorize('master.medik.hapus');
         try {
             $deleted = DB::table('skmst_medik')->where('medik_no', $medikNo)->delete();
             if ($deleted === 0) {
@@ -95,6 +102,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.medik.tambah' : 'master.medik.ubah');
         $rules = [
             'form.medik_no'   => $this->formMode === 'create'
                 ? 'required|string|max:20|unique:skmst_medik,medik_no'

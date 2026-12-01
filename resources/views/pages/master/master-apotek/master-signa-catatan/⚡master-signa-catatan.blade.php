@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,21 +28,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.signa-catatan.tambah');
         $this->dispatch('master.signa-catatan.openCreate');
     }
 
     public function openEdit(string $catatan): void
     {
+        Gate::authorize('master.signa-catatan.ubah');
         $this->dispatch('master.signa-catatan.openEdit', catatan: $catatan);
     }
 
     public function requestDelete(string $catatan): void
     {
+        Gate::authorize('master.signa-catatan.hapus');
         $this->dispatch('master.signa-catatan.requestDelete', catatan: $catatan);
     }
 
     public function toggleActive(string $catatan): void
     {
+        Gate::authorize('master.signa-catatan.ubah');
         $row = DB::table('skmst_signa_catatans')->where('catatan', $catatan)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Catatan tidak ditemukan.');
@@ -119,9 +124,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.signa-catatan.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Catatan
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -151,12 +158,16 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex items-center gap-2 whitespace-nowrap">
+                                            @can('master.signa-catatan.ubah')
                                             <x-action-edit wire:click="openEdit({{ json_encode($row->catatan) }})" />
+                                            @endcan
 
+                                            @can('master.signa-catatan.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(' . json_encode($row->catatan) . ')'"
                                                 title="Hapus Catatan"
                                                 message="Yakin hapus catatan ini?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

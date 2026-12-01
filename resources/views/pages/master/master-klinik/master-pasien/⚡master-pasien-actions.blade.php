@@ -3,6 +3,8 @@
 namespace App\Http\Livewire\Pages\Master\MasterPasien;
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +20,9 @@ use Carbon\Carbon;
 new class extends Component {
     use MasterPasienTrait, PcareTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode = 'create'; // create|edit
+    #[Locked]
     public string $regNo = '';
     public array $renderVersions = [];
 
@@ -77,6 +81,7 @@ new class extends Component {
     #[On('master.pasien.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.pasien.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
 
@@ -100,6 +105,7 @@ new class extends Component {
     #[On('master.pasien.openEdit')]
     public function openEdit(string $regNo): void
     {
+        Gate::authorize('master.pasien.ubah');
         $this->resetFormFields();
         $this->formMode = 'edit';
         $this->regNo = $regNo;
@@ -243,6 +249,10 @@ new class extends Component {
     // Save Data - SUDAH DIPERBAIKI
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.pasien.tambah' : 'master.pasien.ubah');
+        // Celah ID record: regNo di dataPasien (array publik, bisa diubah klien) dipakai sebagai WHERE
+        // update — harus sama dengan regNo terkunci yang dibuka openEdit.
+        abort_if($this->formMode !== 'create' && (string) ($this->dataPasien['pasien']['regNo'] ?? '') !== $this->regNo, 403, 'Kunci record tidak boleh diubah.');
         $this->validate();
 
         // update regDateStore -- akhir admisi
@@ -357,6 +367,7 @@ new class extends Component {
     #[On('master.pasien.requestDelete')]
     public function deleteFromGrid(string $regNo): void
     {
+        Gate::authorize('master.pasien.hapus');
         try {
             // Cek apakah pasien sudah punya transaksi
             $isUsed = DB::table('sktxn_rjhdrs')->where('reg_no', $regNo)->exists() || DB::table('sktxn_ugdhdrs')->where('reg_no', $regNo)->exists() || DB::table('sktxn_rihdrs')->where('reg_no', $regNo)->exists();
@@ -509,6 +520,7 @@ new class extends Component {
      */
     public function UpdatepatientUuid(string $nik = ''): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.pasien.tambah' : 'master.pasien.ubah');
         $pasien = $this->dataPasien['pasien'] ?? [];
         $identitas = $pasien['identitas'] ?? [];
         $uuidLama = trim((string) ($identitas['patientUuid'] ?? ''));
@@ -558,6 +570,7 @@ new class extends Component {
      * ------------------------- */
     public function cekBpjs(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.pasien.tambah' : 'master.pasien.ubah');
         $identitas = $this->dataPasien['pasien']['identitas'] ?? [];
         $nik = preg_replace('/\D/', '', $identitas['nik'] ?? '');
         $idbpjs = preg_replace('/\D/', '', $identitas['idbpjs'] ?? '');

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,16 +28,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.desa.tambah');
         $this->dispatch('master.desa.openCreate');
     }
 
     public function openEdit(int $desId): void
     {
+        Gate::authorize('master.desa.ubah');
         $this->dispatch('master.desa.openEdit', desId: $desId);
     }
 
     public function requestDelete(int $desId): void
     {
+        Gate::authorize('master.desa.hapus');
         $this->dispatch('master.desa.requestDelete', desId: $desId);
     }
 
@@ -121,9 +125,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.desa.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Desa
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -152,11 +158,15 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.desa.ubah')
                                             <x-action-edit wire:click="openEdit({{ $row->des_id }})" />
+                                            @endcan
 
+                                            @can('master.desa.hapus')
                                             <x-action-delete :action="'requestDelete(' . $row->des_id . ')'"
                                                 title="Hapus Desa"
                                                 message="Yakin hapus desa {{ $row->des_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

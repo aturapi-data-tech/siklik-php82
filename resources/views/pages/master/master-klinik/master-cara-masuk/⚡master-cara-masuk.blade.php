@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.cara-masuk.tambah');
         $this->dispatch('master.cara-masuk.openCreate');
     }
 
     public function openEdit(string $entryId): void
     {
+        Gate::authorize('master.cara-masuk.ubah');
         $this->dispatch('master.cara-masuk.openEdit', entryId: $entryId);
     }
 
     public function requestDelete(string $entryId): void
     {
+        Gate::authorize('master.cara-masuk.hapus');
         $this->dispatch('master.cara-masuk.requestDelete', entryId: $entryId);
     }
 
@@ -94,9 +98,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.cara-masuk.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Cara Masuk Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -127,10 +133,14 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.cara-masuk.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->entry_id }}')" />
+                                            @endcan
 
+                                            @can('master.cara-masuk.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->entry_id . '\')'" title="Hapus Cara Masuk"
                                                 message="Yakin hapus cara masuk {{ $row->entry_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

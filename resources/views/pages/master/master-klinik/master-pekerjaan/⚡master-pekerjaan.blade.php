@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.pekerjaan.tambah');
         $this->dispatch('master.pekerjaan.openCreate');
     }
 
     public function openEdit(int $jobId): void
     {
+        Gate::authorize('master.pekerjaan.ubah');
         $this->dispatch('master.pekerjaan.openEdit', jobId: $jobId);
     }
 
     public function requestDelete(int $jobId): void
     {
+        Gate::authorize('master.pekerjaan.hapus');
         $this->dispatch('master.pekerjaan.requestDelete', jobId: $jobId);
     }
 
@@ -92,9 +96,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.pekerjaan.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Pekerjaan Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -125,11 +131,15 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.pekerjaan.ubah')
                                             <x-action-edit wire:click="openEdit({{ $row->job_id }})" />
+                                            @endcan
 
+                                            @can('master.pekerjaan.hapus')
                                             <x-action-delete :action="'requestDelete(' . $row->job_id . ')'"
                                                 title="Hapus Pekerjaan"
                                                 message="Yakin hapus pekerjaan {{ $row->job_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

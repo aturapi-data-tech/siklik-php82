@@ -2,6 +2,8 @@
 // resources/views/pages/master/master-dokter/master-dokter-actions.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -10,6 +12,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode = 'create'; // create | edit
 
     // ── Form fields ──
@@ -67,6 +70,7 @@ new class extends Component {
     #[On('master.dokter.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.dokter.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -81,6 +85,7 @@ new class extends Component {
     #[On('master.dokter.openEdit')]
     public function openEdit(string $drId): void
     {
+        Gate::authorize('master.dokter.ubah');
         $row = DB::table('skmst_doctors')->where('dr_id', $drId)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Data dokter tidak ditemukan.');
@@ -168,11 +173,21 @@ new class extends Component {
         ];
     }
 
+    /**
+     * Celah ID record: `drId` dipakai sebagai WHERE update di save(), jadi saat edit tak boleh
+     * diubah dari klien (inputnya disabled). Saat Tambah tetap bisa diketik.
+     */
+    public function updatingDrId($value): void
+    {
+        abort_if($this->formMode !== 'create', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     /* ===============================
      | SAVE
      =============================== */
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.dokter.tambah' : 'master.dokter.ubah');
         $data = $this->validate();
 
         $payload = [
@@ -206,6 +221,7 @@ new class extends Component {
     #[On('master.dokter.requestDelete')]
     public function deleteFromGrid(string $drId): void
     {
+        Gate::authorize('master.dokter.hapus');
         try {
             // Cek apakah dokter masih dipakai di transaksi RJ
             $isUsed = DB::table('sktxn_rjhdrs')->where('dr_id', $drId)->exists();

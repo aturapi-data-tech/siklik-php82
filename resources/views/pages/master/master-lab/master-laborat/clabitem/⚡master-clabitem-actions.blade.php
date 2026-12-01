@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -11,6 +13,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode      = 'create';
     public array  $renderVersions = [];
     protected array $renderAreas = ['modal'];
@@ -60,8 +63,11 @@ new class extends Component {
     /* --- Kunci baris lama (untuk edit). HARUS public: properti private tidak dibawa
        Livewire antar-request, jadi Simpan mode edit dulu meng-UPDATE where clabitem_id = ''
        (0 baris, diam saja). PK SKMST_CLABITEMS hanya clabitem_id (CLABITEMS_PK). --- */
+    #[Locked]
     public string $oldClabitemId = '';
+    #[Locked]
     public string $oldClabId     = '';
+    #[Locked]
     public string $oldProductId  = '';
 
     public function mount(): void
@@ -76,6 +82,7 @@ new class extends Component {
     #[On('master.laborat.openCreateClabitem')]
     public function openCreateClabitem(string $clabId): void
     {
+        Gate::authorize('master.laborat.tambah');
         $this->resetAll();
         $this->formMode = 'create';
         $this->formClabitem['clab_id'] = $clabId;
@@ -87,6 +94,7 @@ new class extends Component {
     #[On('master.laborat.openEditClabitem')]
     public function openEditClabitem(string $clabitemId, string $clabId, string $productId): void
     {
+        Gate::authorize('master.laborat.ubah');
         $row = DB::table('skmst_clabitems')
             ->where('clabitem_id', $clabitemId)
             ->where('clab_id', $clabId)
@@ -289,6 +297,7 @@ new class extends Component {
     #[On('master.laborat.deleteClabitem')]
     public function deleteClabitem(string $clabitemId, string $clabId, string $productId): void
     {
+        Gate::authorize('master.laborat.hapus');
         try {
             $deleted = DB::table('skmst_clabitems')
                 ->where('clabitem_id', $clabitemId)
@@ -317,6 +326,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.laborat.tambah' : 'master.laborat.ubah');
         // Produk/Reagen opsional. Kode yang sudah tersimpan dibiarkan walau tidak ada di
         // master obat & barang (semua product_id selain '0' di data lama memang tidak ada
         // di skmst_products); hanya kode BARU yang dicek ke master.

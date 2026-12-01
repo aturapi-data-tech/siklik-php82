@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.konf-akun-trans.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.konf-akun-trans.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -38,6 +43,7 @@ new class extends Component {
     #[On('master.konf-akun-trans.openEdit')]
     public function openEdit(string $confId): void
     {
+        Gate::authorize('master.konf-akun-trans.ubah');
         $row = DB::table('skacc_confacctxns')->where('conf_id', $confId)->first();
         if (!$row) return;
 
@@ -63,6 +69,7 @@ new class extends Component {
     #[On('master.konf-akun-trans.requestDelete')]
     public function deleteKonf(string $confId): void
     {
+        Gate::authorize('master.konf-akun-trans.hapus');
         try {
             $deleted = DB::table('skacc_confacctxns')->where('conf_id', $confId)->delete();
             if ($deleted === 0) {
@@ -83,6 +90,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.konf-akun-trans.tambah' : 'master.konf-akun-trans.ubah');
         $rules = [
             'form.conf_id' => $this->formMode === 'create'
                 ? 'required|string|max:240|regex:/^[A-Z0-9_.-]+$/|unique:skacc_confacctxns,conf_id'

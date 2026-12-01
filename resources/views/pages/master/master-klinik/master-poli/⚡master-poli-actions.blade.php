@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
     use WithRenderVersioningTrait;
+    #[Locked]
     public string $formMode = 'create'; // create|edit
+    #[Locked]
     public string $originalPoliId = '';
     public array $renderVersions = [];
     protected array $renderAreas = ['modal']; // ← area ini tidak untuk poli
@@ -26,6 +30,7 @@ new class extends Component {
     #[On('master.poli.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.poli.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->originalPoliId = '';
@@ -38,6 +43,7 @@ new class extends Component {
     #[On('master.poli.openEdit')]
     public function openEdit(string $poliId): void
     {
+        Gate::authorize('master.poli.ubah');
         $row = DB::table('skmst_polis')->where('poli_id', $poliId)->first();
         if (!$row) {
             return;
@@ -114,8 +120,27 @@ new class extends Component {
         ];
     }
 
+    /**
+     * Celah ID record: kunci record tak boleh diubah dari klien — save() memakainya sebagai WHERE
+     * update, jadi mengubahnya = menulis ke record LAIN. Saat edit kunci 'poliId' ditolak (inputnya
+     * disabled); saat Tambah tetap bisa diketik.
+     */
+    public function updatingFormPoli($value, ?string $key = null): void
+    {
+        if ($this->formMode === 'create') {
+            return;
+        }
+        if ($key === null) {
+            // seluruh array diganti dari klien: tolak bila nilai kunci berubah
+            abort_if((string) ($value['poliId'] ?? '') !== (string) ($this->formPoli['poliId'] ?? ''), 403, 'Kunci record tidak boleh diubah.');
+            return;
+        }
+        abort_if(explode('.', $key)[0] === 'poliId', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.poli.tambah' : 'master.poli.ubah');
         $this->validate();
 
         $payload = [
@@ -149,6 +174,7 @@ new class extends Component {
     #[On('master.poli.requestDelete')]
     public function deleteFromGrid(string $poliId): void
     {
+        Gate::authorize('master.poli.hapus');
         try {
             $isUsed = DB::table('sktxn_rjhdrs')->where('poli_id', $poliId)->exists();
 

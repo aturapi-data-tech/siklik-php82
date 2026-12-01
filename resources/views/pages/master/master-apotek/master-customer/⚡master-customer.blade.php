@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,21 +28,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.customer.tambah');
         $this->dispatch('master.customer.openCreate');
     }
 
     public function openEdit(string $cmId): void
     {
+        Gate::authorize('master.customer.ubah');
         $this->dispatch('master.customer.openEdit', cmId: $cmId);
     }
 
     public function requestDelete(string $cmId): void
     {
+        Gate::authorize('master.customer.hapus');
         $this->dispatch('master.customer.requestDelete', cmId: $cmId);
     }
 
     public function toggleActive(string $cmId): void
     {
+        Gate::authorize('master.customer.ubah');
         $this->dispatch('master.customer.toggleActive', cmId: $cmId);
     }
 
@@ -117,7 +122,9 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.customer.tambah')
                         <x-primary-button type="button" wire:click="openCreate">+ Tambah Customer</x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -150,18 +157,22 @@ new class extends Component {
                                         @if ($row->cm_email)  <div class="text-gray-500">{{ $row->cm_email }}</div> @endif
                                     </td>
                                     <td>
-                                        <x-toggle :current="(string) $row->active_status" trueValue="1" falseValue="0"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.customer.ubah')" :current="(string) $row->active_status" trueValue="1" falseValue="0"
                                             wireClick="toggleActive('{{ $row->cm_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'AKTIF' : 'NONAKTIF' }}
                                         </x-toggle>
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.customer.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->cm_id }}')" />
+                                            @endcan
+                                            @can('master.customer.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->cm_id . '\')'"
                                                 title="Hapus Customer"
                                                 message="Yakin hapus customer {{ $row->cm_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -27,6 +31,7 @@ new class extends Component {
     #[On('master.cara-keluar.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.cara-keluar.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -38,6 +43,7 @@ new class extends Component {
     #[On('master.cara-keluar.openEdit')]
     public function openEdit(string $outNo): void
     {
+        Gate::authorize('master.cara-keluar.ubah');
         $row = DB::table('skmst_outs')->where('out_no', $outNo)->first();
         if (!$row) return;
 
@@ -57,6 +63,7 @@ new class extends Component {
     #[On('master.cara-keluar.requestDelete')]
     public function deleteCaraKeluar(string $outNo): void
     {
+        Gate::authorize('master.cara-keluar.hapus');
         try {
             $deleted = DB::table('skmst_outs')->where('out_no', $outNo)->delete();
             if ($deleted === 0) {
@@ -77,6 +84,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.cara-keluar.tambah' : 'master.cara-keluar.ubah');
         $rules = [
             'form.out_no'   => $this->formMode === 'create'
                 ? 'required|string|max:5|regex:/^[A-Z0-9]+$/|unique:skmst_outs,out_no'

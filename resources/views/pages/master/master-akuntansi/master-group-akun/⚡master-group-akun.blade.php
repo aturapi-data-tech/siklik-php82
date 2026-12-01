@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.group-akun.tambah');
         $this->dispatch('master.group-akun.openCreate');
     }
 
     public function openEdit(string $graId): void
     {
+        Gate::authorize('master.group-akun.ubah');
         $this->dispatch('master.group-akun.openEdit', graId: $graId);
     }
 
     public function requestDelete(string $graId): void
     {
+        Gate::authorize('master.group-akun.hapus');
         $this->dispatch('master.group-akun.requestDelete', graId: $graId);
     }
 
@@ -90,9 +94,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.group-akun.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Group Akun
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -135,11 +141,15 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.group-akun.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->gra_id }}')" />
+                                            @endcan
+                                            @can('master.group-akun.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->gra_id . '\')'"
                                                 title="Hapus Group Akun"
                                                 message="Yakin hapus group {{ $row->gra_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

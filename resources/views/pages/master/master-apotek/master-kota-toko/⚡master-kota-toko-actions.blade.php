@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = "";
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -39,6 +43,7 @@ new class extends Component {
     #[On('master.kota-toko.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.kota-toko.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = "";
@@ -50,6 +55,7 @@ new class extends Component {
     #[On('master.kota-toko.openEdit')]
     public function openEdit(string $kotaId): void
     {
+        Gate::authorize('master.kota-toko.ubah');
         $row = DB::table('skmst_kotas')->where('kota_id', $kotaId)->first();
         if (!$row) return;
 
@@ -70,6 +76,7 @@ new class extends Component {
     #[On('master.kota-toko.requestDelete')]
     public function deleteKotaToko(string $kotaId): void
     {
+        Gate::authorize('master.kota-toko.hapus');
         try {
             $isUsed = DB::table('skmst_customers')->where('kota_id', $kotaId)->exists();
             if ($isUsed) {
@@ -96,6 +103,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.kota-toko.tambah' : 'master.kota-toko.ubah');
         $rules = [
             'form.kota_id'   => $this->formMode === 'create'
                 ? 'required|string|max:15|regex:/^[A-Z0-9_-]+$/|unique:skmst_kotas,kota_id'

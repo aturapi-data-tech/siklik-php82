@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -37,11 +38,13 @@ new class extends Component {
      * ------------------------- */
     public function openCreate(): void
     {
+        Gate::authorize('master.others.tambah');
         $this->dispatch('master.others.openCreate');
     }
 
     public function openEdit(string $otherId): void
     {
+        Gate::authorize('master.others.ubah');
         $this->dispatch('master.others.openEdit', otherId: $otherId);
     }
 
@@ -50,6 +53,7 @@ new class extends Component {
     * ------------------------- */
     public function requestDelete(string $otherId): void
     {
+        Gate::authorize('master.others.hapus');
         $this->dispatch('master.others.requestDelete', otherId: $otherId);
     }
 
@@ -137,9 +141,11 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.others.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Lain-lain Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -180,10 +186,14 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.others.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->other_id }}')" />
+                                            @endcan
 
+                                            @can('master.others.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->other_id . '\')'" title="Hapus Data"
                                                 message="Yakin hapus data {{ $row->other_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -21,21 +22,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.akun.tambah');
         $this->dispatch('master.akun.openCreate');
     }
 
     public function openEdit(string $accId): void
     {
+        Gate::authorize('master.akun.ubah');
         $this->dispatch('master.akun.openEdit', accId: $accId);
     }
 
     public function requestDelete(string $accId): void
     {
+        Gate::authorize('master.akun.hapus');
         $this->dispatch('master.akun.requestDelete', accId: $accId);
     }
 
     public function toggleActive(string $accId): void
     {
+        Gate::authorize('master.akun.ubah');
         $cur = (string) DB::table('skacc_accountses')->where('acc_id', $accId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_accountses')->where('acc_id', $accId)->update(['active_status' => $next]);
@@ -46,6 +51,7 @@ new class extends Component {
 
     public function toggleKas(string $accId): void
     {
+        Gate::authorize('master.akun.ubah');
         $cur = (string) DB::table('skacc_accountses')->where('acc_id', $accId)->value('kas_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_accountses')->where('acc_id', $accId)->update(['kas_status' => $next]);
@@ -159,9 +165,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.akun.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Akun
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -207,14 +215,14 @@ new class extends Component {
                                         @endif
                                     </td>
                                     <td class="align-middle">
-                                        <x-toggle :current="(string) $row->kas_status"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.akun.ubah')" :current="(string) $row->kas_status"
                                             trueValue="1" falseValue="0" size="md"
                                             wireClick="toggleKas('{{ $row->acc_id }}')">
                                             {{ (string) $row->kas_status === '1' ? 'Kas' : 'Non-Kas' }}
                                         </x-toggle>
                                     </td>
                                     <td class="align-middle">
-                                        <x-toggle :current="(string) $row->active_status"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.akun.ubah')" :current="(string) $row->active_status"
                                             trueValue="1" falseValue="0" size="md"
                                             wireClick="toggleActive('{{ $row->acc_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'Aktif' : 'Non-aktif' }}
@@ -222,11 +230,15 @@ new class extends Component {
                                     </td>
                                     <td class="align-middle">
                                         <div class="flex flex-wrap items-center gap-2">
+                                            @can('master.akun.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->acc_id }}')" />
+                                            @endcan
+                                            @can('master.akun.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->acc_id . '\')'"
                                                 title="Hapus Akun"
                                                 message="Yakin hapus akun {{ $row->acc_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

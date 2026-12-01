@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.kasir.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.kasir.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -39,6 +44,7 @@ new class extends Component {
     #[On('master.kasir.openEdit')]
     public function openEdit(string $kasirId): void
     {
+        Gate::authorize('master.kasir.ubah');
         $row = DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->first();
         if (!$row) return;
 
@@ -59,6 +65,7 @@ new class extends Component {
     #[On('master.kasir.toggleActive')]
     public function toggleActive(string $kasirId): void
     {
+        Gate::authorize('master.kasir.ubah');
         $cur = (string) DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->update(['active_status' => $next]);
@@ -70,6 +77,7 @@ new class extends Component {
     #[On('master.kasir.requestDelete')]
     public function deleteKasir(string $kasirId): void
     {
+        Gate::authorize('master.kasir.hapus');
         try {
             $isUsed = DB::table('sktxn_slshdrs')->where('kasir_id', $kasirId)->exists();
             if ($isUsed) {
@@ -96,6 +104,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.kasir.tambah' : 'master.kasir.ubah');
         $rules = [
             'form.kasir_id'        => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skmst_kasirs,kasir_id'

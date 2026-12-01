@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.pendidikan.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.pendidikan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.pendidikan.openEdit')]
     public function openEdit(int $eduId): void
     {
+        Gate::authorize('master.pendidikan.ubah');
         $row = DB::table('skmst_educations')->where('edu_id', $eduId)->first();
         if (!$row) return;
 
@@ -60,6 +66,7 @@ new class extends Component {
     #[On('master.pendidikan.requestDelete')]
     public function deletePendidikan(int $eduId): void
     {
+        Gate::authorize('master.pendidikan.hapus');
         try {
             $isUsed = DB::table('skmst_pasiens')->where('edu_id', $eduId)->exists();
             if ($isUsed) {
@@ -87,6 +94,7 @@ new class extends Component {
     // ─── Save ─────────────────────────────────────────────────────────────────
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.pendidikan.tambah' : 'master.pendidikan.ubah');
         $rules = [
             'form.edu_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:99|unique:skmst_educations,edu_id'

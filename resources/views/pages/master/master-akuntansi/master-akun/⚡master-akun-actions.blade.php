@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -31,6 +35,7 @@ new class extends Component {
     #[On('master.akun.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.akun.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -41,6 +46,7 @@ new class extends Component {
     #[On('master.akun.openEdit')]
     public function openEdit(string $accId): void
     {
+        Gate::authorize('master.akun.ubah');
         $row = DB::table('skacc_accountses')->where('acc_id', $accId)->first();
         if (!$row) return;
 
@@ -73,6 +79,7 @@ new class extends Component {
     #[On('master.akun.requestDelete')]
     public function deleteAkun(string $accId): void
     {
+        Gate::authorize('master.akun.hapus');
         try {
             $deleted = DB::table('skacc_accountses')->where('acc_id', $accId)->delete();
             if ($deleted === 0) {
@@ -93,6 +100,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.akun.tambah' : 'master.akun.ubah');
         $rules = [
             'form.acc_id'        => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_.-]+$/|unique:skacc_accountses,acc_id'

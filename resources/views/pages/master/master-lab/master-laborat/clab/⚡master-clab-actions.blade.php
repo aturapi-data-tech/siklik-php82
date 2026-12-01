@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,6 +11,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode      = 'create';
     public array  $renderVersions = [];
     protected array $renderAreas = ['modal'];
@@ -31,6 +34,7 @@ new class extends Component {
     #[On('master.laborat.openCreateClab')]
     public function openCreateClab(): void
     {
+        Gate::authorize('master.laborat.tambah');
         $this->resetAll();
         $this->formMode = 'create';
         $this->incrementVersion('modal');
@@ -41,6 +45,7 @@ new class extends Component {
     #[On('master.laborat.openEditClab')]
     public function openEditClab(string $clabId): void
     {
+        Gate::authorize('master.laborat.ubah');
         $row = DB::table('skmst_clabs')->where('clab_id', $clabId)->first();
         if (! $row) {
             return;
@@ -62,6 +67,7 @@ new class extends Component {
     #[On('master.laborat.deleteClab')]
     public function deleteClab(string $clabId): void
     {
+        Gate::authorize('master.laborat.hapus');
         try {
             $hasItems = DB::table('skmst_clabitems')->where('clab_id', $clabId)->exists();
             if ($hasItems) {
@@ -86,8 +92,27 @@ new class extends Component {
         }
     }
 
+    /**
+     * Celah ID record: kunci record tak boleh diubah dari klien — save() memakainya sebagai WHERE
+     * update, jadi mengubahnya = menulis ke record LAIN. Saat edit kunci 'clab_id' ditolak (inputnya
+     * disabled); saat Tambah tetap bisa diketik.
+     */
+    public function updatingFormClab($value, ?string $key = null): void
+    {
+        if ($this->formMode === 'create') {
+            return;
+        }
+        if ($key === null) {
+            // seluruh array diganti dari klien: tolak bila nilai kunci berubah
+            abort_if((string) ($value['clab_id'] ?? '') !== (string) ($this->formClab['clab_id'] ?? ''), 403, 'Kunci record tidak boleh diubah.');
+            return;
+        }
+        abort_if(explode('.', $key)[0] === 'clab_id', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.laborat.tambah' : 'master.laborat.ubah');
         $this->validate(
             [
                 'formClab.clab_id'   => $this->formMode === 'create' ? 'required|string|max:5|unique:skmst_clabs,clab_id' : 'required|string|max:5',

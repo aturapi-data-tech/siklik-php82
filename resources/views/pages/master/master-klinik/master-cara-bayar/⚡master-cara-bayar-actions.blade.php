@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -29,6 +33,7 @@ new class extends Component {
     #[On('master.cara-bayar.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.cara-bayar.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.cara-bayar.openEdit')]
     public function openEdit(string $cbId): void
     {
+        Gate::authorize('master.cara-bayar.ubah');
         $row = DB::table('skacc_carabayars')->where('cb_id', $cbId)->first();
         if (!$row) return;
 
@@ -61,6 +67,7 @@ new class extends Component {
     #[On('master.cara-bayar.requestDelete')]
     public function deleteCaraBayar(string $cbId): void
     {
+        Gate::authorize('master.cara-bayar.hapus');
         try {
             $deleted = DB::table('skacc_carabayars')->where('cb_id', $cbId)->delete();
             if ($deleted === 0) {
@@ -89,6 +96,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.cara-bayar.tambah' : 'master.cara-bayar.ubah');
         $rules = [
             'form.cb_id'         => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skacc_carabayars,cb_id'

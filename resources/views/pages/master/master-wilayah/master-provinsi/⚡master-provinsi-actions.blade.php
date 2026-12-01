@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.provinsi.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.provinsi.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.provinsi.openEdit')]
     public function openEdit(int $propId): void
     {
+        Gate::authorize('master.provinsi.ubah');
         $row = DB::table('skmst_propinsis')->where('prop_id', $propId)->first();
         if (!$row) return;
 
@@ -60,6 +66,7 @@ new class extends Component {
     #[On('master.provinsi.requestDelete')]
     public function deleteProvinsi(int $propId): void
     {
+        Gate::authorize('master.provinsi.hapus');
         try {
             $isUsed = DB::table('skmst_kabupatens')->where('prop_id', $propId)->exists();
             if ($isUsed) {
@@ -87,6 +94,7 @@ new class extends Component {
     // ─── Save ─────────────────────────────────────────────────────────────────
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.provinsi.tambah' : 'master.provinsi.ubah');
         $rules = [
             'form.prop_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:99|unique:skmst_propinsis,prop_id'

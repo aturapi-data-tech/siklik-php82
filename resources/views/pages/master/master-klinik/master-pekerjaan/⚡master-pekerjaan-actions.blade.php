@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -27,6 +31,7 @@ new class extends Component {
     #[On('master.pekerjaan.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.pekerjaan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -38,6 +43,7 @@ new class extends Component {
     #[On('master.pekerjaan.openEdit')]
     public function openEdit(int $jobId): void
     {
+        Gate::authorize('master.pekerjaan.ubah');
         $row = DB::table('skmst_jobs')->where('job_id', $jobId)->first();
         if (!$row) return;
 
@@ -57,6 +63,7 @@ new class extends Component {
     #[On('master.pekerjaan.requestDelete')]
     public function deletePekerjaan(int $jobId): void
     {
+        Gate::authorize('master.pekerjaan.hapus');
         try {
             $isUsed = DB::table('skmst_pasiens')->where('job_id', $jobId)->exists();
             if ($isUsed) {
@@ -83,6 +90,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.pekerjaan.tambah' : 'master.pekerjaan.ubah');
         $rules = [
             'form.job_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:99|unique:skmst_jobs,job_id'

@@ -71,6 +71,7 @@
 // └─────────────────────────────────────────────────────────────────────┘
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -107,16 +108,19 @@ new class extends Component {
     /* --- Dispatch ke actions --- */
     public function openCreateClab(): void
     {
+        Gate::authorize('master.laborat.tambah');
         $this->dispatch('master.laborat.openCreateClab');
     }
 
     public function openEditClab(string $id): void
     {
+        Gate::authorize('master.laborat.ubah');
         $this->dispatch('master.laborat.openEditClab', clabId: $id);
     }
 
     public function requestDeleteClab(string $id): void
     {
+        Gate::authorize('master.laborat.hapus');
         $this->dispatch('master.laborat.deleteClab', clabId: $id);
     }
 
@@ -202,9 +206,11 @@ new class extends Component {
                                         <option value="50">50</option>
                                     </x-select-input>
                                 </div>
+                                @can('master.laborat.tambah')
                                 <x-primary-button type="button" wire:click="openCreateClab">
                                     + Tambah Kategori
                                 </x-primary-button>
+                                @endcan
                                 <x-toolbar-refresh-reset :label="null" />
                             </div>
                         </div>
@@ -261,11 +267,15 @@ new class extends Component {
                                             {{-- AKSI --}}
                                             <td class="px-5 py-4 align-top" wire:click.stop>
                                                 <div class="flex flex-wrap gap-2">
+                                                    @can('master.laborat.ubah')
                                                     <x-action-edit wire:click="openEditClab('{{ $clab->clab_id }}')" />
+                                                    @endcan
 
+                                                    @can('master.laborat.hapus')
                                                     <x-action-delete :action="'requestDeleteClab(\'' . $clab->clab_id . '\')'"
                                                         title="Hapus Kategori Lab"
                                                         message="Yakin hapus kategori {{ $clab->clab_desc }}?" />
+                                                    @endcan
                                                 </div>
                                             </td>
                                         </tr>

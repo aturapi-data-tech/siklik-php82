@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.provinsi.tambah');
         $this->dispatch('master.provinsi.openCreate');
     }
 
     public function openEdit(int $propId): void
     {
+        Gate::authorize('master.provinsi.ubah');
         $this->dispatch('master.provinsi.openEdit', propId: $propId);
     }
 
     public function requestDelete(int $propId): void
     {
+        Gate::authorize('master.provinsi.hapus');
         $this->dispatch('master.provinsi.requestDelete', propId: $propId);
     }
 
@@ -94,9 +98,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.provinsi.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Provinsi Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -128,11 +134,15 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.provinsi.ubah')
                                             <x-action-edit wire:click="openEdit({{ $row->prop_id }})" />
+                                            @endcan
 
+                                            @can('master.provinsi.hapus')
                                             <x-action-delete :action="'requestDelete(' . $row->prop_id . ')'"
                                                 title="Hapus Provinsi"
                                                 message="Yakin hapus provinsi {{ $row->prop_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

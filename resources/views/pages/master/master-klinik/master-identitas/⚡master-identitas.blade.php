@@ -3,6 +3,7 @@
 // Master Identitas Klinik — edit 1 baris skmst_identitases (kop cetak: nama/alamat/kota/telp/fax).
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -18,7 +19,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->hasRole('Admin'), 403, 'Hanya Admin yang dapat mengelola Identitas Klinik.');
+        Gate::authorize('master.identitas-klinik.lihat');
 
         $row = (array) (DB::table('skmst_identitases')->first() ?? []);
         foreach (array_keys($this->form) as $k) {
@@ -62,7 +63,7 @@ new class extends Component {
 
     public function save(): void
     {
-        abort_unless(auth()->user()?->hasRole('Admin'), 403);
+        Gate::authorize('master.identitas-klinik.ubah');
 
         $this->validate();
 
@@ -149,12 +150,14 @@ new class extends Component {
                             </div>
                         </div>
 
+                        @can('master.identitas-klinik.ubah')
                         <div class="flex justify-end pt-2">
                             <x-primary-button type="submit" wire:loading.attr="disabled" wire:target="save">
                                 <span wire:loading.remove wire:target="save">Simpan Identitas</span>
                                 <span wire:loading wire:target="save" class="flex items-center gap-1"><x-loading /> Menyimpan...</span>
                             </x-primary-button>
                         </div>
+                        @endcan
                     </form>
 
                 </div>
