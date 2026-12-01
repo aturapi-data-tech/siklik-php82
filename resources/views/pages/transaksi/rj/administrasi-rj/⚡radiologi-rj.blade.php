@@ -233,7 +233,7 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 DB::table('sktxn_rjrads')
-                    ->where('rad_dtl', $this->editingDtl)
+                    ->where('rad_dtl', $this->editingDtl)->where('rj_no', $this->rjNo)
                     ->update(['rad_price' => $this->editRow['radPrice']]);
 
                 $this->rjRad = collect($this->rjRad)
@@ -265,6 +265,8 @@ new class extends Component {
     public function removeRad(int $radDtl): void
     {
         Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjrads')->where('rad_dtl', $radDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -275,7 +277,7 @@ new class extends Component {
                 // Lock row RJ dulu
                 $this->lockRJRow($this->rjNo);
 
-                DB::table('sktxn_rjrads')->where('rad_dtl', $radDtl)->delete();
+                DB::table('sktxn_rjrads')->where('rad_dtl', $radDtl)->where('rj_no', $this->rjNo)->delete();
 
                 $this->rjRad = collect($this->rjRad)->where('radDtl', '!=', $radDtl)->values()->toArray();
 

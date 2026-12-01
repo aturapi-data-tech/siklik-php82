@@ -224,7 +224,7 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 DB::table('sktxn_rjothers')
-                    ->where('rjo_dtl', $this->editingDtl)
+                    ->where('rjo_dtl', $this->editingDtl)->where('rj_no', $this->rjNo)
                     ->update(['other_price' => $this->editRow['lainLainPrice']]);
 
                 $this->rjLainLain = collect($this->rjLainLain)
@@ -256,6 +256,8 @@ new class extends Component {
     public function removeLainLain(int $rjotherDtl): void
     {
         Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjothers')->where('rjo_dtl', $rjotherDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -266,7 +268,7 @@ new class extends Component {
                 // Lock row RJ dulu
                 $this->lockRJRow($this->rjNo);
 
-                DB::table('sktxn_rjothers')->where('rjo_dtl', $rjotherDtl)->delete();
+                DB::table('sktxn_rjothers')->where('rjo_dtl', $rjotherDtl)->where('rj_no', $this->rjNo)->delete();
 
                 $this->rjLainLain = collect($this->rjLainLain)->where('rjotherDtl', '!=', $rjotherDtl)->values()->toArray();
 

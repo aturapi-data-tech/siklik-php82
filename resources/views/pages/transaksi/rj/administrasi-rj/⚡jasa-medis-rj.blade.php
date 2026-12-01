@@ -194,6 +194,8 @@ new class extends Component {
     public function removeJasaMedis(int $rjpactDtl): void
     {
         Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjactparams')->where('pact_dtl', $rjpactDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -211,7 +213,7 @@ new class extends Component {
                 $this->removepaketObatJasaMedis($rjpactDtl);
 
                 // 3. Hapus dari tabel transaksi
-                DB::table('sktxn_rjactparams')->where('pact_dtl', $rjpactDtl)->delete();
+                DB::table('sktxn_rjactparams')->where('pact_dtl', $rjpactDtl)->where('rj_no', $this->rjNo)->delete();
 
                 // 4. Hapus dari array lokal
                 $this->dataDaftarPoliRJ['JasaMedis'] = collect($this->dataDaftarPoliRJ['JasaMedis'])->where('rjpactDtl', '!=', $rjpactDtl)->values()->toArray();

@@ -284,7 +284,7 @@ new class extends Component {
                 $expDateFormatted = Carbon::parse($this->editRow['expDate'])->format('Y-m-d H:i:s');
 
                 DB::table('sktxn_rjobats')
-                    ->where('rjobat_dtl', $this->editingDtl)
+                    ->where('rjobat_dtl', $this->editingDtl)->where('rj_no', $this->rjNo)
                     ->update([
                         'qty' => $this->editRow['qty'],
                         'rj_carapakai' => $this->editRow['carapakai'],
@@ -333,6 +333,8 @@ new class extends Component {
     public function removeObat(int $rjobatDtl): void
     {
         Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -343,7 +345,7 @@ new class extends Component {
                 // Lock row RJ dulu
                 $this->lockRJRow($this->rjNo);
 
-                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->delete();
+                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->where('rj_no', $this->rjNo)->delete();
 
                 $this->rjObat = collect($this->rjObat)->where('rjobatDtl', '!=', $rjobatDtl)->values()->toArray();
 
