@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -16,9 +16,9 @@ new class extends Component {
 
     #[On('cetak-eresep-rj.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-eresep-rj.open')]
     public function open(string $rjNo): mixed
     {
-        Gate::authorize('pintu.cetak-eresep-rj.open');
         $this->rjNo = $rjNo;
 
         $dataRJ = $this->findDataRJ($rjNo);

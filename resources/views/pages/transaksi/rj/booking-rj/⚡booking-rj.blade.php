@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -120,9 +120,9 @@ new class extends Component {
     /* ===============================
      | SET STATUS — manual override (Belum / Checkin / Batal)
      =============================== */
+    #[Authorize('rawat-jalan.booking.ubah')]
     public function setStatus(string $nobooking, string $status): void
     {
-        Gate::authorize('rawat-jalan.booking.ubah');
         DB::table('referensi_mobilejkn_bpjs')
             ->where('nobooking', $nobooking)
             ->update(['status' => $status]);
@@ -142,9 +142,9 @@ new class extends Component {
      |   5. Idempotency: kalau SKTXN_RJHDRS already exists, skip
      |   6. Atomic transaction: insert RJHDRS + update referensi
      =============================== */
+    #[Authorize('rawat-jalan.booking.tambah')] // checkin = membuat kunjungan RJ
     public function prosesCheckin(string $nobooking): void
     {
-        Gate::authorize('rawat-jalan.booking.tambah'); // checkin = membuat kunjungan RJ
         $now = Carbon::now(config('app.timezone'));
 
         $row = DB::table('referensi_mobilejkn_bpjs')->where('nobooking', $nobooking)->first();
@@ -322,17 +322,17 @@ new class extends Component {
     /* ===============================
      | BATAL — local update (tanpa push BPJS outbound)
      =============================== */
+    #[Authorize('rawat-jalan.booking.hapus')]
     public function openBatalModal(string $nobooking): void
     {
-        Gate::authorize('rawat-jalan.booking.hapus');
         $this->batalNobooking = $nobooking;
         $this->batalKeterangan = '';
         $this->dispatch('open-modal', name: 'batal-booking');
     }
 
+    #[Authorize('rawat-jalan.booking.hapus')]
     public function konfirmasiBatal(): void
     {
-        Gate::authorize('rawat-jalan.booking.hapus');
         $this->validate(['batalKeterangan' => 'required|min:3'], [], ['batalKeterangan' => 'Keterangan Batal']);
 
         try {

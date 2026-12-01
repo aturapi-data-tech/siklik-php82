@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -66,9 +66,9 @@ new class extends Component {
         $this->pulihkanNode();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function openModal(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (empty($this->rjNo)) {
             return;
         }
@@ -129,9 +129,9 @@ new class extends Component {
      | ISIAN — diagnosa & tindakan lewat LOV
     ═══════════════════════════════════════ */
     #[On('lov.selected.rujukanKompetensiDiagnosaRJ')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function onLovDiagnosaSelected(string $target, array $payload): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -159,9 +159,9 @@ new class extends Component {
     }
 
     #[On('lov.selected.rujukanKompetensiIcd9RJ')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function onLovIcd9Selected(string $target, array $payload): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -179,9 +179,9 @@ new class extends Component {
     }
 
     #[On('lov.cleared.rujukanKompetensiIcd9RJ')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function onLovIcd9Cleared(string $target = ''): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -195,9 +195,9 @@ new class extends Component {
     /* ═══════════════════════════════════════
      | ISIAN — wilayah & tujuan layanan
     ═══════════════════════════════════════ */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihPropinsi(string $kode): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -214,9 +214,9 @@ new class extends Component {
         $this->simpanNode();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihKabupaten(string $kode): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -229,9 +229,9 @@ new class extends Component {
         $this->simpanNode();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihSpesialis(string $kode): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -246,9 +246,9 @@ new class extends Component {
         $this->simpanNode();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihSubSpesialis(string $kode): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -259,9 +259,9 @@ new class extends Component {
         $this->simpanNode();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihSarana(string $kode): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -294,9 +294,9 @@ new class extends Component {
     /* ═══════════════════════════════════════
      | LANGKAH 1 — AMBIL KRITERIA
     ═══════════════════════════════════════ */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function ambilKriteria(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->infoKriteria = '';
 
         if ($this->isFormLocked) {
@@ -345,9 +345,9 @@ new class extends Component {
     /* ═══════════════════════════════════════
      | LANGKAH 2 — CARI & PILIH KANDIDAT
     ═══════════════════════════════════════ */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function cariKandidat(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->infoKandidat = '';
 
         if ($this->isFormLocked) {
@@ -402,9 +402,9 @@ new class extends Component {
             : '✓ ' . count($this->formRujukan['kandidatList']) . ' kandidat ditemukan — pilih satu.';
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihKandidat(int $index): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -598,9 +598,9 @@ new class extends Component {
     }
 
     /* ═══ CETAK ═══ */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function cetakSuratRujukan(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (!$this->sudahTerkirim()) {
             $this->dispatch('toast', type: 'error', message: 'Surat rujukan baru bisa dicetak setelah nomor rujukan terbit.');
             return;

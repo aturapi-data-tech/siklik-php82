@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -87,21 +87,21 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers — pelayanan-only
      * ------------------------- */
+    #[Authorize('emr.buka')]
     public function openRekamMedis(string $rjNo): void
     {
-        Gate::authorize('emr.buka');
         $this->dispatch('emr-rj.rekam-medis.open', rjNo: $rjNo);
     }
 
+    #[Authorize('dokumen.buka')]
     public function openModulDokumen(int $rjNo): void
     {
-        Gate::authorize('dokumen.buka');
         $this->dispatch('emr-rj.modul-dokumen.open', rjNo: $rjNo);
     }
 
+    #[Authorize('administrasi.buka')]
     public function openAdministrasiPasien(string $rjNo): void
     {
-        Gate::authorize('administrasi.buka');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 

@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -20,27 +20,27 @@ new class extends Component {
     public function updatedFilterGroup(): void   { $this->resetPage(); }
     public function updatedFilterKas(): void     { $this->resetPage(); }
 
+    #[Authorize('master.akun.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.akun.tambah');
         $this->dispatch('master.akun.openCreate');
     }
 
+    #[Authorize('master.akun.ubah')]
     public function openEdit(string $accId): void
     {
-        Gate::authorize('master.akun.ubah');
         $this->dispatch('master.akun.openEdit', accId: $accId);
     }
 
+    #[Authorize('master.akun.hapus')]
     public function requestDelete(string $accId): void
     {
-        Gate::authorize('master.akun.hapus');
         $this->dispatch('master.akun.requestDelete', accId: $accId);
     }
 
+    #[Authorize('master.akun.ubah')]
     public function toggleActive(string $accId): void
     {
-        Gate::authorize('master.akun.ubah');
         $cur = (string) DB::table('skacc_accountses')->where('acc_id', $accId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_accountses')->where('acc_id', $accId)->update(['active_status' => $next]);
@@ -49,9 +49,9 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.akun.ubah')]
     public function toggleKas(string $accId): void
     {
-        Gate::authorize('master.akun.ubah');
         $cur = (string) DB::table('skacc_accountses')->where('acc_id', $accId)->value('kas_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_accountses')->where('acc_id', $accId)->update(['kas_status' => $next]);

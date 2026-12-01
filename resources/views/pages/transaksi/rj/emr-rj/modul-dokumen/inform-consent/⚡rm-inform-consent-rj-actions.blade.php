@@ -2,6 +2,7 @@
 // resources/views/pages/transaksi/rj/emr-rj/modul-dokumen/inform-consent/rm-inform-consent-rj-actions.blade.php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -199,9 +200,9 @@ new class extends Component {
     /* ===============================
      | SET SIGNATURES
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function setSignature(string $dataUrl): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -219,9 +220,9 @@ new class extends Component {
         $this->incrementVersion('modal-inform-consent-rj');
     }
 
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function setSignatureSaksi(string $dataUrl): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -242,9 +243,9 @@ new class extends Component {
      | TTD PEMBERI INFORMASI = validasi penuh + stempel + KUNCI entri
      | (aksi terakhir sekaligus pengunci — tidak ada tombol "Simpan & Kunci" terpisah)
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function setDokterPenjelas(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only.');
             return;
@@ -305,9 +306,9 @@ new class extends Component {
      | Upsert by editingKey supaya menyimpan dua kali tidak membuat entri kembar.
      =============================== */
     #[On('save-rm-inform-consent-rj')]
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function addConsent(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         $this->saveDraft();
     }
 
@@ -494,9 +495,9 @@ new class extends Component {
     /* ===============================
      | BUKA KUNCI — cabut TTD pemberi informasi saja; TTD pasien/wali & saksi dipertahankan
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function bukaKunci(string $signatureDate): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if (!auth()->user()?->can('dokumen.bukaKunci')) {
             $this->dispatch('toast', type: 'error', message: 'Anda tidak berwenang membuka kunci dokumen.');
             return;
@@ -564,9 +565,9 @@ new class extends Component {
     /* ===============================
      | HAPUS
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function hapus(string $signatureDate): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         // Gate dua lapis: @can('dokumen.hapus') di tombol TIDAK cukup — wire:click
         // memanggil method publik, jadi guard server ini statement PERTAMA.
         if (!auth()->user()?->can('dokumen.hapus')) {

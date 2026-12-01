@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -52,9 +53,9 @@ new class extends Component {
      | OPEN ERESEP RJ
      =============================== */
     #[On('open-eresep-non-racikan-rj')]
+    #[Authorize('pintu.emr-rj.eresep.open')]
     public function openEresep(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.eresep.open');
         if (empty($rjNo)) {
             return;
         }
@@ -115,9 +116,9 @@ new class extends Component {
     /* ===============================
      | SAVE — standalone (tombol simpan manual / external call)
      =============================== */
+    #[Authorize('pintu.emr-rj.eresep.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.eresep.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan.');
@@ -178,9 +179,9 @@ new class extends Component {
     /* ===============================
      | INSERT PRODUCT
      =============================== */
+    #[Authorize('eresep.tulis')]
     public function insertProduct(): void
     {
-        Gate::authorize('eresep.tulis');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;
@@ -259,9 +260,9 @@ new class extends Component {
     /* ===============================
      | UPDATE PRODUCT
      =============================== */
+    #[Authorize('pintu.emr-rj.eresep.open')]
     public function updateProduct(int $rjobatDtl, mixed $qty, string $signaX, string $signaHari, ?string $catatanKhusus): void
     {
-        Gate::authorize('pintu.emr-rj.eresep.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;
@@ -322,9 +323,9 @@ new class extends Component {
     /* ===============================
      | REMOVE PRODUCT
      =============================== */
+    #[Authorize('eresep.tulis')]
     public function removeProduct(int $rjObatDtl): void
     {
-        Gate::authorize('eresep.tulis');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;

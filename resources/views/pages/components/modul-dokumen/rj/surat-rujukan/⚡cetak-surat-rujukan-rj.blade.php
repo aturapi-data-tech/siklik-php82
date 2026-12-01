@@ -18,7 +18,7 @@
 // terkirim) ditolak dengan toast.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -34,9 +34,9 @@ new class extends Component {
 
     #[On('cetak-surat-rujukan-rj.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-surat-rujukan-rj.open')]
     public function open(string $rjNo): mixed
     {
-        Gate::authorize('pintu.cetak-surat-rujukan-rj.open');
         $this->rjNo = $rjNo;
 
         $dataRJ = $this->findDataRJ($rjNo);

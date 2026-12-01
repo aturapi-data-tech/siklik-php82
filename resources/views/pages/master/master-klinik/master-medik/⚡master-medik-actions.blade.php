@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -37,9 +38,9 @@ new class extends Component {
     }
 
     #[On('master.medik.openCreate')]
+    #[Authorize('master.medik.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.medik.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -49,9 +50,9 @@ new class extends Component {
     }
 
     #[On('master.medik.openEdit')]
+    #[Authorize('master.medik.ubah')]
     public function openEdit(string $medikNo): void
     {
-        Gate::authorize('master.medik.ubah');
         $row = DB::table('skmst_medik')->where('medik_no', $medikNo)->first();
         if (!$row) return;
 
@@ -79,9 +80,9 @@ new class extends Component {
     }
 
     #[On('master.medik.requestDelete')]
+    #[Authorize('master.medik.hapus')]
     public function deleteMedik(string $medikNo): void
     {
-        Gate::authorize('master.medik.hapus');
         try {
             $deleted = DB::table('skmst_medik')->where('medik_no', $medikNo)->delete();
             if ($deleted === 0) {

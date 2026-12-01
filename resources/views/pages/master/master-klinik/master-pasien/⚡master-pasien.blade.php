@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Pages\Master\MasterPasien;
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -39,24 +39,24 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers
      * ------------------------- */
+    #[Authorize('master.pasien.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.pasien.tambah');
         $this->dispatch('master.pasien.openCreate');
     }
 
+    #[Authorize('master.pasien.ubah')]
     public function openEdit(string $regNo): void
     {
-        Gate::authorize('master.pasien.ubah');
         $this->dispatch('master.pasien.openEdit', regNo: $regNo);
     }
 
     /* -------------------------
      | Request Delete (delegate ke actions)
      * ------------------------- */
+    #[Authorize('master.pasien.hapus')]
     public function requestDelete(string $regNo): void
     {
-        Gate::authorize('master.pasien.hapus');
         $this->dispatch('master.pasien.requestDelete', regNo: $regNo);
     }
 

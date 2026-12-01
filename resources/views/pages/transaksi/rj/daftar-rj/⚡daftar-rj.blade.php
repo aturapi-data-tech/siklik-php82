@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -88,30 +88,30 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers
      * ------------------------- */
+    #[Authorize('rawat-jalan.daftar.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('rawat-jalan.daftar.tambah');
         $this->dispatch('daftar-rj.create.open');
     }
 
+    #[Authorize('daftar.edit')]
     public function openEdit(string $rjNo): void
     {
-        Gate::authorize('daftar.edit');
         $this->dispatch('daftar-rj.edit.open', rjNo: $rjNo);
     }
 
+    #[Authorize('satusehat.kirim')]
     public function openSatuSehat(string $rjNo): void
     {
-        Gate::authorize('satusehat.kirim');
         $this->dispatch('daftar-rj.satu-sehat.open', rjNo: $rjNo);
     }
 
     /* -------------------------
      | Request Delete
      * ------------------------- */
+    #[Authorize('daftar.hapus')]
     public function requestDelete(string $rjNo): void
     {
-        Gate::authorize('daftar.hapus');
         $this->dispatch('toast', type: 'warning', message: 'Modul Rawat Jalan - Dalam Pengembangan');
     }
 

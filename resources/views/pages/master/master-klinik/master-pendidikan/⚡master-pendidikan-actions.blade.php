@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
 
     // ─── Open Create ──────────────────────────────────────────────────────────
     #[On('master.pendidikan.openCreate')]
+    #[Authorize('master.pendidikan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.pendidikan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -43,9 +44,9 @@ new class extends Component {
 
     // ─── Open Edit ────────────────────────────────────────────────────────────
     #[On('master.pendidikan.openEdit')]
+    #[Authorize('master.pendidikan.ubah')]
     public function openEdit(int $eduId): void
     {
-        Gate::authorize('master.pendidikan.ubah');
         $row = DB::table('skmst_educations')->where('edu_id', $eduId)->first();
         if (!$row) return;
 
@@ -64,9 +65,9 @@ new class extends Component {
 
     // ─── Delete ───────────────────────────────────────────────────────────────
     #[On('master.pendidikan.requestDelete')]
+    #[Authorize('master.pendidikan.hapus')]
     public function deletePendidikan(int $eduId): void
     {
-        Gate::authorize('master.pendidikan.hapus');
         try {
             $isUsed = DB::table('skmst_pasiens')->where('edu_id', $eduId)->exists();
             if ($isUsed) {

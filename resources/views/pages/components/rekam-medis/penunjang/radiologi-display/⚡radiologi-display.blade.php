@@ -2,11 +2,11 @@
 // resources/views/pages/components/rekam-medis/rekam-medis/penunjang/radiologi-display/radiologi-display.blade.php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination;
@@ -138,9 +138,9 @@ new class extends Component {
         return $folder && $path && str_starts_with($path, $folder . DIRECTORY_SEPARATOR) ? $path : null;
     }
 
+    #[Authorize('radiologi.lihatHasil')]
     public function downloadHasil(string $rad_upload_pdf): mixed
     {
-        Gate::authorize('radiologi.lihatHasil');
 
         if (empty($rad_upload_pdf)) {
             $this->dispatch('toast', type: 'warning', message: 'Hasil bacaan radiologi masih dalam proses.');
@@ -157,9 +157,9 @@ new class extends Component {
         return response()->streamDownload(fn() => print file_get_contents($path), basename($rad_upload_pdf));
     }
 
+    #[Authorize('radiologi.lihatHasil')]
     public function downloadFoto(string $rad_upload_pdf_foto): mixed
     {
-        Gate::authorize('radiologi.lihatHasil');
 
         if (empty($rad_upload_pdf_foto)) {
             $this->dispatch('toast', type: 'warning', message: 'Foto radiologi masih dalam proses.');

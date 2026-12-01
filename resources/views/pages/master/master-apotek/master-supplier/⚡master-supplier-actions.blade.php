@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -34,9 +35,9 @@ new class extends Component {
     }
 
     #[On('master.supplier.openCreate')]
+    #[Authorize('master.supplier.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.supplier.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -46,9 +47,9 @@ new class extends Component {
     }
 
     #[On('master.supplier.openEdit')]
+    #[Authorize('master.supplier.ubah')]
     public function openEdit(string $suppId): void
     {
-        Gate::authorize('master.supplier.ubah');
         $row = DB::table('skmst_suppliers')->where('supp_id', $suppId)->first();
         if (!$row) return;
 
@@ -71,9 +72,9 @@ new class extends Component {
     }
 
     #[On('master.supplier.toggleActive')]
+    #[Authorize('master.supplier.ubah')]
     public function toggleActive(string $suppId): void
     {
-        Gate::authorize('master.supplier.ubah');
         $cur = (string) DB::table('skmst_suppliers')->where('supp_id', $suppId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_suppliers')->where('supp_id', $suppId)->update(['active_status' => $next]);
@@ -83,9 +84,9 @@ new class extends Component {
     }
 
     #[On('master.supplier.requestDelete')]
+    #[Authorize('master.supplier.hapus')]
     public function deleteSupplier(string $suppId): void
     {
-        Gate::authorize('master.supplier.hapus');
         try {
             $isUsed = DB::table('skmst_products')->where('supp_id', $suppId)->exists();
             if ($isUsed) {

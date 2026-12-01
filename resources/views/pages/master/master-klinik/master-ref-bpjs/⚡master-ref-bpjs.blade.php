@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\BPJS\PcareTrait;
@@ -37,9 +37,9 @@ new class extends Component {
     /* -------------------------
      | Update single kategori → call BPJS API → upsert ke ref_bpjs_table
      * ------------------------- */
+    #[Authorize('master.ref-bpjs.ubah')]
     public function updateRef(string $key): void
     {
-        Gate::authorize('master.ref-bpjs.ubah');
         try {
             $list = $this->fetchListByKey($key);
             if ($list === null) {

@@ -22,7 +22,8 @@ Tes properti untuk fungsi murni (tanpa DB) ada di `tests/Unit/Properti` — `ven
 | A1 | Setiap nama hak literal di kode (`Gate::authorize`, `@can`, `->can`) dikenal Gate | Salah ketik nama hak = tombol tersembunyi / 403 untuk SEMUA role, tanpa error |
 | A2 | Katalog pintu modal hanya merujuk hak & pintu yang ada | Pintu yang merujuk hak hilang = modal tak bisa dibuka siapa pun |
 | A3 | Setiap route menu terdaftar di router | Menu mengarah ke 404 |
-| A4 | Method publik komponen yang menulis DB dijaga (`Gate::authorize`/`abort_*`/`->can`) | Method Livewire bisa dipanggil langsung dari console browser. Pengecualian sengaja ditandai `// invarian:bebas-penjaga <alasan>` |
+| A4 | Method publik komponen yang menulis DB dijaga (`#[Authorize]` atau `Gate::authorize`/`abort_*`/`->can` di badan) | Method Livewire bisa dipanggil langsung dari console browser. Pengecualian sengaja ditandai `// invarian:bebas-penjaga <alasan>` |
+| A5 | Method ber-`#[Authorize]` tidak dipanggil `$this->x()` dari method lain | Atribut hanya diperiksa saat dipanggil dari browser/event; panggilan dari dalam melewatinya diam-diam |
 | K1 | Setiap tabel literal `DB::table('…')` ada di skema Oracle | Kelas bug ORA-00942 (port dari sirus membawa tabel UGD/RI yang tak ada di klinik) |
 | J1 | Σ debit = Σ kredit semua akun per bulan | Cabang JurnalCabang berpasangan cermin; selisih = cermin memfilter berbeda. Pelanggaran menunjuk pasangan cabangnya |
 | J2 | Arus banyak-akun = arus akun satu per satu | Wrong result Oracle 10.2.0.1 pada UNION ALL besar (Neraca 168 jt vs 301 jt, Des 2026) |

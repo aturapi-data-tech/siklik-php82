@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Support\PenilaianLegacy;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -251,9 +252,9 @@ new class extends Component {
         };
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function addAssessmentNyeri(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah penilaian.');
             return;
@@ -291,9 +292,9 @@ new class extends Component {
         $this->formEntryNyeri = $this->defaultFormEntryNyeriState();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeAssessmentNyeri(int $index): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus penilaian.');
             return;
@@ -400,9 +401,9 @@ new class extends Component {
         };
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function addAssessmentResikoJatuh(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah penilaian.');
             return;
@@ -442,9 +443,9 @@ new class extends Component {
         $this->formEntryResikoJatuh = $this->defaultFormEntryResikoJatuhState();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeAssessmentResikoJatuh(int $index): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus penilaian.');
             return;
@@ -519,9 +520,9 @@ new class extends Component {
         };
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function addAssessmentDekubitus(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah penilaian.');
             return;
@@ -555,9 +556,9 @@ new class extends Component {
         $this->formEntryDekubitus = $this->defaultFormEntryDekubitusState();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeAssessmentDekubitus(int $index): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus penilaian.');
             return;
@@ -640,9 +641,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function addAssessmentGizi(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah penilaian.');
             return;
@@ -677,9 +678,9 @@ new class extends Component {
         $this->formEntryGizi = $this->defaultFormEntryGiziState();
     }
 
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeAssessmentGizi(int $index): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus penilaian.');
             return;

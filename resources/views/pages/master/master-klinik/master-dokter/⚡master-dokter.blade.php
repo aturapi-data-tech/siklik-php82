@@ -2,7 +2,7 @@
 // resources/views/pages/master/master-dokter/master-dokter.blade.php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -38,21 +38,21 @@ new class extends Component {
     /* ===============================
      | Child modal triggers
      =============================== */
+    #[Authorize('master.dokter.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.dokter.tambah');
         $this->dispatch('master.dokter.openCreate');
     }
 
+    #[Authorize('master.dokter.ubah')]
     public function openEdit(string $drId): void
     {
-        Gate::authorize('master.dokter.ubah');
         $this->dispatch('master.dokter.openEdit', drId: $drId);
     }
 
+    #[Authorize('master.dokter.hapus')]
     public function requestDelete(string $drId): void
     {
-        Gate::authorize('master.dokter.hapus');
         $this->dispatch('master.dokter.requestDelete', drId: $drId);
     }
 
@@ -60,9 +60,9 @@ new class extends Component {
      | Sync dokter BPJS PCare — auto-fill kd_dr_bpjs
      | Match by dr_name (case-insensitive substring).
      =============================== */
+    #[Authorize('master.dokter.ubah')]
     public function syncBpjs(): void
     {
-        Gate::authorize('master.dokter.ubah');
         try {
             $response = $this->getDokter(0, 200)->getOriginalContent();
             $code = $response['metadata']['code'] ?? 0;
@@ -122,9 +122,9 @@ new class extends Component {
     /* ===============================
      | Toggle Aktif / Non-aktif langsung dari table
      =============================== */
+    #[Authorize('master.dokter.ubah')]
     public function toggleActive(string $drId): void
     {
-        Gate::authorize('master.dokter.ubah');
         $current = (string) DB::table('skmst_doctors')->where('dr_id', $drId)->value('active_status');
         $newValue = $current === '1' ? '0' : '1';
 

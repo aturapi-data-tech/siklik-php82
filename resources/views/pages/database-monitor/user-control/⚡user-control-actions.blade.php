@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
@@ -44,9 +45,9 @@ new class extends Component {
     /* ── Open create ── */
 
     #[On('userControl.openCreate')]
+    #[Authorize('database-monitor.user-control.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('database-monitor.user-control.tambah');
         $this->resetForm();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -98,9 +99,9 @@ new class extends Component {
     /* ── Delete dari grid ── */
 
     #[On('userControl.requestDelete')]
+    #[Authorize('database-monitor.user-control.hapus')]
     public function deleteFromGrid(int $userId): void
     {
-        Gate::authorize('database-monitor.user-control.hapus');
         $this->userId = $userId;
         $this->hapus();
     }

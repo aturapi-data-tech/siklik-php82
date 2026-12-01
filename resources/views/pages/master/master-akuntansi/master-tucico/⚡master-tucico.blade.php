@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
@@ -27,9 +28,9 @@ new class extends Component {
     public function openEdit(string $id): void { Gate::authorize('master.tucico.ubah'); $this->dispatch('master.tucico.openEdit', tucicoId: $id); }
     public function requestDelete(string $id): void { Gate::authorize('master.tucico.hapus'); $this->dispatch('master.tucico.requestDelete', tucicoId: $id); }
 
+    #[Authorize('master.tucico.ubah')]
     public function toggleActive(string $id): void
     {
-        Gate::authorize('master.tucico.ubah');
         $cur = (string) DB::table('skacc_tucicos')->where('tucico_id', $id)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_tucicos')->where('tucico_id', $id)->update(['active_status' => $next]);

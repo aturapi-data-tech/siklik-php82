@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -34,9 +35,9 @@ new class extends Component {
      | Detail event: { rjNo, aksi } dengan aksi ∈ {'6','7','antrean'}.
      =============================== */
     #[On('task-id-apotek-proses-rj')]
+    #[Authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek')] // tombol khusus halaman; dulu tanpa cek
     public function proses(int $rjNo, string $aksi): void
     {
-        Gate::authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek'); // tombol khusus halaman; dulu tanpa cek
         $this->rjNo = $rjNo;
 
         match ($aksi) {

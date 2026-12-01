@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -108,9 +109,9 @@ new class extends Component {
      | SAVE — standalone via #[On] event (tombol simpan manual)
      =============================== */
     #[On('save-rm-diagnosa-rj')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
@@ -151,9 +152,9 @@ new class extends Component {
      | HANDLE LOV DIAGNOSA SELECTED
      =============================== */
     #[On('lov.selected.rjFormDiagnosaRm')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function rjFormDiagnosaRm(string $target, array $payload): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah diagnosa.');
             return;
@@ -231,9 +232,9 @@ new class extends Component {
     /* ===============================
      | REMOVE DIAGNOSA ICD-10
      =============================== */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeDiagnosaICD10($rjDtlDtl): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus diagnosa.');
             return;
@@ -276,9 +277,9 @@ new class extends Component {
      | HANDLE LOV PROSEDUR SELECTED
      =============================== */
     #[On('lov.selected.rjFormProsedurRm')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function rjFormProsedurRm(string $target, array $payload): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menambah prosedur.');
             return;
@@ -334,9 +335,9 @@ new class extends Component {
     /* ===============================
      | REMOVE PROSEDUR ICD-9-CM
      =============================== */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function removeProcedureICD9Cm(string $procedureId): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menghapus procedure.');
             return;

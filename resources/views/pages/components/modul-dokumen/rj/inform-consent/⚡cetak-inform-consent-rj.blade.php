@@ -2,7 +2,7 @@
 // resources/views/pages/components/modul-dokumen/rj/inform-consent/cetak-inform-consent-rj.blade.php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -19,9 +19,9 @@ new class extends Component {
 
     #[On('cetak-inform-consent-rj.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-inform-consent-rj.open')]
     public function open(int $rjNo, ?string $signatureDate = null): mixed
     {
-        Gate::authorize('pintu.cetak-inform-consent-rj.open');
         $this->rjNo = $rjNo;
         $this->signatureDate = $signatureDate;
 

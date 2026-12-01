@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\Gate;
@@ -68,9 +69,9 @@ new class extends Component {
      | OPEN CREATE
      =============================== */
     #[On('daftar-rj.create.open')]
+    #[Authorize('rawat-jalan.daftar.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('rawat-jalan.daftar.tambah');
         $this->resetForm();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -91,9 +92,9 @@ new class extends Component {
      | OPEN EDIT
      =============================== */
     #[On('daftar-rj.edit.open')]
+    #[Authorize('daftar.edit')]
     public function openEdit(string $rjNo): void
     {
-        Gate::authorize('daftar.edit');
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->formMode = 'edit';
@@ -512,9 +513,9 @@ new class extends Component {
      | Silent skip kalau klaim bukan BPJS atau vital signs belum lengkap.
      =============================== */
     #[On('rj.pcare.push-pendaftaran')]
+    #[Authorize('pcare.kirimPendaftaran')]
     public function pushPendaftaranByRjNo(string $rjNo): void
     {
-        Gate::authorize('pcare.kirimPendaftaran');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -533,9 +534,9 @@ new class extends Component {
      | + terapi + vital signs di JSON.
      =============================== */
     #[On('rj.pcare.push-kunjungan')]
+    #[Authorize('pcare.kelolaKunjungan')]
     public function pushKunjunganByRjNo(string $rjNo): void
     {
-        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -553,9 +554,9 @@ new class extends Component {
      | Ambil noKartu dari master pasien lalu panggil getRiwayatKunjungan.
      =============================== */
     #[On('rj.pcare.riwayat-kunjungan')]
+    #[Authorize('pcare.lihatRiwayat')]
     public function showRiwayatKunjunganByRjNo(string $rjNo): void
     {
-        Gate::authorize('pcare.lihatRiwayat');
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
             $this->dispatch('toast', type: 'error', message: 'Data RJ tidak ditemukan.');
@@ -607,9 +608,9 @@ new class extends Component {
      | Wajib: pcareKunjungan.code sudah 200/201 sebelumnya.
      =============================== */
     #[On('rj.pcare.edit-kunjungan')]
+    #[Authorize('pcare.kelolaKunjungan')]
     public function editKunjunganByRjNo(string $rjNo): void
     {
-        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -627,9 +628,9 @@ new class extends Component {
      | Wajib: pcareKunjungan.code sudah 200/201 sebelumnya.
      =============================== */
     #[On('rj.pcare.delete-kunjungan')]
+    #[Authorize('pcare.kelolaKunjungan')]
     public function deleteKunjunganByRjNo(string $rjNo): void
     {
-        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {

@@ -13,7 +13,7 @@
 // Sumber status: CLOB taskIdPelayanan.pcare* — Oracle 10g tanpa JSON_VALUE, dibaca di PHP.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -178,36 +178,36 @@ new class extends Component {
         return true;
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function kirimPendaftaran(string $rjNo): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->pushPendaftaranBPJS(manual: true);
             $this->muatData();
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function kirimKunjungan(string $rjNo): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->pushKunjunganBPJS();
             $this->muatData();
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function editKunjungan(string $rjNo): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->editKunjunganBPJS();
             $this->muatData();
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function hapusKunjungan(string $rjNo): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->deleteKunjunganBPJS();
             $this->muatData();
@@ -223,9 +223,9 @@ new class extends Component {
      * Kirim massal yang BELUM/GAGAL: pendaftaran dulu, lalu kunjungan bila pendaftaran sudah sukses
      * dan Tindak Lanjut terisi. Pasien dirujuk dilewati (jalurnya panel RBKP).
      */
+    #[Authorize('bridging.pcare.kirim')]
     public function kirimSemuaTertunda(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if (!$this->sudahMuat) {
             $this->muatData();
         }

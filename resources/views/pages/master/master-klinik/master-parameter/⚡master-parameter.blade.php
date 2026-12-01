@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -23,21 +23,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.parameter.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.parameter.tambah');
         $this->dispatch('master.parameter.openCreate');
     }
 
+    #[Authorize('master.parameter.ubah')]
     public function openEdit(int $parId): void
     {
-        Gate::authorize('master.parameter.ubah');
         $this->dispatch('master.parameter.openEdit', parId: $parId);
     }
 
+    #[Authorize('master.parameter.hapus')]
     public function requestDelete(int $parId): void
     {
-        Gate::authorize('master.parameter.hapus');
         $this->dispatch('master.parameter.requestDelete', parId: $parId);
     }
 

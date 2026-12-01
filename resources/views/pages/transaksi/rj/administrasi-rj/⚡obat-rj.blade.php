@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -138,9 +138,9 @@ new class extends Component {
     /* ===============================
      | INSERT OBAT
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function insertObat(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -263,9 +263,9 @@ new class extends Component {
     /* ===============================
      | INLINE EDIT — SAVE
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function saveEdit(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -330,9 +330,9 @@ new class extends Component {
     /* ===============================
      | REMOVE OBAT
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function removeObat(int $rjobatDtl): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
         abort_unless(DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {

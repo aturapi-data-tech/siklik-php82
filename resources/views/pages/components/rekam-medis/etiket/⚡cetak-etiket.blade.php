@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -18,9 +18,9 @@ new class extends Component {
      =============================== */
     #[On('cetak-etiket.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-etiket.open')]
     public function open(string $regNo): mixed
     {
-        Gate::authorize('pintu.cetak-etiket.open');
         $this->regNo = $regNo;
 
         $pasienData = $this->findDataMasterPasien($regNo);

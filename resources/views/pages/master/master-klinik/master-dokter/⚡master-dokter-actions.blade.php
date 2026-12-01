@@ -2,6 +2,7 @@
 // resources/views/pages/master/master-dokter/master-dokter-actions.blade.php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -68,9 +69,9 @@ new class extends Component {
      | OPEN CREATE
      =============================== */
     #[On('master.dokter.openCreate')]
+    #[Authorize('master.dokter.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.dokter.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -83,9 +84,9 @@ new class extends Component {
      | OPEN EDIT
      =============================== */
     #[On('master.dokter.openEdit')]
+    #[Authorize('master.dokter.ubah')]
     public function openEdit(string $drId): void
     {
-        Gate::authorize('master.dokter.ubah');
         $row = DB::table('skmst_doctors')->where('dr_id', $drId)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Data dokter tidak ditemukan.');
@@ -219,9 +220,9 @@ new class extends Component {
      | DELETE (delegate dari grid)
      =============================== */
     #[On('master.dokter.requestDelete')]
+    #[Authorize('master.dokter.hapus')]
     public function deleteFromGrid(string $drId): void
     {
-        Gate::authorize('master.dokter.hapus');
         try {
             // Cek apakah dokter masih dipakai di transaksi RJ
             $isUsed = DB::table('sktxn_rjhdrs')->where('dr_id', $drId)->exists();

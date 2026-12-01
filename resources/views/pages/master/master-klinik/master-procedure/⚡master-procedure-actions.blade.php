@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     }
 
     #[On('master.procedure.openCreate')]
+    #[Authorize('master.procedure.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.procedure.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.procedure.openEdit')]
+    #[Authorize('master.procedure.ubah')]
     public function openEdit(string $procId): void
     {
-        Gate::authorize('master.procedure.ubah');
         $row = DB::table('skmst_mstprocedures')->where('proc_id', $procId)->first();
         if (!$row) return;
 
@@ -61,9 +62,9 @@ new class extends Component {
     }
 
     #[On('master.procedure.requestDelete')]
+    #[Authorize('master.procedure.hapus')]
     public function deleteProsedur(string $procId): void
     {
-        Gate::authorize('master.procedure.hapus');
         try {
             $deleted = DB::table('skmst_mstprocedures')->where('proc_id', $procId)->delete();
             if ($deleted === 0) {

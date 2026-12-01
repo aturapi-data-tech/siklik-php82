@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -8,7 +9,6 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
-use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination, EmrRJTrait;
@@ -83,9 +83,9 @@ new class extends Component {
     /* =======================
  | Copy Resep
  * ======================= */
+    #[Authorize('rm.salinResep')]
     public function copyResep(string $txnNo, string $layananStatus): void
     {
-        Gate::authorize('rm.salinResep');
 
         if ($layananStatus !== 'RJ') {
             $this->dispatch('toast', type: 'error', message: 'Copy resep hanya untuk Rawat Jalan.');

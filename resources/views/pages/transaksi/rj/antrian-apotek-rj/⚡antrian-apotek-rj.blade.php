@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -79,9 +79,9 @@ new class extends Component {
      | Dispatch ke child actions
      * ------------------------- */
 
+    #[Authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah')]
     public function openTelaah(int $hasEresep, string $rjNo): void
     {
-        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if (!$hasEresep) {
             $this->dispatch('toast', type: 'error', message: 'E-Resep tidak ditemukan untuk pasien ini.');
             return;
@@ -89,9 +89,9 @@ new class extends Component {
         $this->dispatch('antrian-apotek.telaah-resep.open', rjNo: $rjNo);
     }
 
+    #[Authorize('transaksi.rj.antrian-apotek-rj.bukaAdministrasi')]
     public function openAdministrasiPasien(string $rjNo): void
     {
-        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaAdministrasi');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 

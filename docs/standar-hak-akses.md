@@ -12,10 +12,12 @@
 > - Permission `Read / Write` (warisan siklik-lite, DB dipakai bersama) dikecualikan dari bersih-bersih
 >   `akses:sinkron` (`SinkronAksesHalaman::PERMISSION_WARISAN`).
 > - `akses:sinkron` memajukan `PERMISSIONS_ID_SEQ` melewati MAX(id) dulu (baris lama diisi tanpa sequence → ORA-00001).
-> - **`#[Authorize]` BERLAKU sejak Livewire dinaikkan ke v4.4.10** (1 Des 2026, sama dengan sirus v4.4.x). Di v4.1.0
->   atribut itu belum ada dan diam-diam diabaikan — karena itu kode siklik yang ada memakai
->   `Gate::authorize('<permission>');` di baris PERTAMA method. Keduanya sah; kode porting sirus boleh memakai atribut apa adanya.
->   Jangan turunkan Livewire di bawah 4.4 (`composer.lock`). Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons.
+> - **STANDAR PENJAGA METHOD = `#[Authorize('<permission>')]`** (sama dengan sirus; Livewire v4.4.10 sejak 1 Des 2026,
+>   jangan turunkan < 4.4). 491 penjaga sudah dikonversi dari `Gate::authorize()`. Atribut berlaku untuk klik & event `#[On]`.
+>   **Tetap `Gate::authorize()` di baris pertama badan** bila: (1) method juga dipanggil `$this->x()` dari method lain —
+>   atribut TIDAK diperiksa untuk panggilan dari dalam; (2) ability dinamis (`$this->formMode === 'create' ? … : …`);
+>   (3) hook lifecycle (`mount`, `updated*`, `updating*`). Dijaga otomatis oleh `siklik:cek-invarian` A1/A4/A5.
+>   Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons (`->assertForbidden()`), bukan exception.
 > - **Tanpa saklar mode** (keputusan user 1 Des 2026): `AKSES_HALAMAN_MODE` dihapus — akses di luar centang role
 >   SELALU ditolak 403 (URL halaman & pintu modal) dan dicatat ke `storage/logs/akses-halaman-*.log`.
 > - **Penjaga komponen SELESAI** (1 Des 2026): `@can` + `Gate::authorize()` Tambah/Ubah/Hapus di semua komponen,

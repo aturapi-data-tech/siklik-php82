@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     }
 
     #[On('master.kemasan.openCreate')]
+    #[Authorize('master.kemasan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kemasan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.kemasan.openEdit')]
+    #[Authorize('master.kemasan.ubah')]
     public function openEdit(string $contId): void
     {
-        Gate::authorize('master.kemasan.ubah');
         $row = DB::table('skmst_contents')->where('cont_id', $contId)->first();
         if (!$row) return;
 
@@ -61,9 +62,9 @@ new class extends Component {
     }
 
     #[On('master.kemasan.requestDelete')]
+    #[Authorize('master.kemasan.hapus')]
     public function deleteKemasan(string $contId): void
     {
-        Gate::authorize('master.kemasan.hapus');
         try {
             $deleted = DB::table('skmst_contents')->where('cont_id', $contId)->delete();
             if ($deleted === 0) {

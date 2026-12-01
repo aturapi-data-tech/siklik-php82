@@ -2,7 +2,7 @@
 // resources/views/pages/transaksi/rj/emr-rj/pemeriksaan/penunjang/radiologi/rm-radiologi-rj-actions.blade.php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -124,9 +124,9 @@ new class extends Component {
     /* ===============================
      | KIRIM ORDER RADIOLOGI
      =============================== */
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function kirimRadiologi(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Guard: tidak ada item dipilih
         if (empty($this->selectedItems)) {
             $this->dispatch('toast', type: 'warning', message: 'Pilih minimal satu item pemeriksaan.');

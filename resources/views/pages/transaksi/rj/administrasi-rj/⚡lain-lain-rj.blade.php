@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
@@ -117,9 +117,9 @@ new class extends Component {
     /* ===============================
      | INSERT LAIN-LAIN
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function insertLainLain(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -203,9 +203,9 @@ new class extends Component {
     /* ===============================
      | INLINE EDIT — SAVE
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function saveEdit(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -253,9 +253,9 @@ new class extends Component {
     /* ===============================
      | REMOVE LAIN-LAIN
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function removeLainLain(int $rjotherDtl): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
         abort_unless(DB::table('sktxn_rjothers')->where('rjo_dtl', $rjotherDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {

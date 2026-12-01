@@ -14,6 +14,7 @@
 //   itu valueString.
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -138,9 +139,9 @@ new class extends Component {
             ->get(['d.clabitem_desc', 'd.loinc_code', 'd.loinc_display', 'd.unit_desc', 'd.unit_convert', 'd.lowhigh_status', 'b.lab_result']);
     }
 
+    #[Authorize('satusehat.kirim')]
     public function kirimForCurrent(): void
     {
-        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }

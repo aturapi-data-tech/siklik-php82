@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -36,24 +36,24 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers
      * ------------------------- */
+    #[Authorize('master.others.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.others.tambah');
         $this->dispatch('master.others.openCreate');
     }
 
+    #[Authorize('master.others.ubah')]
     public function openEdit(string $otherId): void
     {
-        Gate::authorize('master.others.ubah');
         $this->dispatch('master.others.openEdit', otherId: $otherId);
     }
 
     /* -------------------------
     | Request Delete (delegate ke actions)
     * ------------------------- */
+    #[Authorize('master.others.hapus')]
     public function requestDelete(string $otherId): void
     {
-        Gate::authorize('master.others.hapus');
         $this->dispatch('master.others.requestDelete', otherId: $otherId);
     }
 

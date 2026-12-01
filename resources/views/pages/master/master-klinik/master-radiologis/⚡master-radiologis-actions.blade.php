@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -51,9 +52,9 @@ new class extends Component {
 
     // ==================== OPEN CREATE MODAL ====================
     #[On('master.radiologis.openCreate')]
+    #[Authorize('master.radiologis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.radiologis.tambah');
         $this->kolomLoincAda = KolomSatuSehat::radiologiPunyaLoinc();
         $this->resetFormFields();
         $this->formMode = 'create';
@@ -65,9 +66,9 @@ new class extends Component {
 
     // ==================== OPEN EDIT MODAL ====================
     #[On('master.radiologis.openEdit')]
+    #[Authorize('master.radiologis.ubah')]
     public function openEdit(string $radId): void
     {
-        Gate::authorize('master.radiologis.ubah');
         $this->kolomLoincAda = KolomSatuSehat::radiologiPunyaLoinc();
 
         $row = DB::table('skmst_radiologis')->where('rad_id', $radId)->first();
@@ -224,9 +225,9 @@ new class extends Component {
 
     // ==================== DELETE DATA ====================
     #[On('master.radiologis.requestDelete')]
+    #[Authorize('master.radiologis.hapus')]
     public function deleteFromGrid(string $radId): void
     {
-        Gate::authorize('master.radiologis.hapus');
         try {
             // Cek apakah data sudah dipakai di tabel transaksi (sesuaikan dengan struktur DB Anda)
             $isUsed = DB::table('sktxn_rjhdrs')->where('rad_id', $radId)->exists();

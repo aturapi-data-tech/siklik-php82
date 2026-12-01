@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -48,9 +48,9 @@ new class extends Component {
     }
 
     /* ── Child modal triggers ── */
+    #[Authorize('gudang.penerimaan-non-medis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('gudang.penerimaan-non-medis.tambah');
         $this->dispatch('penerimaan-non-medis.openCreate');
     }
 
@@ -59,15 +59,15 @@ new class extends Component {
         $this->dispatch('penerimaan-non-medis.openEdit', rcvNo: $rcvNo);
     }
 
+    #[Authorize('gudang.penerimaan-non-medis.hapus')]
     public function requestDelete(string $rcvNo): void
     {
-        Gate::authorize('gudang.penerimaan-non-medis.hapus');
         $this->dispatch('penerimaan-non-medis.requestDelete', rcvNo: $rcvNo);
     }
 
+    #[Authorize('gudang.hapusPenerimaan')]
     public function requestBatal(string $rcvNo): void
     {
-        Gate::authorize('gudang.hapusPenerimaan');
         $this->dispatch('penerimaan-non-medis.requestBatal', rcvNo: $rcvNo);
     }
 

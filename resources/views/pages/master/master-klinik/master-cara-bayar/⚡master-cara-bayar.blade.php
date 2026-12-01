@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -23,21 +23,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.cara-bayar.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.cara-bayar.tambah');
         $this->dispatch('master.cara-bayar.openCreate');
     }
 
+    #[Authorize('master.cara-bayar.ubah')]
     public function openEdit(string $cbId): void
     {
-        Gate::authorize('master.cara-bayar.ubah');
         $this->dispatch('master.cara-bayar.openEdit', cbId: $cbId);
     }
 
+    #[Authorize('master.cara-bayar.hapus')]
     public function requestDelete(string $cbId): void
     {
-        Gate::authorize('master.cara-bayar.hapus');
         $this->dispatch('master.cara-bayar.requestDelete', cbId: $cbId);
     }
 
@@ -47,9 +47,9 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.cara-bayar.ubah')]
     public function toggleActive(string $cbId): void
     {
-        Gate::authorize('master.cara-bayar.ubah');
         $current = (string) DB::table('skacc_carabayars')->where('cb_id', $cbId)->value('active_status');
         $next = $current === '1' ? '0' : '1';
 

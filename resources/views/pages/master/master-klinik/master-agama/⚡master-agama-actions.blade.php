@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
 
     // ─── Open Create ──────────────────────────────────────────────────────────
     #[On('master.agama.openCreate')]
+    #[Authorize('master.agama.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.agama.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -43,9 +44,9 @@ new class extends Component {
 
     // ─── Open Edit ────────────────────────────────────────────────────────────
     #[On('master.agama.openEdit')]
+    #[Authorize('master.agama.ubah')]
     public function openEdit(int $relId): void
     {
-        Gate::authorize('master.agama.ubah');
         $row = DB::table('skmst_religions')->where('rel_id', $relId)->first();
         if (!$row) return;
 
@@ -64,9 +65,9 @@ new class extends Component {
 
     // ─── Delete ───────────────────────────────────────────────────────────────
     #[On('master.agama.requestDelete')]
+    #[Authorize('master.agama.hapus')]
     public function deleteAgama(int $relId): void
     {
-        Gate::authorize('master.agama.hapus');
         try {
             $deleted = DB::table('skmst_religions')->where('rel_id', $relId)->delete();
             if ($deleted === 0) {

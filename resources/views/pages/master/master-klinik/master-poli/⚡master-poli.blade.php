@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -37,24 +37,24 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers
      * ------------------------- */
+    #[Authorize('master.poli.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.poli.tambah');
         $this->dispatch('master.poli.openCreate');
     }
 
+    #[Authorize('master.poli.ubah')]
     public function openEdit(string $poliId): void
     {
-        Gate::authorize('master.poli.ubah');
         $this->dispatch('master.poli.openEdit', poliId: $poliId);
     }
 
     /* -------------------------
     | Request Delete (delegate ke actions)
     * ------------------------- */
+    #[Authorize('master.poli.hapus')]
     public function requestDelete(string $poliId): void
     {
-        Gate::authorize('master.poli.hapus');
         $this->dispatch('master.poli.requestDelete', poliId: $poliId);
     }
 
@@ -62,9 +62,9 @@ new class extends Component {
      | Sync poli BPJS PCare — auto-fill kd_poli_bpjs
      | Match by poli_desc (case-insensitive substring).
      * ------------------------- */
+    #[Authorize('master.poli.ubah')]
     public function syncBpjs(): void
     {
-        Gate::authorize('master.poli.ubah');
         try {
             $response = $this->getPoliFktp(0, 100)->getOriginalContent();
             $code = $response['metadata']['code'] ?? 0;

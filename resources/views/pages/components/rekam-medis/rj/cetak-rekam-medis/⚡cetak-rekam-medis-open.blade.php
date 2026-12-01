@@ -1,6 +1,6 @@
 <?php
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -27,9 +27,9 @@ new class extends Component {
      ===================================================== */
     #[On('cetak-rekam-medis.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-rekam-medis.open')]
     public function open(int $rjNo, int $navPos = 0, int $navTotal = 0): void
     {
-        Gate::authorize('pintu.cetak-rekam-medis.open');
         $this->rjNo = $rjNo;
         $this->navPos = $navPos;
         $this->navTotal = $navTotal;

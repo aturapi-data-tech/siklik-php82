@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -31,9 +32,9 @@ new class extends Component {
         $this->checkMountedUpload();
     }
 
+    #[Authorize('database-monitor.monitoring-mount-control.ubah')]
     public function mountShare(): void
     {
-        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/mount', '-t', 'cifs', $this->shareServer, $this->mountPoint]);
 
         try {
@@ -57,9 +58,9 @@ new class extends Component {
         $this->checkMounted();
     }
 
+    #[Authorize('database-monitor.monitoring-mount-control.ubah')]
     public function unmountShare(): void
     {
-        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/umount', $this->mountPoint]);
 
         try {
@@ -99,9 +100,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('database-monitor.monitoring-mount-control.ubah')]
     public function mountShareUpload(): void
     {
-        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/mount', '-t', 'cifs', $this->shareServerUpload, $this->mountPointUpload]);
 
         try {
@@ -125,9 +126,9 @@ new class extends Component {
         $this->checkMountedUpload();
     }
 
+    #[Authorize('database-monitor.monitoring-mount-control.ubah')]
     public function unmountShareUpload(): void
     {
-        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/umount', $this->mountPointUpload]);
 
         try {

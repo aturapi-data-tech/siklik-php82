@@ -20,6 +20,7 @@
 // kasus yang paling penting. Lihat konstanta TIDAK_SESUAI di kelas pemetaan.
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -121,9 +122,9 @@ new class extends Component {
         $this->tanpaPadanan = $telaah === [] ? [] : TelaahResepQ0007::butirTanpaPadanan($telaah);
     }
 
+    #[Authorize('satusehat.kirim')]
     public function kirimForCurrent(): void
     {
-        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }

@@ -10,7 +10,7 @@
 // bila BPJS menolak, cocokkan dengan katalog terbaru di docs/PCARE_INTEGRATION.md.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use App\Http\Traits\BPJS\PcareTrait;
@@ -85,9 +85,9 @@ new class extends Component {
         $this->kegiatanList = $this->pcareDaftar($hasil['response'] ?? null);
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function tambahKegiatan(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $club = collect($this->clubList)->firstWhere('clubId', (int) $this->form['clubId'])
             ?? collect($this->clubList)->firstWhere('clubId', (string) $this->form['clubId']);
         if (!$club) {
@@ -130,9 +130,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function hapusKegiatan(string $eduId): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusKegiatan($eduId);
         $this->toastHasil($hasil, 'Hapus kegiatan');
         if ($hasil['ok']) {
@@ -157,9 +157,9 @@ new class extends Component {
         $this->pesertaList = $this->pcareDaftar($hasil['response'] ?? null);
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function tambahPeserta(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $noKartu = preg_replace('/\D/', '', $this->noKartuPeserta);
         if (strlen($noKartu) !== 13) {
             $this->dispatch('toast', type: 'error', message: 'No. Kartu BPJS harus 13 digit.');
@@ -173,9 +173,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function hapusPeserta(string $noKartu): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusPesertaKegiatan($this->eduIdAktif, $noKartu);
         $this->toastHasil($hasil, 'Hapus peserta');
         if ($hasil['ok']) {

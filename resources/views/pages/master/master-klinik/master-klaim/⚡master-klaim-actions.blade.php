@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.klaim.openCreate')]
+    #[Authorize('master.klaim.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.klaim.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.klaim.openEdit')]
+    #[Authorize('master.klaim.ubah')]
     public function openEdit(string $klaimId): void
     {
-        Gate::authorize('master.klaim.ubah');
         $row = DB::table('skmst_klaimtypes')->where('klaim_id', $klaimId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.klaim.requestDelete')]
+    #[Authorize('master.klaim.hapus')]
     public function deleteKlaim(string $klaimId): void
     {
-        Gate::authorize('master.klaim.hapus');
         try {
             $isUsed = DB::table('sktxn_rjhdrs')->where('klaim_id', $klaimId)->exists();
             if ($isUsed) {

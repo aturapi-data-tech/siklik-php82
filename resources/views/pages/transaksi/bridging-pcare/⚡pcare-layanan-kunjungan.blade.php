@@ -10,7 +10,7 @@
 // BPJS, dan tabel siklik tidak dimigrasi) — dipilih langsung oleh petugas.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
@@ -115,9 +115,9 @@ new class extends Component {
         ];
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function simpanTindakan(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $ref = $this->refTerpilih();
         if ($ref === []) {
             $this->dispatch('toast', type: 'error', message: 'Pilih tindakan dari referensi BPJS.');
@@ -146,9 +146,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function hapusTindakan(string $kdTindakanSK): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusTindakan($kdTindakanSK, $this->noKunjungan);
         $this->toastHasil($hasil, 'Hapus tindakan');
         if ($hasil['ok']) {
@@ -170,9 +170,9 @@ new class extends Component {
         $this->simpanSalinan('pcareMcu', ['kdMCU' => $this->kdMcu ?: null]);
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function simpanMcu(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         $badan = McuPcare::badan($this->formMcu, $this->noKunjungan, $this->tglPelayanan, $this->kdMcu);
         $hasil = $this->pcareSimpanMcu($badan);
         $this->toastHasil($hasil, $this->kdMcu ? 'Edit MCU' : 'Simpan MCU');
@@ -181,9 +181,9 @@ new class extends Component {
         }
     }
 
+    #[Authorize('bridging.pcare.kirim')]
     public function hapusMcu(): void
     {
-        Gate::authorize('bridging.pcare.kirim');
         if (!$this->kdMcu) {
             return;
         }

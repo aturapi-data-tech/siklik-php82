@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -193,9 +193,9 @@ new class extends Component {
     /* ===============================
      | POST TRANSAKSI
      =============================== */
+    #[Authorize('administrasi.posting')]
     public function postTransaksi(): void
     {
-        Gate::authorize('administrasi.posting');
         // 1. Read-only guard
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');

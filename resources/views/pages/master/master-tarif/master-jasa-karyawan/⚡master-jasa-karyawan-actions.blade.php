@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -31,9 +32,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-karyawan.openCreate')]
+    #[Authorize('master.jasa-karyawan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.jasa-karyawan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -43,9 +44,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-karyawan.openEdit')]
+    #[Authorize('master.jasa-karyawan.ubah')]
     public function openEdit(string $acteId): void
     {
-        Gate::authorize('master.jasa-karyawan.ubah');
         $row = DB::table('skmst_actemps')->where('acte_id', $acteId)->first();
         if (!$row) return;
 
@@ -65,9 +66,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-karyawan.toggleActive')]
+    #[Authorize('master.jasa-karyawan.ubah')]
     public function toggleActive(string $acteId): void
     {
-        Gate::authorize('master.jasa-karyawan.ubah');
         $cur = (string) DB::table('skmst_actemps')->where('acte_id', $acteId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_actemps')->where('acte_id', $acteId)->update(['active_status' => $next]);
@@ -77,9 +78,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-karyawan.requestDelete')]
+    #[Authorize('master.jasa-karyawan.hapus')]
     public function deleteJasaDokter(string $acteId): void
     {
-        Gate::authorize('master.jasa-karyawan.hapus');
         try {
             $isUsed = DB::table('sktxn_rjactemps')->where('acte_id', $acteId)->exists();
             if ($isUsed) {

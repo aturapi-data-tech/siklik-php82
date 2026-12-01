@@ -71,7 +71,7 @@
 // └─────────────────────────────────────────────────────────────────────┘
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -106,21 +106,21 @@ new class extends Component {
     }
 
     /* --- Dispatch ke actions --- */
+    #[Authorize('master.laborat.tambah')]
     public function openCreateClab(): void
     {
-        Gate::authorize('master.laborat.tambah');
         $this->dispatch('master.laborat.openCreateClab');
     }
 
+    #[Authorize('master.laborat.ubah')]
     public function openEditClab(string $id): void
     {
-        Gate::authorize('master.laborat.ubah');
         $this->dispatch('master.laborat.openEditClab', clabId: $id);
     }
 
+    #[Authorize('master.laborat.hapus')]
     public function requestDeleteClab(string $id): void
     {
-        Gate::authorize('master.laborat.hapus');
         $this->dispatch('master.laborat.deleteClab', clabId: $id);
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -26,9 +27,9 @@ protected array $renderAreas = ['modal'];
 }
 
     #[On('master.diagnosa.openCreate')]
+    #[Authorize('master.diagnosa.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.diagnosa.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -39,9 +40,9 @@ $this->incrementVersion('modal');
     }
 
     #[On('master.diagnosa.openEdit')]
+    #[Authorize('master.diagnosa.ubah')]
     public function openEdit(string $diagId): void
     {
-        Gate::authorize('master.diagnosa.ubah');
         $row = DB::table('skmst_mstdiags')->where('diag_id', $diagId)->first();
         if (!$row) {
             return;
@@ -146,9 +147,9 @@ $this->incrementVersion('modal');
     }
 
     #[On('master.diagnosa.requestDelete')]
+    #[Authorize('master.diagnosa.hapus')]
     public function deleteFromGrid(string $diagId): void
     {
-        Gate::authorize('master.diagnosa.hapus');
         try {
             // Cek apakah diagnosa sudah dipakai di tabel transaksi (Rekam Medis)
             $isUsed = DB::table('sktxn_rjhdrs')->where('diag_id', $diagId)->exists();

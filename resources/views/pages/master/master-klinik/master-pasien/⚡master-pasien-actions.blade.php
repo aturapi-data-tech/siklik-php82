@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Pages\Master\MasterPasien;
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -79,9 +80,9 @@ new class extends Component {
     }
 
     #[On('master.pasien.openCreate')]
+    #[Authorize('master.pasien.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.pasien.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
 
@@ -103,9 +104,9 @@ new class extends Component {
     }
 
     #[On('master.pasien.openEdit')]
+    #[Authorize('master.pasien.ubah')]
     public function openEdit(string $regNo): void
     {
-        Gate::authorize('master.pasien.ubah');
         $this->resetFormFields();
         $this->formMode = 'edit';
         $this->regNo = $regNo;
@@ -365,9 +366,9 @@ new class extends Component {
 
     // Delete Handler
     #[On('master.pasien.requestDelete')]
+    #[Authorize('master.pasien.hapus')]
     public function deleteFromGrid(string $regNo): void
     {
-        Gate::authorize('master.pasien.hapus');
         try {
             // Cek apakah pasien sudah punya transaksi
             // Klinik hanya RJ: tabel UGD/RI tidak ada (dulu ORA-00942). Pasien dipakai kunjungan RJ atau pemeriksaan lab.

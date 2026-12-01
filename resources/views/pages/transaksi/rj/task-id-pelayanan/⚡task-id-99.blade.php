@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -26,9 +27,9 @@ new class extends Component {
      | ROUTER — dipicu tombol Batal baris via wire:click $dispatch
      =============================== */
     #[On('task-id-batal-proses-rj')]
+    #[Authorize('antrean.batal')]
     public function proses(int $rjNo): void
     {
-        Gate::authorize('antrean.batal');
         $this->rjNo = $rjNo;
         $this->prosesTaskId99();
     }

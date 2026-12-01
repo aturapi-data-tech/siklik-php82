@@ -3,6 +3,7 @@
 // Master Identitas Klinik — edit 1 baris skmst_identitases (kop cetak: nama/alamat/kota/telp/fax).
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 
@@ -61,9 +62,9 @@ new class extends Component {
         ];
     }
 
+    #[Authorize('master.identitas-klinik.ubah')]
     public function save(): void
     {
-        Gate::authorize('master.identitas-klinik.ubah');
 
         $this->validate();
 

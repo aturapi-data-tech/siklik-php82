@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.kabupaten.openCreate')]
+    #[Authorize('master.kabupaten.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kabupaten.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -53,9 +54,9 @@ new class extends Component {
     }
 
     #[On('master.kabupaten.openEdit')]
+    #[Authorize('master.kabupaten.ubah')]
     public function openEdit(int $kabId): void
     {
-        Gate::authorize('master.kabupaten.ubah');
         $row = DB::table('skmst_kabupatens')->where('kab_id', $kabId)->first();
         if (!$row) return;
 
@@ -74,9 +75,9 @@ new class extends Component {
     }
 
     #[On('master.kabupaten.requestDelete')]
+    #[Authorize('master.kabupaten.hapus')]
     public function deleteKabupaten(int $kabId): void
     {
-        Gate::authorize('master.kabupaten.hapus');
         try {
             $isUsed = DB::table('skmst_kecamatans')->where('kab_id', $kabId)->exists();
             if ($isUsed) {

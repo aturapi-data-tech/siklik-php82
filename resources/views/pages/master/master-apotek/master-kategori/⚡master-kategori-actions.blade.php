@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.kategori.openCreate')]
+    #[Authorize('master.kategori.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kategori.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.kategori.openEdit')]
+    #[Authorize('master.kategori.ubah')]
     public function openEdit(string $catId): void
     {
-        Gate::authorize('master.kategori.ubah');
         $row = DB::table('skmst_categories')->where('cat_id', $catId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.kategori.toggleActive')]
+    #[Authorize('master.kategori.ubah')]
     public function toggleActive(string $catId): void
     {
-        Gate::authorize('master.kategori.ubah');
         $cur = (string) DB::table('skmst_categories')->where('cat_id', $catId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_categories')->where('cat_id', $catId)->update(['active_status' => $next]);
@@ -75,9 +76,9 @@ new class extends Component {
     }
 
     #[On('master.kategori.requestDelete')]
+    #[Authorize('master.kategori.hapus')]
     public function deleteKategori(string $catId): void
     {
-        Gate::authorize('master.kategori.hapus');
         try {
             $isUsed = DB::table('skmst_products')->where('cat_id', $catId)->exists();
             if ($isUsed) {
