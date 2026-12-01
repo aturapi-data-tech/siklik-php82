@@ -311,6 +311,10 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/database-monitor/log-bpjs', 'pages::database-monitor.log-bpjs.log-bpjs')
         ->name('database-monitor.log-bpjs');
 
+    // Pengaturan koneksi aplikasi luar (BPJS, SATUSEHAT, Mindray, API SIKEU) — tabel SKMST_INTEGRASIS menimpa .env
+    Route::livewire('/database-monitor/integrasi', 'pages::database-monitor.integrasi.integrasi')
+        ->name('database-monitor.integrasi');
+
     // ===========================================
     // PANDUAN DEV
     // ===========================================
