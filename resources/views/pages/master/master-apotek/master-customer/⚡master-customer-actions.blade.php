@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -66,6 +70,7 @@ new class extends Component {
     #[On('master.customer.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.customer.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -77,6 +82,7 @@ new class extends Component {
     #[On('master.customer.openEdit')]
     public function openEdit(string $cmId): void
     {
+        Gate::authorize('master.customer.ubah');
         $row = DB::table('skmst_customers')->where('cm_id', $cmId)->first();
         if (!$row) return;
 
@@ -103,6 +109,7 @@ new class extends Component {
     #[On('master.customer.toggleActive')]
     public function toggleActive(string $cmId): void
     {
+        Gate::authorize('master.customer.ubah');
         $cur = (string) DB::table('skmst_customers')->where('cm_id', $cmId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_customers')->where('cm_id', $cmId)->update(['active_status' => $next]);
@@ -114,6 +121,7 @@ new class extends Component {
     #[On('master.customer.requestDelete')]
     public function deleteCustomer(string $cmId): void
     {
+        Gate::authorize('master.customer.hapus');
         try {
             $isUsedSls = DB::table('sktxn_slshdrs')->where('cm_id', $cmId)->exists();
             if ($isUsedSls) {
@@ -140,6 +148,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.customer.tambah' : 'master.customer.ubah');
         $rules = [
             'form.cm_id'         => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skmst_customers,cm_id'

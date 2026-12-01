@@ -2,6 +2,8 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -19,9 +21,12 @@ use App\Http\Traits\BPJS\AntrianTrait;
 new class extends Component {
     use EmrRJTrait, KunjunganPcarePayloadTrait, PcareKirimRJTrait, MasterPasienTrait, WithRenderVersioningTrait, PcareTrait, AntrianTrait;
 
+    #[Locked] // klien tak bisa membalik mode untuk lolos cek Ubah
     public string $formMode = 'create';
+    #[Locked]
     public bool $isFormLocked = false;
 
+    #[Locked] // diisi server (openEdit / handler PCare), jadi WHERE update mode edit
     public ?string $rjNo = null;
     public array $dataDaftarPoliRJ = ['passStatus' => 'O'];
     public array $dataPasien = [];
@@ -65,6 +70,7 @@ new class extends Component {
     #[On('daftar-rj.create.open')]
     public function openCreate(): void
     {
+        Gate::authorize('rawat-jalan.daftar.tambah');
         $this->resetForm();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -87,6 +93,7 @@ new class extends Component {
     #[On('daftar-rj.edit.open')]
     public function openEdit(string $rjNo): void
     {
+        Gate::authorize('daftar.edit');
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->formMode = 'edit';
@@ -132,6 +139,13 @@ new class extends Component {
      =============================== */
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'rawat-jalan.daftar.tambah' : 'daftar.edit');
+
+        // Mode edit: nomor RJ yang di-update selalu yang dibuka server, bukan isian form dari klien.
+        if ($this->formMode !== 'create') {
+            $this->dataDaftarPoliRJ['rjNo'] = $this->rjNo;
+        }
+
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
             return;
@@ -500,6 +514,7 @@ new class extends Component {
     #[On('rj.pcare.push-pendaftaran')]
     public function pushPendaftaranByRjNo(string $rjNo): void
     {
+        Gate::authorize('pcare.kirimPendaftaran');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -520,6 +535,7 @@ new class extends Component {
     #[On('rj.pcare.push-kunjungan')]
     public function pushKunjunganByRjNo(string $rjNo): void
     {
+        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -539,6 +555,7 @@ new class extends Component {
     #[On('rj.pcare.riwayat-kunjungan')]
     public function showRiwayatKunjunganByRjNo(string $rjNo): void
     {
+        Gate::authorize('pcare.lihatRiwayat');
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
             $this->dispatch('toast', type: 'error', message: 'Data RJ tidak ditemukan.');
@@ -592,6 +609,7 @@ new class extends Component {
     #[On('rj.pcare.edit-kunjungan')]
     public function editKunjunganByRjNo(string $rjNo): void
     {
+        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {
@@ -611,6 +629,7 @@ new class extends Component {
     #[On('rj.pcare.delete-kunjungan')]
     public function deleteKunjunganByRjNo(string $rjNo): void
     {
+        Gate::authorize('pcare.kelolaKunjungan');
         $this->rjNo = $rjNo;
         $rjData = $this->findDataRJ($rjNo);
         if (!$rjData) {

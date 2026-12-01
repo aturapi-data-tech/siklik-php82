@@ -1,11 +1,13 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 
 new class extends Component {
+    // Path share & mount point bisa diubah di layar, tapi `sudo mount/umount` hanya jalan dengan hak Ubah.
     public string $shareServer = '//172.8.8.12/rad_path/';
     public string $mountPoint = '/opt/lampp/htdocs/sirus-php82/storage/penunjang/rad';
     public string $shareServerUpload = '//172.8.8.12/upload_path/';
@@ -15,6 +17,14 @@ new class extends Component {
     public bool $isMounted = false;
     public bool $isMountedUpload = false;
 
+    /** Mengganti path share / mount point = bagian aksi mount → hak Ubah. */
+    public function updating(string $name): void
+    {
+        if (in_array($name, ['shareServer', 'mountPoint', 'shareServerUpload', 'mountPointUpload'], true)) {
+            Gate::authorize('database-monitor.monitoring-mount-control.ubah');
+        }
+    }
+
     public function mount(): void
     {
         $this->checkMounted();
@@ -23,6 +33,7 @@ new class extends Component {
 
     public function mountShare(): void
     {
+        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/mount', '-t', 'cifs', $this->shareServer, $this->mountPoint]);
 
         try {
@@ -48,6 +59,7 @@ new class extends Component {
 
     public function unmountShare(): void
     {
+        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/umount', $this->mountPoint]);
 
         try {
@@ -89,6 +101,7 @@ new class extends Component {
 
     public function mountShareUpload(): void
     {
+        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/mount', '-t', 'cifs', $this->shareServerUpload, $this->mountPointUpload]);
 
         try {
@@ -114,6 +127,7 @@ new class extends Component {
 
     public function unmountShareUpload(): void
     {
+        Gate::authorize('database-monitor.monitoring-mount-control.ubah');
         $process = new Process(['sudo', '/usr/bin/umount', $this->mountPointUpload]);
 
         try {
@@ -156,6 +170,7 @@ new class extends Component {
 ?>
 
 <div>
+    @php $bolehUbah = (bool) auth()->user()?->can('database-monitor.monitoring-mount-control.ubah'); @endphp
     {{-- PAGE HEADER --}}
     {{-- Judul di topbar (sebelah logo) — pola master --}}
     <x-page-title title="Mounting Control" subtitle="Manajemen mount/unmount share folder jaringan (CIFS/SMB)" />
@@ -198,7 +213,7 @@ new class extends Component {
                         </x-ghost-button>
 
                         <x-primary-button type="button" wire:click="mountShare" wire:loading.attr="disabled"
-                            wire:target="mountShare" :disabled="$isMounted" class="whitespace-nowrap">
+                            wire:target="mountShare" :disabled="$isMounted || !$bolehUbah" class="whitespace-nowrap">
                             <span wire:loading.remove wire:target="mountShare" class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -213,7 +228,7 @@ new class extends Component {
                         </x-primary-button>
 
                         <x-warning-button type="button" wire:click="unmountShare" wire:loading.attr="disabled"
-                            wire:target="unmountShare" :disabled="!$isMounted" class="whitespace-nowrap">
+                            wire:target="unmountShare" :disabled="!$isMounted || !$bolehUbah" class="whitespace-nowrap">
                             <span wire:loading.remove wire:target="unmountShare" class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -240,13 +255,13 @@ new class extends Component {
 
                         <div>
                             <x-input-label value="Share Server" />
-                            <x-text-input wire:model.live="shareServer" class="block w-full mt-1 font-mono"
+                            <x-text-input wire:model.live="shareServer" :disabled="!$bolehUbah" class="block w-full mt-1 font-mono"
                                 placeholder="//host/share" />
                         </div>
 
                         <div>
                             <x-input-label value="Mount Point" />
-                            <x-text-input wire:model.live="mountPoint" class="block w-full mt-1 font-mono"
+                            <x-text-input wire:model.live="mountPoint" :disabled="!$bolehUbah" class="block w-full mt-1 font-mono"
                                 placeholder="/mnt/target" />
                         </div>
 
@@ -321,7 +336,7 @@ new class extends Component {
                         </x-ghost-button>
 
                         <x-primary-button type="button" wire:click="mountShareUpload" wire:loading.attr="disabled"
-                            wire:target="mountShareUpload" :disabled="$isMountedUpload" class="whitespace-nowrap">
+                            wire:target="mountShareUpload" :disabled="$isMountedUpload || !$bolehUbah" class="whitespace-nowrap">
                             <span wire:loading.remove wire:target="mountShareUpload" class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -336,7 +351,7 @@ new class extends Component {
                         </x-primary-button>
 
                         <x-warning-button type="button" wire:click="unmountShareUpload" wire:loading.attr="disabled"
-                            wire:target="unmountShareUpload" :disabled="!$isMountedUpload" class="whitespace-nowrap">
+                            wire:target="unmountShareUpload" :disabled="!$isMountedUpload || !$bolehUbah" class="whitespace-nowrap">
                             <span wire:loading.remove wire:target="unmountShareUpload"
                                 class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -364,13 +379,13 @@ new class extends Component {
 
                         <div>
                             <x-input-label value="Share Server (Upload)" />
-                            <x-text-input wire:model.live="shareServerUpload" class="block w-full mt-1 font-mono"
+                            <x-text-input wire:model.live="shareServerUpload" :disabled="!$bolehUbah" class="block w-full mt-1 font-mono"
                                 placeholder="//host/share" />
                         </div>
 
                         <div>
                             <x-input-label value="Mount Point (Upload)" />
-                            <x-text-input wire:model.live="mountPointUpload" class="block w-full mt-1 font-mono"
+                            <x-text-input wire:model.live="mountPointUpload" :disabled="!$bolehUbah" class="block w-full mt-1 font-mono"
                                 placeholder="/mnt/target" />
                         </div>
 

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.kategori.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.kategori.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -39,6 +44,7 @@ new class extends Component {
     #[On('master.kategori.openEdit')]
     public function openEdit(string $catId): void
     {
+        Gate::authorize('master.kategori.ubah');
         $row = DB::table('skmst_categories')->where('cat_id', $catId)->first();
         if (!$row) return;
 
@@ -59,6 +65,7 @@ new class extends Component {
     #[On('master.kategori.toggleActive')]
     public function toggleActive(string $catId): void
     {
+        Gate::authorize('master.kategori.ubah');
         $cur = (string) DB::table('skmst_categories')->where('cat_id', $catId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_categories')->where('cat_id', $catId)->update(['active_status' => $next]);
@@ -70,6 +77,7 @@ new class extends Component {
     #[On('master.kategori.requestDelete')]
     public function deleteKategori(string $catId): void
     {
+        Gate::authorize('master.kategori.hapus');
         try {
             $isUsed = DB::table('skmst_products')->where('cat_id', $catId)->exists();
             if ($isUsed) {
@@ -96,6 +104,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.kategori.tambah' : 'master.kategori.ubah');
         $rules = [
             'form.cat_id'        => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skmst_categories,cat_id'

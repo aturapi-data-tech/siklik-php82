@@ -2,6 +2,7 @@
 // Viewer read-only "General Consent" — display Rekam Medis RJ (objek tunggal).
 
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -11,6 +12,7 @@ use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, DokumenViewSupportTrait;
 
+    #[Locked] // kunjungan yang dokumennya dilihat/dicetak — diisi host lewat mount
     public ?int $rjNo = null;
     public array $consent = [];
     public string $previewHtml = '';

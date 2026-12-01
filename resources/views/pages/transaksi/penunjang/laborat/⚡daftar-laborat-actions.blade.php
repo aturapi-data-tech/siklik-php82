@@ -2,7 +2,9 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
@@ -15,8 +17,10 @@ new class extends Component {
     /* =======================
      | State
      * ======================= */
+    #[Locked] // kunci record yang di-UPDATE (status, kesimpulan, batal)
     public string $checkupNo = '';
     public string $activeTab = 'PemeriksaanLab'; // PemeriksaanLab | PemeriksaanLuar | Obat
+    #[Locked] // diisi server; status di dalamnya menentukan aksi yang boleh
     public array $headerData = [];
 
     // -- Tab Badge Counts --
@@ -51,12 +55,7 @@ new class extends Component {
     #[On('lab-actions.open')]
     public function openActions(string $checkupNo): void
     {
-        // Role check
-        if (!$this->isAllowedRole()) {
-            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses ke modul Laboratorium.');
-            return;
-        }
-
+        // Membuka = hak Lihat halaman (dijaga middleware akses.halaman); tombol tulis dijaga per aksi.
         // Cek emp_id user
         if (empty(auth()->user()->kasir_id)) {
             $this->dispatch('toast', type: 'warning', message: 'EMP ID belum diisi di profil user Anda. Data pemeriksa tidak bisa otomatis terisi. Hubungi administrator.');
@@ -213,10 +212,7 @@ new class extends Component {
     /** $tetapSimpan = true dari dialog konfirmasi "sebagian hasil kosong". */
     public function updateCheckupStatus(string $status, bool $tetapSimpan = false): void
     {
-        if (!$this->isAllowedRole()) {
-            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses.');
-            return;
-        }
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         $currentStatus = $this->headerData['checkup_status'] ?? '';
 
@@ -265,7 +261,7 @@ new class extends Component {
 
                     $labDesc = 'CHECKUP PERTANGGAL ' . $checkupDate . ' /NO CHECKUP ' . $this->checkupNo;
 
-                    // Insert biaya lab ke tabel transaksi sesuai layanan (RJ/UGD/RI)
+                    // Insert biaya lab ke RJ (klinik pratama hanya RJ; cabang UGD/RI warisan sirus dihapus — tabelnya tak ada)
                     if ($statusRjri === 'RJ' && $refNo) {
                         $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_rjlabs');
                         DB::table('sktxn_rjlabs')->insert([
@@ -274,25 +270,6 @@ new class extends Component {
                             'lab_price' => $totalLabPrice,
                             'rj_no' => $refNo,
                             'checkup_no' => $this->checkupNo,
-                        ]);
-                    } elseif ($statusRjri === 'UGD' && $refNo) {
-                        $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_ugdlabs');
-                        DB::table('sktxn_ugdlabs')->insert([
-                            'lab_desc' => $labDesc,
-                            'lab_dtl' => $dtlNo,
-                            'lab_price' => $totalLabPrice,
-                            'rj_no' => $refNo,
-                            'checkup_no' => $this->checkupNo,
-                        ]);
-                    } elseif ($statusRjri === 'RI' && $refNo) {
-                        $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_rilabs');
-                        DB::table('sktxn_rilabs')->insert([
-                            'lab_desc' => $labDesc,
-                            'lab_dtl' => $dtlNo,
-                            'lab_price' => $totalLabPrice,
-                            'rihdr_no' => $refNo,
-                            'checkup_no' => $this->checkupNo,
-                            'lab_date' => $checkupDate,
                         ]);
                     }
 
@@ -418,6 +395,8 @@ new class extends Component {
      * ======================= */
     public function saveKesimpulan(string $value): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         DB::table('sktxn_checkuphdrs')
             ->where('checkup_no', $this->checkupNo)
             ->update(['checkup_kesimpulan' => $value]);
@@ -431,10 +410,7 @@ new class extends Component {
      * ======================= */
     public function batalkanTransaksi(): void
     {
-        if (!$this->isAllowedRole()) {
-            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses.');
-            return;
-        }
+        Gate::authorize('transaksi.penunjang.laborat.batal');
 
         $currentStatus = $this->headerData['checkup_status'] ?? '';
 
@@ -482,26 +458,6 @@ new class extends Component {
                     }
                     // Hapus biaya lab dari RJ
                     DB::table('sktxn_rjlabs')->where('checkup_no', $this->checkupNo)->delete();
-                } elseif ($statusRjri === 'UGD' && $refNo) {
-                    $ugdStatus = DB::table('sktxn_ugdhdrs')->where('rj_no', $refNo)->value('rj_status');
-                    if ($ugdStatus === 'L') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD sudah ditutup.');
-                    }
-                    if ($ugdStatus === 'F') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD sudah dibatalkan.');
-                    }
-                    if ($ugdStatus === 'I') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD ditransfer ke rawat inap.');
-                    }
-                    // Hapus biaya lab dari UGD
-                    DB::table('sktxn_ugdlabs')->where('checkup_no', $this->checkupNo)->delete();
-                } elseif ($statusRjri === 'RI' && $refNo) {
-                    $riStatus = DB::table('sktxn_rihdrs')->where('rihdr_no', $refNo)->value('ri_status');
-                    if ($riStatus === 'P') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi RI sudah ditutup.');
-                    }
-                    // Hapus biaya lab dari RI
-                    DB::table('sktxn_rilabs')->where('checkup_no', $this->checkupNo)->delete();
                 }
 
                 // Reset status lab ke P, hapus waktu pelayanan
@@ -531,6 +487,8 @@ new class extends Component {
      * ======================= */
     public function cetakHasilLab(): mixed
     {
+        Gate::authorize('lab.cetak');
+
         if (empty($this->checkupNo)) {
             return null;
         }
@@ -592,18 +550,6 @@ new class extends Component {
         );
     }
 
-    /* =======================
-     | ROLE CHECK
-     * ======================= */
-    private function isAllowedRole(): bool
-    {
-        $user = auth()->user();
-        if (!$user) {
-            return false;
-        }
-
-        return $user->hasAnyRole(['Admin', 'Laboratorium']);
-    }
 };
 ?>
 
@@ -808,6 +754,7 @@ new class extends Component {
                         <x-text-input type="text"
                             value="{{ $headerData['checkup_kesimpulan'] ?? '' }}"
                             wire:change="saveKesimpulan($event.target.value)"
+                            :disabled="!auth()->user()?->can('transaksi.penunjang.laborat.ubah')"
                             class="flex-1 text-sm"
                             placeholder="Masukkan kesimpulan..." />
                     </div>
@@ -817,7 +764,7 @@ new class extends Component {
                         @php $st = $headerData['checkup_status'] ?? ''; @endphp
 
                         {{-- Batal (terpisah jauh dari tombol utama) --}}
-                        @if ($st === 'H')
+                        @if ($st === 'H' && auth()->user()?->can('transaksi.penunjang.laborat.batal'))
                             <x-confirm-button variant="danger" action="batalkanTransaksi()"
                                 title="Batalkan Transaksi"
                                 message="Apakah anda ingin membatalkan transaksi ini? Data transaksi akan dihapus."
@@ -834,7 +781,8 @@ new class extends Component {
                         @endif
 
                         {{-- Tombol utama --}}
-                        @if ($st === 'P')
+                        @php $bolehUbahLab = auth()->user()?->can('transaksi.penunjang.laborat.ubah'); @endphp
+                        @if ($st === 'P' && $bolehUbahLab)
                             <x-secondary-button type="button" wire:click="updateCheckupStatus('C')"
                                 wire:loading.attr="disabled"
                                 class="text-xs !bg-amber-50 !text-amber-700 !border-amber-300 hover:!bg-amber-100">
@@ -843,7 +791,7 @@ new class extends Component {
                                     <x-loading /> Memproses Administrasi...
                                 </span>
                             </x-secondary-button>
-                        @elseif ($st === 'C')
+                        @elseif ($st === 'C' && $bolehUbahLab)
                             <x-primary-button type="button" wire:click="updateCheckupStatus('H')"
                                 wire:loading.attr="disabled"
                                 class="text-xs">
@@ -854,6 +802,7 @@ new class extends Component {
                             </x-primary-button>
                         @elseif ($st === 'H')
                             <x-badge variant="success">Sudah Selesai</x-badge>
+                            @can('lab.cetak')
                             <x-primary-button type="button" wire:click="cetakHasilLab"
                                 wire:loading.attr="disabled" wire:target="cetakHasilLab"
                                 class="text-xs">
@@ -868,6 +817,7 @@ new class extends Component {
                                     <x-loading /> Mencetak...
                                 </span>
                             </x-primary-button>
+                            @endcan
                         @endif
 
                         <x-secondary-button type="button" wire:click="closeActions">

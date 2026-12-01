@@ -13,8 +13,10 @@
 // Sumber status: CLOB taskIdPelayanan.pcare* — Oracle 10g tanpa JSON_VALUE, dibaca di PHP.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -29,8 +31,6 @@ use App\Http\Traits\BPJS\PcareTrait;
 new class extends Component {
     use EmrRJTrait, KunjunganPcarePayloadTrait, PcareKirimRJTrait, MasterPasienTrait, PcareTrait;
 
-    public const ROLE = ['Admin', 'Mr', 'Perawat', 'Dokter'];
-
     public string $tab = 'monitoring';
 
     /* ── Monitoring ── */
@@ -42,6 +42,7 @@ new class extends Component {
     public string $pesan = '';
 
     /* ── Properti yang diminta PcareKirimRJTrait ── */
+    #[Locked] // diisi server (siapkan) sebelum kirim
     public ?string $rjNo = null;
     public array $dataDaftarPoliRJ = [];
     public array $dataPasien = [];
@@ -52,7 +53,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->check() && auth()->user()->hasAnyRole(self::ROLE), 403);
+        abort_unless(auth()->user()?->can('bridging.pcare.lihat'), 403);
         $this->tanggal = Carbon::now(config('app.timezone'))->format('Y-m-d');
     }
 
@@ -179,6 +180,7 @@ new class extends Component {
 
     public function kirimPendaftaran(string $rjNo): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->pushPendaftaranBPJS(manual: true);
             $this->muatData();
@@ -187,6 +189,7 @@ new class extends Component {
 
     public function kirimKunjungan(string $rjNo): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->pushKunjunganBPJS();
             $this->muatData();
@@ -195,6 +198,7 @@ new class extends Component {
 
     public function editKunjungan(string $rjNo): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->editKunjunganBPJS();
             $this->muatData();
@@ -203,6 +207,7 @@ new class extends Component {
 
     public function hapusKunjungan(string $rjNo): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if ($this->siapkan($rjNo)) {
             $this->deleteKunjunganBPJS();
             $this->muatData();
@@ -220,6 +225,7 @@ new class extends Component {
      */
     public function kirimSemuaTertunda(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if (!$this->sudahMuat) {
             $this->muatData();
         }
@@ -345,11 +351,13 @@ new class extends Component {
                             <span wire:loading.remove wire:target="muatData">Muat Data</span>
                             <span wire:loading wire:target="muatData" class="inline-flex items-center gap-2"><x-loading size="md" /> Memuat...</span>
                         </x-primary-button>
+                        @can('bridging.pcare.kirim')
                         <x-confirm-button variant="outline" action="kirimSemuaTertunda" title="Kirim Massal"
                             message="Kirim pendaftaran & kunjungan PCare untuk semua pasien yang BELUM/GAGAL pada tanggal ini? Pasien dirujuk (RBKP) dilewati."
                             confirmText="Kirim">
                             Kirim Semua Tertunda
                         </x-confirm-button>
+                        @endcan
                     </div>
                 </div>
 
@@ -433,6 +441,7 @@ new class extends Component {
                                         </td>
                                         <td class="ds-c">
                                             <div class="flex flex-wrap items-center justify-center gap-1">
+                                                @can('bridging.pcare.kirim')
                                                 @if (!in_array($b['pendaftaranCode'], [200, 201]))
                                                     <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="kirimPendaftaran('{{ $b['rjNo'] }}')">Daftar</x-outline-button>
                                                 @elseif (!in_array($b['kunjunganCode'], [200, 201]) && !$b['dirujuk'])
@@ -442,6 +451,7 @@ new class extends Component {
                                                     <x-hapus-button action="hapusKunjungan('{{ $b['rjNo'] }}')" title="Hapus Kunjungan PCare"
                                                         message="Hapus kunjungan PCare {{ $b['noKunjungan'] }}? Tindakan & MCU kunjungan ini ikut terhapus di PCare." />
                                                 @endif
+                                                @endcan
                                                 @if ($b['noKunjungan'])
                                                     <x-secondary-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="bukaLayanan('{{ $b['rjNo'] }}')">Tindakan / MCU</x-secondary-button>
                                                 @endif

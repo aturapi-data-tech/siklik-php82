@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
@@ -206,6 +207,7 @@ new class extends Component {
      =============================== */
     public function applyKeSiklik(): void
     {
+        Gate::authorize('master.jadwal-mingguan.ubah');
         if (!$this->hasResult || empty($this->jadwal)) {
             $this->dispatch('toast', type: 'error', message: 'Belum ada hasil fetch. Klik "Ambil Jadwal" dulu.');
             return;
@@ -569,12 +571,14 @@ new class extends Component {
                             @endif
 
                             {{-- Konfirmasi lewat dialog modal baku (bukan wire:confirm browser) — standar-ui-komponen aturan umum #2 --}}
+                            @can('master.jadwal-mingguan.ubah')
                             <x-confirm-button variant="primary" action="applyKeSiklik" wireTarget="applyKeSiklik"
                                 title="Apply ke SKMST_SCPOLIS"
                                 message="Data existing akan di-UPDATE, jadwal baru di-INSERT, dokter tanpa kd_dr_bpjs di-SKIP. Lanjutkan?"
                                 confirmText="Ya, Apply">
                                 Apply ke SKMST_SCPOLIS
                             </x-confirm-button>
+                            @endcan
                         </div>
                     </div>
 

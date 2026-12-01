@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -14,7 +16,9 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-jasa-karyawan-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -110,6 +114,7 @@ new class extends Component {
      =============================== */
     public function insertJasaKaryawan(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -184,6 +189,9 @@ new class extends Component {
      =============================== */
     public function removeJasaKaryawan(int $rjActeDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjactemps')->where('acte_dtl', $rjActeDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -201,7 +209,7 @@ new class extends Component {
                 $this->removepaketObatJasaKaryawan($rjActeDtl);
 
                 // 3. Hapus dari tabel transaksi
-                DB::table('sktxn_rjactemps')->where('acte_dtl', $rjActeDtl)->delete();
+                DB::table('sktxn_rjactemps')->where('acte_dtl', $rjActeDtl)->where('rj_no', $this->rjNo)->delete();
 
                 // 4. Hapus dari array lokal
                 $this->dataDaftarPoliRJ['JasaKaryawan'] = collect($this->dataDaftarPoliRJ['JasaKaryawan'])->where('rjActeDtl', '!=', $rjActeDtl)->values()->toArray();

@@ -17,6 +17,7 @@
  */
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
@@ -145,6 +146,8 @@ new class extends Component {
         });
 
         // Auto-finalize: nota dgn sisa ≤ 0 di-promote ke 'L' & dikeluarkan dari list
+        // invarian:bebas-penjaga — efek samping baca warisan Oracle Forms: hanya merapikan status nota yang sudah
+        // lunas oleh titipan (tak mengubah nilai). Siapa pun yang boleh melihat halaman memicunya.
         if (!empty($autoFinalize)) {
             DB::table('sktxn_rcvhdrs')
                 ->whereIn('rcv_no', $autoFinalize)
@@ -164,8 +167,10 @@ new class extends Component {
      *                      OFF → check_boxstatus='0' + vcount=NULL
      * vcount = urutan klik user, jadi user bisa pilih NOTA MANA YG DILUNASI DULUAN.
      */
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
     public function toggleCheckBox(int $rcvNo): void
     {
+        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         $row = DB::table('sktxn_rcvhdrs')
             ->where('rcv_no', $rcvNo)
             ->where('supp_id', $this->suppId)
@@ -205,8 +210,10 @@ new class extends Component {
      * Kalau ada yg belum → set semua sesuai urutan tanggal beli (FIFO default),
      * vcount auto-increment 1..N, supaya alokasi tetap jalan saat user nggak peduli urutan.
      */
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
     public function toggleCheckBoxAll(): void
     {
+        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         if (!$this->suppId) return;
 
         $allChecked = $this->rcvList->isNotEmpty() && $this->rcvList->every(fn ($r) => $r->is_checked);
@@ -256,8 +263,10 @@ new class extends Component {
     }
 
     /* ── Trigger ke modal ── */
+    // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
     public function openProsesBayar(): void
     {
+        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         if (!$this->suppId) {
             $this->dispatch('toast', type: 'error', message: 'Pilih supplier terlebih dahulu.');
             return;
@@ -359,7 +368,7 @@ new class extends Component {
                             </div>
                         </div>
 
-                        <x-primary-button type="button" wire:click="openProsesBayar" class="justify-center w-full h-11"
+                        <x-primary-button type="button" wire:click="openProsesBayar" class="justify-center w-full h-11" :disabled="!auth()->user()?->can('keuangan.pembayaran-hutang-pbf.tambah')"
                             wire:loading.attr="disabled" wire:target="openProsesBayar">
                             Proses Pembayaran
                         </x-primary-button>
@@ -383,7 +392,7 @@ new class extends Component {
                         </div>
                         @if ($suppId)
                             <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
-                                wireClick="toggleCheckBoxAll" label="Centang semua nota" />
+                                :disabled="!auth()->user()?->can('keuangan.pembayaran-hutang-pbf.tambah')" wireClick="toggleCheckBoxAll" label="Centang semua nota" />
                         @endif
                     </div>
 
@@ -408,7 +417,7 @@ new class extends Component {
                                         <td class="px-4 py-2.5">
                                             <div class="flex items-center gap-2">
                                                 <x-toggle :current="$row->is_checked ? '1' : '0'" trueValue="1" falseValue="0"
-                                                    wireClick="toggleCheckBox({{ $row->rcv_no }})" />
+                                                    :disabled="!auth()->user()?->can('keuangan.pembayaran-hutang-pbf.tambah')" wireClick="toggleCheckBox({{ $row->rcv_no }})" />
                                                 @if ($row->is_checked && $row->vcount !== null)
                                                     <span class="inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white rounded-full bg-brand-green dark:bg-brand-lime dark:text-gray-900"
                                                         title="Urutan bayar">{{ $row->vcount }}</span>

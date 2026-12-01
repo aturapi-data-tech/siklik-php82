@@ -22,7 +22,7 @@ use RuntimeException;
  * Control menampilkan matriks per kelompok → program dengan urutan yang sama.
  *
  * Menambah aksi: tulis di berkas programnya. Program baru: buat berkasnya + daftarkan namanya di
- * 'program' _kelompok.php (urutan tampil). Pasang @can + #[Authorize] di komponen, deploy —
+ * 'program' _kelompok.php (urutan tampil). Pasang @can + Gate::authorize() (baris pertama method) di komponen, deploy —
  * permission + centang awal dibuat otomatis (SinkronAksesOtomatis).
  */
 class ProgramAkses

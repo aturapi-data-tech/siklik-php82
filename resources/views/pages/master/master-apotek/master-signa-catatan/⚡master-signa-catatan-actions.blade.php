@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode      = 'create';
+    #[Locked]
     public string $originalCatatan = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.signa-catatan.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.signa-catatan.tambah');
         $this->resetForm();
         $this->formMode        = 'create';
         $this->originalCatatan = '';
@@ -38,6 +43,7 @@ new class extends Component {
     #[On('master.signa-catatan.openEdit')]
     public function openEdit(string $catatan): void
     {
+        Gate::authorize('master.signa-catatan.ubah');
         $row = DB::table('skmst_signa_catatans')
             ->where('catatan', $catatan)
             ->first();
@@ -61,6 +67,7 @@ new class extends Component {
     #[On('master.signa-catatan.requestDelete')]
     public function deleteCatatan(string $catatan): void
     {
+        Gate::authorize('master.signa-catatan.hapus');
         try {
             $deleted = DB::table('skmst_signa_catatans')->where('catatan', $catatan)->delete();
         } catch (QueryException $e) {
@@ -81,6 +88,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.signa-catatan.tambah' : 'master.signa-catatan.ubah');
         $rules = [
             'form.catatan' => [
                 'required', 'string', 'max:255',

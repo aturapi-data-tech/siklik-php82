@@ -45,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
             Gate::define($namaAksi, fn ($user) => AksesHalaman::bolehKhusus($user, $namaAksi));
         }
 
-        // Pintu modal: listener #[On] modal bersama dijaga #[Authorize('pintu.<event>')].
+        // Pintu modal: listener #[On] modal bersama dijaga Gate::authorize('pintu.<event>').
         foreach (array_keys(AksesHalaman::pintu()) as $eventPintu) {
             Gate::define('pintu.' . $eventPintu, fn ($user) => AksesHalaman::gatePintu($user, $eventPintu));
         }

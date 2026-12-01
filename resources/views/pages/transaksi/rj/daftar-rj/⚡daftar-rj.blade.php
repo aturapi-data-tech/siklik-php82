@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -89,16 +90,19 @@ new class extends Component {
      * ------------------------- */
     public function openCreate(): void
     {
+        Gate::authorize('rawat-jalan.daftar.tambah');
         $this->dispatch('daftar-rj.create.open');
     }
 
     public function openEdit(string $rjNo): void
     {
+        Gate::authorize('daftar.edit');
         $this->dispatch('daftar-rj.edit.open', rjNo: $rjNo);
     }
 
     public function openSatuSehat(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         $this->dispatch('daftar-rj.satu-sehat.open', rjNo: $rjNo);
     }
 
@@ -107,6 +111,7 @@ new class extends Component {
      * ------------------------- */
     public function requestDelete(string $rjNo): void
     {
+        Gate::authorize('daftar.hapus');
         $this->dispatch('toast', type: 'warning', message: 'Modul Rawat Jalan - Dalam Pengembangan');
     }
 
@@ -457,12 +462,6 @@ new class extends Component {
         return $query->groupBy('sktxn_rjhdrs.dr_id', 'sktxn_rjhdrs.poli_id')->orderBy('poli_desc')->orderBy('dr_name')->get();
     }
 
-    #[Computed]
-    public function klaimList()
-    {
-        return DB::table('skmst_klaims')->select('klaim_id', 'klaim_name')->where('active_status', '1')->orderBy('klaim_name')->get();
-    }
-
     public function cetakEtiket(string $regNo): void
     {
         $this->dispatch('cetak-etiket.open', regNo: $regNo);
@@ -563,6 +562,7 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('rawat-jalan.daftar.tambah')
                         <x-primary-button type="button" wire:click="openCreate" class="whitespace-nowrap">
                             <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -570,6 +570,7 @@ new class extends Component {
                             </svg>
                             Pendaftaran Rawat Jalan
                         </x-primary-button>
+                        @endcan
 
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
@@ -844,9 +845,9 @@ new class extends Component {
                                                             <x-list.identitas-aksi :regNo="$row->reg_no" :nama="$row->reg_name" :sex="$row->sex"
                                                                 jalur="Rawat Jalan" />
 
-                                                            {{-- Task ID — Admin & Perawat selalu tampil, Mr hanya kalau lab/rad true --}}
-                                                            @if (auth()->user()->hasAnyRole(['Admin', 'Perawat']) ||
-                                                                    (auth()->user()->hasRole('Mr') && ($row->lab_status || $row->rad_status)))
+                                                            {{-- Task ID — antrean.taskId selalu tampil; antrean.taskIdPenunjang hanya kalau ada order lab/rad --}}
+                                                            @if (auth()->user()->can('antrean.taskId') ||
+                                                                    (auth()->user()->can('antrean.taskIdPenunjang') && ($row->lab_status || $row->rad_status)))
                                                                 {{-- Tombol Blade (BUKAN komponen Livewire per baris). wire:click="$dispatch(...)"
                                                                      = aksi Livewire → host task-id-poli-actions tangkap via #[On]. --}}
                                                                 <div class="flex space-x-1">

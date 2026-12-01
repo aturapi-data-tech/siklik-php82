@@ -2,14 +2,18 @@
 // resources/views/pages/transaksi/rj/emr-rj/modul-dokumen/modul-dokumen-rj.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked]
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -23,6 +27,7 @@ new class extends Component {
     #[On('emr-rj.modul-dokumen.open')]
     public function openModulDokumen(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open'); // Pelayanan RJ & footer EMR
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();

@@ -2,6 +2,7 @@
 // resources/views/pages/components/modul-dokumen/rj/general-consent/cetak-general-consent-rj.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -16,8 +17,10 @@ new class extends Component {
     public ?int $rjNo = null;
 
     #[On('cetak-general-consent-rj.open')]
+    // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjNo): mixed
     {
+        Gate::authorize('pintu.cetak-general-consent-rj.open');
         $this->rjNo = $rjNo;
 
         // ── 1. Data RJ ──

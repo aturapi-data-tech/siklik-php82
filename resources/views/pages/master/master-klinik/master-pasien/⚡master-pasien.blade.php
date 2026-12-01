@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Pages\Master\MasterPasien;
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -40,11 +41,13 @@ new class extends Component {
      * ------------------------- */
     public function openCreate(): void
     {
+        Gate::authorize('master.pasien.tambah');
         $this->dispatch('master.pasien.openCreate');
     }
 
     public function openEdit(string $regNo): void
     {
+        Gate::authorize('master.pasien.ubah');
         $this->dispatch('master.pasien.openEdit', regNo: $regNo);
     }
 
@@ -53,6 +56,7 @@ new class extends Component {
      * ------------------------- */
     public function requestDelete(string $regNo): void
     {
+        Gate::authorize('master.pasien.hapus');
         $this->dispatch('master.pasien.requestDelete', regNo: $regNo);
     }
 
@@ -142,9 +146,11 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.pasien.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Pasien Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -198,10 +204,14 @@ new class extends Component {
                                     <td class="px-3 py-2 max-w-xs truncate text-xs text-gray-600 dark:text-gray-400">{{ $row->address ?? '-' }}</td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.pasien.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->reg_no }}')" />
+                                            @endcan
 
+                                            @can('master.pasien.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->reg_no . '\')'" title="Hapus Pasien"
                                                 message="Yakin hapus pasien {{ $row->reg_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

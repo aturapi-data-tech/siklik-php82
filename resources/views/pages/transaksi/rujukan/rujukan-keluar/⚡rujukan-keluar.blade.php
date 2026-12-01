@@ -55,7 +55,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->check() && auth()->user()->hasAnyRole(['Admin', 'Dokter', 'Mr']), 403);
+        abort_unless(auth()->user()?->can('rujukan.keluar.lihat'), 403);
 
         $this->dariTanggal = Carbon::now(config('app.timezone'))->startOfMonth()->format('Y-m-d');
         $this->sampaiTanggal = Carbon::now(config('app.timezone'))->format('Y-m-d');

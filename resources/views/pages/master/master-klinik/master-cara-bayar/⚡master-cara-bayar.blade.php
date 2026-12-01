@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.cara-bayar.tambah');
         $this->dispatch('master.cara-bayar.openCreate');
     }
 
     public function openEdit(string $cbId): void
     {
+        Gate::authorize('master.cara-bayar.ubah');
         $this->dispatch('master.cara-bayar.openEdit', cbId: $cbId);
     }
 
     public function requestDelete(string $cbId): void
     {
+        Gate::authorize('master.cara-bayar.hapus');
         $this->dispatch('master.cara-bayar.requestDelete', cbId: $cbId);
     }
 
@@ -45,6 +49,7 @@ new class extends Component {
 
     public function toggleActive(string $cbId): void
     {
+        Gate::authorize('master.cara-bayar.ubah');
         $current = (string) DB::table('skacc_carabayars')->where('cb_id', $cbId)->value('active_status');
         $next = $current === '1' ? '0' : '1';
 
@@ -110,9 +115,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.cara-bayar.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Cara Bayar Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -160,13 +167,17 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.cara-bayar.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->cb_id }}')" />
-                                            <x-toggle :current="(string) $row->active_status" trueValue="1" falseValue="0"
+                                            @endcan
+                                            <x-toggle :disabled="auth()->user()?->cannot('master.cara-bayar.ubah')" :current="(string) $row->active_status" trueValue="1" falseValue="0"
                                                 wireClick="toggleActive('{{ $row->cb_id }}')">
                                                 {{ (string) $row->active_status === '1' ? 'AKTIF' : 'NONAKTIF' }}
                                             </x-toggle>
+                                            @can('master.cara-bayar.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->cb_id . '\')'" title="Hapus Cara Bayar"
                                                 message="Yakin hapus cara bayar {{ $row->cb_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

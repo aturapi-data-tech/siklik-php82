@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -13,15 +15,21 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['kasir-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE posting/batal
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
-    // ── Ringkasan Biaya ──
+    // ── Ringkasan Biaya ── (hasil hitung server: #[Locked] supaya tak bisa diganti dari browser — posting memakai rjSisa)
+    #[Locked]
     public int $rjTotal = 0;
     public ?int $rjDiskon = 0;
+    #[Locked]
     public int $dspTotalAll = 0;
+    #[Locked]
     public int $sudahBayar = 0;
+    #[Locked]
     public int $rjSisa = 0;
 
     // ── Input Kasir (siklik: cara bayar dari SKACC_CARABAYARS) ──
@@ -61,7 +69,7 @@ new class extends Component {
     /* ===============================
      | LOAD KASIR RJ
      =============================== */
-    public function loadKasirRJ($rjNo): void
+    protected function loadKasirRJ($rjNo): void
     {
         $this->resetKasir();
         $this->rjNo = $rjNo;
@@ -130,7 +138,7 @@ new class extends Component {
      =============================== */
     public function updatedRjDiskon(): void
     {
-        $this->rjDiskon = max(0, (int) $this->rjDiskon);
+        $this->rjDiskon = min(max(0, (int) $this->rjDiskon), $this->rjTotal);   // diskon ≤ tagihan (invarian R3)
         $this->recalcSisa();
     }
 
@@ -155,7 +163,7 @@ new class extends Component {
             // bayar boleh 0 untuk skenario "hutang penuh" (Dr Piutang Cr Pendapatan).
             // Selisih (rjSisa - bayar) tetap diproses sbg cicilan/hutang oleh logic post.
             'bayar' => ['required', 'integer', 'min:0'],
-            'rjDiskon' => ['nullable', 'integer', 'min:0'],
+            'rjDiskon' => ['nullable', 'integer', 'min:0', 'max:' . $this->rjTotal],
         ];
     }
 
@@ -166,6 +174,7 @@ new class extends Component {
             'cbId.exists'   => 'Cara bayar tidak valid.',
             'bayar.required' => 'Kolom Bayar masih kosong (isi 0 untuk hutang penuh).',
             'bayar.min' => 'Nominal bayar tidak boleh negatif.',
+            'rjDiskon.max' => 'Diskon tidak boleh melebihi total tagihan.',
         ];
     }
 
@@ -186,6 +195,7 @@ new class extends Component {
      =============================== */
     public function postTransaksi(): void
     {
+        Gate::authorize('administrasi.posting');
         // 1. Read-only guard
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
@@ -198,7 +208,8 @@ new class extends Component {
             return;
         }
 
-        // 3. Validasi form
+        // 3. Hitung ulang tagihan & sisa dari DB (jangan percaya angka di layar), lalu validasi form
+        $this->hitungTotal();
         $this->validate();
 
         // 4. Cek lab pending
@@ -332,8 +343,8 @@ new class extends Component {
      =============================== */
     public function batalTransaksi(): void
     {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Tu'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan transaksi.');
+        if (!auth()->user()->can('administrasi.batalTransaksi')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk membatalkan transaksi.');
             return;
         }
 
@@ -398,249 +409,6 @@ new class extends Component {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal membatalkan transaksi: ' . $e->getMessage());
-        }
-    }
-
-    /* ===============================
-     | TRANSFER KE UGD
-     =============================== */
-    public function transferKeUGD(): void
-    {
-        if (!$this->rjNo) {
-            $this->dispatch('toast', type: 'error', message: 'Data transaksi tidak ditemukan.');
-            return;
-        }
-
-        if ($this->isFormLocked) {
-            $this->dispatch('toast', type: 'error', message: 'Transaksi sudah selesai, tidak bisa ditransfer.');
-            return;
-        }
-
-        // Cek RJ masih aktif
-        if ($this->checkRJStatus($this->rjNo)) {
-            $this->dispatch('toast', type: 'error', message: 'RJ sudah diproses, tidak bisa ditransfer.');
-            return;
-        }
-
-        // Cek lab pending
-        if ($this->checkLabPending($this->rjNo, 'RJ')) {
-            $this->dispatch('toast', type: 'error', message: 'Hasil Lab belum selesai, transfer tidak bisa dilakukan.');
-            return;
-        }
-
-        // Cek sudah pernah transfer
-        $sudahTransfer = DB::table('sktxn_ugdbiayaselamadirjs')
-            ->where('rj_no', $this->rjNo)
-            ->exists();
-
-        if ($sudahTransfer) {
-            $this->dispatch('toast', type: 'error', message: 'Transfer ke UGD sudah pernah dilakukan untuk RJ ini.');
-            return;
-        }
-
-        try {
-            DB::transaction(function () {
-                // Lock RJ row
-                $this->lockRJRow($this->rjNo);
-
-                // Re-check setelah lock
-                if ($this->checkRJStatus($this->rjNo)) {
-                    throw new \RuntimeException('Data sudah diproses oleh user lain.');
-                }
-
-                $rjHdr = DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->first();
-                if (!$rjHdr) {
-                    throw new \RuntimeException('Data RJ tidak ditemukan.');
-                }
-
-                // Cek lockstatus pasien
-                $pasien = DB::table('skmst_pasiens')
-                    ->where('reg_no', $rjHdr->reg_no)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($pasien->lockstatus && !in_array($pasien->lockstatus, ['RJ', null])) {
-                    throw new \RuntimeException("Pasien sedang dalam status {$pasien->lockstatus}, tidak bisa transfer.");
-                }
-
-                // Hitung biaya RJ
-                $costs = $this->calculateRJCosts($this->rjNo);
-                $totalBiayaRJ = array_sum($costs);
-
-                // Generate UGD rj_no
-                $ugdRjNo = (int) DB::table('sktxn_ugdhdrs')->max('rj_no') + 1;
-
-                // Insert UGD header (minimal — bisa diedit oleh admin UGD)
-                DB::table('sktxn_ugdhdrs')->insert([
-                    'rj_no'       => $ugdRjNo,
-                    'rj_date'     => $rjHdr->rj_date,
-                    'reg_no'      => $rjHdr->reg_no,
-                    'klaim_id'    => $rjHdr->klaim_id,
-                    'dr_id'       => $rjHdr->dr_id,
-                    'shift'       => $rjHdr->shift,
-                    'txn_status'  => 'A',
-                    'rj_status'   => 'A',
-                    'pass_status' => $rjHdr->pass_status ?? 'O',
-                    'sl_codefrom' => '02',
-                    'cek_lab'     => 0,
-                ]);
-
-                // Generate tempadm_no
-                $tempadmNo = (int) DB::table('sktxn_ugdtempadmins')->max('tempadm_no') + 1;
-
-                // Insert temp admin biaya RJ
-                DB::table('sktxn_ugdtempadmins')->insert([
-                    'tempadm_no'   => $tempadmNo,
-                    'tempadm_date' => $rjHdr->rj_date,
-                    'tempadm_flag' => 'RJ',
-                    'tempadm_ref'  => $this->rjNo,
-                    'rj_no'        => $ugdRjNo,
-                    'rj_admin'     => $costs['rjAdmin'],
-                    'poli_price'   => $costs['poliPrice'],
-                    'acte_price'   => $costs['actePrice'],
-                    'actp_price'   => $costs['actpPrice'],
-                    'actd_price'   => $costs['actdPrice'],
-                    'obat'         => $costs['obat'],
-                    'lab'          => $costs['lab'],
-                    'rad'          => $costs['rad'],
-                    'other'        => $costs['other'],
-                    'rs_admin'     => $costs['rsAdmin'],
-                ]);
-
-                // Insert biaya selama di RJ
-                DB::table('sktxn_ugdbiayaselamadirjs')->insert([
-                    'rj_no'              => $this->rjNo,
-                    'rj_no_rsugd'        => $ugdRjNo,
-                    'tanggal_rj'         => $rjHdr->rj_date,
-                    'total_biayarj'      => $totalBiayaRJ,
-                    'keterangan_biayarj' => 'RAWAT JALAN',
-                ]);
-
-                // Update RJ status → 'I' (Inap/Rujuk)
-                DB::table('sktxn_rjhdrs')
-                    ->where('rj_no', $this->rjNo)
-                    ->update([
-                        'rj_status'  => 'I',
-                        'txn_status' => 'I',
-                    ]);
-
-                // Update lockstatus pasien → UGD
-                DB::table('skmst_pasiens')
-                    ->where('reg_no', $rjHdr->reg_no)
-                    ->update(['lockstatus' => 'UGD']);
-            });
-
-            $this->isFormLocked = true;
-            $this->txnStatus = 'I';
-            $this->hitungTotal();
-            $this->incrementVersion('kasir-rj');
-
-            $this->dispatch('toast', type: 'success', message: 'Transfer biaya RJ ke UGD berhasil.');
-            $this->dispatch('administrasi-rj.updated');
-        } catch (\RuntimeException $e) {
-            $this->dispatch('toast', type: 'error', message: $e->getMessage());
-        } catch (\Exception $e) {
-            $this->dispatch('toast', type: 'error', message: 'Gagal transfer ke UGD: ' . $e->getMessage());
-        }
-    }
-
-    /* ===============================
-     | BATAL TRANSFER UGD
-     =============================== */
-    public function batalTransferUGD(): void
-    {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Tu'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan transfer.');
-            return;
-        }
-
-        if (!$this->rjNo) {
-            $this->dispatch('toast', type: 'error', message: 'Data transaksi tidak ditemukan.');
-            return;
-        }
-
-        // Cari data transfer
-        $transfer = DB::table('sktxn_ugdbiayaselamadirjs')
-            ->where('rj_no', $this->rjNo)
-            ->first();
-
-        if (!$transfer) {
-            $this->dispatch('toast', type: 'error', message: 'Tidak ada data transfer untuk RJ ini.');
-            return;
-        }
-
-        $ugdRjNo = $transfer->rj_no_rsugd;
-
-        // Cek status UGD masih aktif
-        $ugdHdr = DB::table('sktxn_ugdhdrs')->where('rj_no', $ugdRjNo)->first();
-        if ($ugdHdr && $ugdHdr->rj_status !== 'A') {
-            $this->dispatch('toast', type: 'error', message: 'UGD #' . $ugdRjNo . ' sudah diproses (status: ' . $ugdHdr->rj_status . '). Tidak bisa dibatalkan.');
-            return;
-        }
-
-        // Cek UGD belum ada transaksi (semua komponen biaya + pembayaran)
-        $ugdAdaTransaksi =
-            DB::table('sktxn_ugdobats')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdlabs')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdrads')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdactemps')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdaccdocs')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdactparams')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdothers')->where('rj_no', $ugdRjNo)->exists()
-            || DB::table('sktxn_ugdcashins')->where('rj_no', $ugdRjNo)->exists();
-
-        if ($ugdAdaTransaksi) {
-            $this->dispatch('toast', type: 'error', message: 'UGD #' . $ugdRjNo . ' sudah ada transaksi (obat/lab/tindakan/lain-lain/pembayaran). Tidak bisa dibatalkan.');
-            return;
-        }
-
-        // Cek lab pending di RJ
-        if ($this->checkLabPending($this->rjNo, 'RJ')) {
-            $this->dispatch('toast', type: 'error', message: 'Hasil Lab RJ belum selesai, batal transfer tidak bisa dilakukan.');
-            return;
-        }
-
-        try {
-            DB::transaction(function () use ($ugdRjNo) {
-                $this->lockRJRow($this->rjNo);
-
-                $rjHdr = DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->first();
-                if (!$rjHdr || $rjHdr->rj_status !== 'I') {
-                    throw new \RuntimeException('Status RJ bukan Inap/Rujuk, tidak bisa dibatalkan.');
-                }
-
-                // Hapus data transfer
-                DB::table('sktxn_ugdbiayaselamadirjs')->where('rj_no', $this->rjNo)->delete();
-                DB::table('sktxn_ugdtempadmins')->where('tempadm_flag', 'RJ')->where('tempadm_ref', $this->rjNo)->delete();
-
-                // Hapus UGD header yang dibuat saat transfer
-                DB::table('sktxn_ugdhdrs')->where('rj_no', $ugdRjNo)->delete();
-
-                // Kembalikan status RJ → 'A'
-                DB::table('sktxn_rjhdrs')
-                    ->where('rj_no', $this->rjNo)
-                    ->update([
-                        'rj_status'  => 'A',
-                        'txn_status' => 'A',
-                    ]);
-
-                // Kembalikan lockstatus pasien → 'RJ'
-                DB::table('skmst_pasiens')
-                    ->where('reg_no', $rjHdr->reg_no)
-                    ->update(['lockstatus' => 'RJ']);
-            });
-
-            $this->isFormLocked = false;
-            $this->txnStatus = 'A';
-            $this->hitungTotal();
-            $this->incrementVersion('kasir-rj');
-
-            $this->dispatch('toast', type: 'success', message: 'Batal transfer berhasil. RJ kembali aktif.');
-            $this->dispatch('administrasi-rj.updated');
-        } catch (\RuntimeException $e) {
-            $this->dispatch('toast', type: 'error', message: $e->getMessage());
-        } catch (\Exception $e) {
-            $this->dispatch('toast', type: 'error', message: 'Gagal batal transfer: ' . $e->getMessage());
         }
     }
 
@@ -771,43 +539,19 @@ new class extends Component {
             <div class="space-y-3">
                 <div class="flex items-center justify-between">
                     <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
-                    @can('administrasi.batalTransfer')
+                    @can('administrasi.batalTransaksi')
                     <div class="flex gap-2">
-                        @if ($txnStatus === 'I')
-                            <x-confirm-button variant="warning" :action="'batalTransferUGD()'" title="Batal Transfer UGD"
-                                message="Yakin ingin membatalkan transfer ke UGD? Data UGD yang dibuat dari transfer akan dihapus dan RJ kembali aktif. Hanya bisa jika UGD belum ada transaksi (obat/lab/tindakan/lain-lain/pembayaran)."
-                                confirmText="Ya, batalkan transfer" cancelText="Batal">
-                                Batal Transfer UGD
-                            </x-confirm-button>
-                        @else
-                            <x-confirm-button variant="danger" :action="'batalTransaksi()'" title="Batal Transaksi"
-                                message="Yakin ingin membatalkan transaksi? Semua data pembayaran akan dihapus."
-                                confirmText="Ya, batalkan" cancelText="Batal">
-                                Batal Transaksi
-                            </x-confirm-button>
-                        @endif
+                        <x-confirm-button variant="danger" :action="'batalTransaksi()'" title="Batal Transaksi"
+                            message="Yakin ingin membatalkan transaksi? Semua data pembayaran akan dihapus."
+                            confirmText="Ya, batalkan" cancelText="Batal">
+                            Batal Transaksi
+                        </x-confirm-button>
                     </div>
                     @endcan
                 </div>
 
                 {{-- Keterangan status --}}
-                @if ($txnStatus === 'I')
-                    <div class="flex items-start gap-2 px-3 py-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-300">
-                        <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div>
-                            <p class="font-semibold">Status: Sudah ditransfer ke UGD</p>
-                            <p class="mt-1">Biaya RJ telah dipindahkan ke UGD. Jika perlu membatalkan transfer:</p>
-                            <ol class="mt-1 ml-4 space-y-0.5 list-decimal">
-                                <li>Pastikan di UGD <strong>belum ada transaksi</strong> apapun (obat, lab, tindakan, lain-lain, pembayaran).</li>
-                                <li>Pastikan <strong>hasil lab RJ sudah selesai</strong> (tidak ada lab pending).</li>
-                                <li>Klik tombol <strong>"Batal Transfer UGD"</strong> di atas, lalu konfirmasi.</li>
-                                <li>Status RJ akan kembali aktif dan bisa diproses ulang (bayar atau transfer ulang).</li>
-                            </ol>
-                        </div>
-                    </div>
-                @elseif ($txnStatus === 'L')
+                @if ($txnStatus === 'L')
                     <div class="flex items-start gap-2 px-3 py-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg dark:bg-emerald-900/20 dark:border-emerald-700 dark:text-emerald-300">
                         <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -887,11 +631,13 @@ new class extends Component {
 
                 {{-- Tombol Post --}}
                 <div class="flex gap-2 pb-0.5">
+                    @can('administrasi.posting')
                     <x-primary-button wire:click="postTransaksi" wire:loading.attr="disabled"
                         wire:target="postTransaksi">
                         <span wire:loading.remove wire:target="postTransaksi">Post Transaksi</span>
                         <span wire:loading wire:target="postTransaksi"><x-loading /></span>
                     </x-primary-button>
+                    @endcan
 
                     {{-- "Transfer ke UGD" dihapus — klinik pratama tidak ada UGD --}}
                 </div>

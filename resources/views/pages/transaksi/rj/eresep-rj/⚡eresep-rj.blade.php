@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,9 @@ use Carbon\Carbon;
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked]
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
     public string $activeTab = 'NonRacikan'; // tab aktif, default Non Racikan
@@ -33,6 +37,7 @@ new class extends Component {
     #[On('emr-rj.eresep.open')]
     public function openEresep(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.eresep.open'); // tab Terapi (eresep.tulis) & Copy Resep (rm.salinResep)
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -80,6 +85,7 @@ new class extends Component {
      =============================== */
     public function saveAllEreseptoTerapi(): void
     {
+        Gate::authorize('pintu.emr-rj.eresep.open');
         // 1. Guard: rjNo belum di-set
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'error', message: 'Transaksi tujuan belum ditentukan.');

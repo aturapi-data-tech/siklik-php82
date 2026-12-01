@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.medik.tambah');
         $this->dispatch('master.medik.openCreate');
     }
 
     public function openEdit(string $medikNo): void
     {
+        Gate::authorize('master.medik.ubah');
         $this->dispatch('master.medik.openEdit', medikNo: $medikNo);
     }
 
     public function requestDelete(string $medikNo): void
     {
+        Gate::authorize('master.medik.hapus');
         $this->dispatch('master.medik.requestDelete', medikNo: $medikNo);
     }
 
@@ -91,7 +95,9 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.medik.tambah')
                         <x-primary-button type="button" wire:click="openCreate">+ Tambah Alat Medis</x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -136,10 +142,14 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.medik.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->medik_no }}')" />
+                                            @endcan
 
+                                            @can('master.medik.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->medik_no . '\')'" title="Hapus Alat Medis"
                                                 message="Yakin hapus alat {{ $row->medik_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

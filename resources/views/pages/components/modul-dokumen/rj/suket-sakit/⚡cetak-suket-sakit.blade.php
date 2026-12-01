@@ -1,5 +1,6 @@
 <?php
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -17,8 +18,10 @@ new class extends Component {
      | OPEN & LANGSUNG CETAK
      =============================== */
     #[On('cetak-suket-sakit.open')]
+    // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjNo): mixed
     {
+        Gate::authorize('pintu.cetak-suket-sakit.open');
         $this->rjNo = $rjNo;
 
         // Ambil data JSON RJ dari DB

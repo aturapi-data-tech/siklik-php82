@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.cara-keluar.tambah');
         $this->dispatch('master.cara-keluar.openCreate');
     }
 
     public function openEdit(string $outNo): void
     {
+        Gate::authorize('master.cara-keluar.ubah');
         $this->dispatch('master.cara-keluar.openEdit', outNo: $outNo);
     }
 
     public function requestDelete(string $outNo): void
     {
+        Gate::authorize('master.cara-keluar.hapus');
         $this->dispatch('master.cara-keluar.requestDelete', outNo: $outNo);
     }
 
@@ -94,9 +98,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.cara-keluar.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Cara Keluar Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -127,10 +133,14 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.cara-keluar.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->out_no }}')" />
+                                            @endcan
 
+                                            @can('master.cara-keluar.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->out_no . '\')'" title="Hapus Cara Keluar"
                                                 message="Yakin hapus cara keluar {{ $row->out_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

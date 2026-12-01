@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -13,11 +15,14 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-obat-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $rjObat = [];
 
     // State inline editing
+    #[Locked] // diisi server saat mulai edit baris
     public ?int $editingDtl = null;
     public array $editRow = [];
 
@@ -135,6 +140,7 @@ new class extends Component {
      =============================== */
     public function insertObat(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -259,6 +265,7 @@ new class extends Component {
      =============================== */
     public function saveEdit(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -277,7 +284,7 @@ new class extends Component {
                 $expDateFormatted = Carbon::parse($this->editRow['expDate'])->format('Y-m-d H:i:s');
 
                 DB::table('sktxn_rjobats')
-                    ->where('rjobat_dtl', $this->editingDtl)
+                    ->where('rjobat_dtl', $this->editingDtl)->where('rj_no', $this->rjNo)
                     ->update([
                         'qty' => $this->editRow['qty'],
                         'rj_carapakai' => $this->editRow['carapakai'],
@@ -325,6 +332,9 @@ new class extends Component {
      =============================== */
     public function removeObat(int $rjobatDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -335,7 +345,7 @@ new class extends Component {
                 // Lock row RJ dulu
                 $this->lockRJRow($this->rjNo);
 
-                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->delete();
+                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjobatDtl)->where('rj_no', $this->rjNo)->delete();
 
                 $this->rjObat = collect($this->rjObat)->where('rjobatDtl', '!=', $rjobatDtl)->values()->toArray();
 

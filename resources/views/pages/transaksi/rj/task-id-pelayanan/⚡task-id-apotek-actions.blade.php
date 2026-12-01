@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -24,6 +26,7 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked] // diisi server di proses(); dipakai WHERE update
     public ?int $rjNo = null;
 
     /* ===============================
@@ -33,6 +36,7 @@ new class extends Component {
     #[On('task-id-apotek-proses-rj')]
     public function proses(int $rjNo, string $aksi): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek'); // tombol khusus halaman; dulu tanpa cek
         $this->rjNo = $rjNo;
 
         match ($aksi) {
@@ -57,6 +61,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskId6(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;
@@ -158,6 +163,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskId7(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;
@@ -231,6 +237,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskidAntrean(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.taskIdApotek');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;

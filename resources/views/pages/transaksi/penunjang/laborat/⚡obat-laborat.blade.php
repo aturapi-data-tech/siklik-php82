@@ -3,10 +3,13 @@
 use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Reactive;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
 
+    #[Locked]
     public string $checkupNo = '';
     #[Reactive]
     public string $labStatus = 'P';
@@ -79,6 +82,8 @@ new class extends Component {
      * ======================= */
     public function addObat(): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menambah obat, pemeriksaan sudah diproses.');
             return;
@@ -118,6 +123,8 @@ new class extends Component {
      * ======================= */
     public function deleteObatRow(int $id): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus obat, pemeriksaan sudah diproses.');
             return;
@@ -150,6 +157,7 @@ new class extends Component {
 ?>
 
 <div>
+    @php $bolehUbah = (bool) auth()->user()?->can('transaksi.penunjang.laborat.ubah'); @endphp
     <div class="space-y-4">
 
         @if ($labStatus !== 'P')
@@ -190,7 +198,7 @@ new class extends Component {
                 </div>
             </div>
             <div class="flex justify-end mt-3">
-                <x-primary-button type="button" wire:click="addObat" wire:loading.attr="disabled">
+                <x-primary-button type="button" wire:click="addObat" :disabled="!$bolehUbah" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="addObat"
                         class="flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor"
@@ -238,7 +246,7 @@ new class extends Component {
                             <td class="text-right">{{ number_format($ob['price'] ?? 0) }}</td>
                             <td class="ds-td-strong text-right">{{ number_format($subtotal) }}</td>
                             <td class="ds-c">
-                                @if ($labStatus === 'P')
+                                @if ($labStatus === 'P' && $bolehUbah)
                                     <x-hapus-button :action="'deleteObatRow(' . $ob['id'] . ')'" title="Hapus Obat"
                                         message="Yakin hapus obat ini?" />
                                 @endif

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -9,6 +11,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
     use WithRenderVersioningTrait;
+    #[Locked]
     public string $formMode = 'create'; // create|edit
     public array $renderVersions = [];
 protected array $renderAreas = ['modal'];
@@ -25,6 +28,7 @@ protected array $renderAreas = ['modal'];
     #[On('master.diagnosa.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.diagnosa.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -37,6 +41,7 @@ $this->incrementVersion('modal');
     #[On('master.diagnosa.openEdit')]
     public function openEdit(string $diagId): void
     {
+        Gate::authorize('master.diagnosa.ubah');
         $row = DB::table('skmst_mstdiags')->where('diag_id', $diagId)->first();
         if (!$row) {
             return;
@@ -106,8 +111,18 @@ $this->incrementVersion('modal');
         ];
     }
 
+    /**
+     * Celah ID record: `diagId` dipakai sebagai WHERE update di save(), jadi saat edit tak boleh
+     * diubah dari klien (inputnya disabled). Saat Tambah tetap bisa diketik.
+     */
+    public function updatingDiagId($value): void
+    {
+        abort_if($this->formMode !== 'create', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.diagnosa.tambah' : 'master.diagnosa.ubah');
         $data = $this->validate();
 
         $payload = [
@@ -133,6 +148,7 @@ $this->incrementVersion('modal');
     #[On('master.diagnosa.requestDelete')]
     public function deleteFromGrid(string $diagId): void
     {
+        Gate::authorize('master.diagnosa.hapus');
         try {
             // Cek apakah diagnosa sudah dipakai di tabel transaksi (Rekam Medis)
             $isUsed = DB::table('sktxn_rjhdrs')->where('diag_id', $diagId)->exists();

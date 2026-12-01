@@ -10,7 +10,9 @@ use App\Support\AksiRole;
 return [
     'nama' => 'Rujukan & Bridging PCare',
     'menu' => [
-        ['group' => 'Rujukan', 'groupOrder' => 13, 'order' => 2, 'route' => 'bridging.pcare', 'title' => 'Bridging PCare', 'desc' => 'Monitoring kirim pendaftaran/kunjungan PCare, tindakan, MCU, Prolanis & cek peserta BPJS', 'roles' => ['admin', 'mr', 'perawat', 'dokter'], 'badge' => 'PCR'],
+        ['group' => 'Rujukan', 'groupOrder' => 13, 'order' => 2, 'route' => 'bridging.pcare', 'aksi' => ['lihat'],
+            'khusus' => ['kirim' => ['Kirim / ubah / hapus data PCare (pendaftaran, kunjungan, tindakan, MCU, Prolanis)', ['admin', 'mr', 'perawat', 'dokter']]],
+            'title' => 'Bridging PCare', 'desc' => 'Monitoring kirim pendaftaran/kunjungan PCare, tindakan, MCU, Prolanis & cek peserta BPJS', 'roles' => ['admin', 'mr', 'perawat', 'dokter'], 'badge' => 'PCR'],
         ['group' => 'Rujukan', 'groupOrder' => 13, 'order' => 1, 'route' => 'rujukan.keluar', 'aksi' => ['lihat'], 'title' => 'Rujukan Keluar', 'desc' => 'Pemantauan rujukan berbasis kompetensi yang dikirim dari EMR Rawat Jalan (PCare-SISRUTE)', 'roles' => ['admin', 'dokter', 'mr'], 'badge' => 'RJK'],
     ],
     'aksiKhusus' => [

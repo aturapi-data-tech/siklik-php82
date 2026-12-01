@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.procedure.tambah');
         $this->dispatch('master.procedure.openCreate');
     }
 
     public function openEdit(string $procId): void
     {
+        Gate::authorize('master.procedure.ubah');
         $this->dispatch('master.procedure.openEdit', procId: $procId);
     }
 
     public function requestDelete(string $procId): void
     {
+        Gate::authorize('master.procedure.hapus');
         $this->dispatch('master.procedure.requestDelete', procId: $procId);
     }
 
@@ -95,9 +99,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.procedure.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Prosedur Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -128,11 +134,15 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.procedure.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->proc_id }}')" />
+                                            @endcan
 
+                                            @can('master.procedure.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->proc_id . '\')'"
                                                 title="Hapus Prosedur"
                                                 message="Yakin hapus prosedur {{ $row->proc_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

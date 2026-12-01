@@ -56,7 +56,9 @@ final class McuPcare
             foreach (array_keys($field) as $nama) {
                 $kunci = rtrim($nama, '*');
                 $nilai = $baris[$kunci] ?? '';
-                $isian[$kunci] = ($nilai === 0 || $nilai === '0' || $nilai === null) ? '' : (string) $nilai;
+                // 0 = "tidak diperiksa" hanya untuk field ANGKA; teks "0" adalah isian sah (temuan tes properti).
+                $kosong = $nilai === null || (!str_ends_with($nama, '*') && is_numeric($nilai) && (float) $nilai == 0);
+                $isian[$kunci] = $kosong ? '' : (string) $nilai;
             }
         }
 
@@ -77,7 +79,7 @@ final class McuPcare
                 $nilai = trim((string) ($isian[$kunci] ?? ''));
                 $badan[$kunci] = str_ends_with($nama, '*')
                     ? ($nilai !== '' ? $nilai : null)
-                    : (is_numeric(str_replace(',', '.', $nilai)) ? (float) str_replace(',', '.', $nilai) : 0);
+                    : (is_numeric(str_replace(',', '.', $nilai)) ? (float) str_replace(',', '.', $nilai) : 0.0);   // selalu float: kosong & "0" sama persis
             }
         }
 

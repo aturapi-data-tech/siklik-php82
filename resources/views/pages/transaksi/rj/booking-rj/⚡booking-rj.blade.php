@@ -1,9 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -49,6 +51,7 @@ new class extends Component {
     ];
 
     /* ─── Batal modal ─── */
+    #[Locked] // diisi server di openBatalModal(), dipakai WHERE konfirmasiBatal()
     public string $batalNobooking = '';
     public string $batalKeterangan = '';
 
@@ -119,6 +122,7 @@ new class extends Component {
      =============================== */
     public function setStatus(string $nobooking, string $status): void
     {
+        Gate::authorize('rawat-jalan.booking.ubah');
         DB::table('referensi_mobilejkn_bpjs')
             ->where('nobooking', $nobooking)
             ->update(['status' => $status]);
@@ -140,6 +144,7 @@ new class extends Component {
      =============================== */
     public function prosesCheckin(string $nobooking): void
     {
+        Gate::authorize('rawat-jalan.booking.tambah'); // checkin = membuat kunjungan RJ
         $now = Carbon::now(config('app.timezone'));
 
         $row = DB::table('referensi_mobilejkn_bpjs')->where('nobooking', $nobooking)->first();
@@ -319,6 +324,7 @@ new class extends Component {
      =============================== */
     public function openBatalModal(string $nobooking): void
     {
+        Gate::authorize('rawat-jalan.booking.hapus');
         $this->batalNobooking = $nobooking;
         $this->batalKeterangan = '';
         $this->dispatch('open-modal', name: 'batal-booking');
@@ -326,6 +332,7 @@ new class extends Component {
 
     public function konfirmasiBatal(): void
     {
+        Gate::authorize('rawat-jalan.booking.hapus');
         $this->validate(['batalKeterangan' => 'required|min:3'], [], ['batalKeterangan' => 'Keterangan Batal']);
 
         try {
@@ -661,7 +668,7 @@ new class extends Component {
                                     <td class="align-middle">
                                         <div class="flex items-center justify-center gap-1">
 
-                                            @if ($row->status !== 'Belum')
+                                            @if ($row->status !== 'Belum' && auth()->user()->can('rawat-jalan.booking.ubah'))
                                                 <button type="button"
                                                     wire:click="setStatus('{{ $row->nobooking }}', 'Belum')"
                                                     wire:loading.attr="disabled"
@@ -673,7 +680,7 @@ new class extends Component {
                                                 </button>
                                             @endif
 
-                                            @if ($row->status === 'Belum')
+                                            @if ($row->status === 'Belum' && auth()->user()->can('rawat-jalan.booking.tambah'))
                                                 <button type="button"
                                                     wire:click="prosesCheckin('{{ $row->nobooking }}')"
                                                     wire:loading.attr="disabled"
@@ -686,7 +693,7 @@ new class extends Component {
                                                 </button>
                                             @endif
 
-                                            @if ($row->status === 'Belum')
+                                            @if ($row->status === 'Belum' && auth()->user()->can('rawat-jalan.booking.hapus'))
                                                 <button type="button"
                                                     wire:click="openBatalModal('{{ $row->nobooking }}')"
                                                     title="Batal"

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public int    $qtyBox     = 0;
     public array  $renderVersions = [];
@@ -41,6 +45,7 @@ new class extends Component {
     #[On('master.product-non.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.product-non.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -53,6 +58,7 @@ new class extends Component {
     #[On('master.product-non.openEdit')]
     public function openEdit(string $productId): void
     {
+        Gate::authorize('master.product-non.ubah');
         $row = DB::table('skmst_productnons')->where('product_id', $productId)->first();
         if (!$row) return;
 
@@ -76,6 +82,7 @@ new class extends Component {
     #[On('master.product-non.toggleActive')]
     public function toggleActive(string $productId): void
     {
+        Gate::authorize('master.product-non.ubah');
         $cur = (string) DB::table('skmst_productnons')->where('product_id', $productId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_productnons')->where('product_id', $productId)->update(['active_status' => $next]);
@@ -87,6 +94,7 @@ new class extends Component {
     #[On('master.product-non.requestDelete')]
     public function deleteProductNon(string $productId): void
     {
+        Gate::authorize('master.product-non.hapus');
         try {
             $isUsed = DB::table('sktxn_rcvdtlnons')->where('product_id', $productId)->exists();
             if ($isUsed) {
@@ -113,6 +121,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.product-non.tambah' : 'master.product-non.ubah');
         $rules = [
             'form.product_name'  => 'required|string|max:150',
             'form.uom_id'        => 'nullable|string|max:20',

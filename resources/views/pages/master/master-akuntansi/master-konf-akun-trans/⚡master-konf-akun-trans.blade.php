@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.konf-akun-trans.tambah');
         $this->dispatch('master.konf-akun-trans.openCreate');
     }
 
     public function openEdit(string $confId): void
     {
+        Gate::authorize('master.konf-akun-trans.ubah');
         $this->dispatch('master.konf-akun-trans.openEdit', confId: $confId);
     }
 
     public function requestDelete(string $confId): void
     {
+        Gate::authorize('master.konf-akun-trans.hapus');
         $this->dispatch('master.konf-akun-trans.requestDelete', confId: $confId);
     }
 
@@ -88,9 +92,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.konf-akun-trans.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Konfigurasi
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -119,11 +125,15 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-1">
+                                            @can('master.konf-akun-trans.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->conf_id }}')" />
+                                            @endcan
+                                            @can('master.konf-akun-trans.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->conf_id . '\')'"
                                                 title="Hapus Konfigurasi"
                                                 message="Yakin hapus konfigurasi {{ $row->conf_id }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

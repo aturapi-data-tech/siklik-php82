@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -29,6 +33,7 @@ new class extends Component {
     #[On('master.group-akun.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.group-akun.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -39,6 +44,7 @@ new class extends Component {
     #[On('master.group-akun.openEdit')]
     public function openEdit(string $graId): void
     {
+        Gate::authorize('master.group-akun.ubah');
         $row = DB::table('skacc_gr_accountses')->where('gra_id', $graId)->first();
         if (!$row) return;
 
@@ -59,6 +65,7 @@ new class extends Component {
     #[On('master.group-akun.requestDelete')]
     public function deleteGroupAkun(string $graId): void
     {
+        Gate::authorize('master.group-akun.hapus');
         try {
             $deleted = DB::table('skacc_gr_accountses')->where('gra_id', $graId)->delete();
             if ($deleted === 0) {
@@ -79,6 +86,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.group-akun.tambah' : 'master.group-akun.ubah');
         $rules = [
             'form.gra_id'     => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skacc_gr_accountses,gra_id'

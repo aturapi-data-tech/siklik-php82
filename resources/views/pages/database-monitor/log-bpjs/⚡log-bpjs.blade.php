@@ -54,7 +54,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->check() && auth()->user()->hasAnyRole(['Admin']), 403);
+        abort_unless(auth()->user()?->can('database-monitor.log-bpjs.lihat'), 403);
 
         if (empty($this->dateFrom)) {
             $this->dateFrom = now()->startOfDay()->format('Y-m-d');

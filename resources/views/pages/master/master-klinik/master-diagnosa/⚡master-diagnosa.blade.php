@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -38,11 +39,13 @@ new class extends Component {
      * ------------------------- */
     public function openCreate(): void
     {
+        Gate::authorize('master.diagnosa.tambah');
         $this->dispatch('master.diagnosa.openCreate');
     }
 
     public function openEdit(string $diagId): void
     {
+        Gate::authorize('master.diagnosa.ubah');
         $this->dispatch('master.diagnosa.openEdit', diagId: $diagId);
     }
 
@@ -51,6 +54,7 @@ new class extends Component {
     * ------------------------- */
     public function requestDelete(string $diagId): void
     {
+        Gate::authorize('master.diagnosa.hapus');
         $this->dispatch('master.diagnosa.requestDelete', diagId: $diagId);
     }
 
@@ -60,6 +64,7 @@ new class extends Component {
      * ------------------------- */
     public function importBpjs(): void
     {
+        Gate::authorize('master.diagnosa.tambah');
         $keyword = trim($this->searchKeyword);
         if (mb_strlen($keyword) < 2) {
             $this->dispatch('toast', type: 'warning',
@@ -202,16 +207,20 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.diagnosa.tambah')
                         <x-secondary-button type="button" wire:click="importBpjs"
                             wire:loading.attr="disabled" wire:target="importBpjs"
                             title="Import diagnosa dari BPJS PCare berdasarkan kata kunci pencarian">
                             <span wire:loading.remove wire:target="importBpjs">Import BPJS</span>
                             <span wire:loading wire:target="importBpjs">Importing...</span>
                         </x-secondary-button>
+                        @endcan
 
+                        @can('master.diagnosa.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Diagnosa Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -246,10 +255,14 @@ new class extends Component {
                                     <td class="ds-td-strong">{{ $row->diag_desc }}</td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.diagnosa.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->diag_id }}')" />
+                                            @endcan
 
+                                            @can('master.diagnosa.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->diag_id . '\')'" title="Hapus Diagnosa"
                                                 message="Yakin hapus data diagnosa {{ $row->diag_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

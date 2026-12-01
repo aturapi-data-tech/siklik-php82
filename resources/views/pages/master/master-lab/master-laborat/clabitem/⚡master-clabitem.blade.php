@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -47,6 +48,7 @@ new class extends Component {
     /* --- Dispatch ke actions --- */
     public function openCreateClabitem(): void
     {
+        Gate::authorize('master.laborat.tambah');
         if (!$this->selectedClabId) {
             return;
         }
@@ -55,11 +57,13 @@ new class extends Component {
 
     public function openEditClabitem(string $clabitemId, string $clabId, string $productId): void
     {
+        Gate::authorize('master.laborat.ubah');
         $this->dispatch('master.laborat.openEditClabitem', clabitemId: $clabitemId, clabId: $clabId, productId: $productId);
     }
 
     public function requestDeleteClabitem(string $clabitemId, string $clabId, string $productId): void
     {
+        Gate::authorize('master.laborat.hapus');
         $this->dispatch('master.laborat.deleteClabitem', clabitemId: $clabitemId, clabId: $clabId, productId: $productId);
     }
 
@@ -147,9 +151,11 @@ new class extends Component {
                                 <option value="50">50</option>
                             </x-select-input>
                         </div>
+                        @can('master.laborat.tambah')
                         <x-primary-button type="button" wire:click="openCreateClabitem">
                             + Tambah Pemeriksaan
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -321,11 +327,15 @@ new class extends Component {
                                     {{-- AKSI --}}
                                     <td class="align-top">
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.laborat.ubah')
                                             <x-action-edit wire:click="openEditClabitem('{{ $item->clabitem_id }}', '{{ $item->clab_id }}', '{{ $item->product_id }}')" />
+                                            @endcan
 
+                                            @can('master.laborat.hapus')
                                             <x-action-delete :action="'requestDeleteClabitem(\'' . $item->clabitem_id . '\', \'' . $item->clab_id . '\', \'' . $item->product_id . '\')'"
                                                 title="Hapus Item"
                                                 message="Yakin hapus item {{ $item->clabitem_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

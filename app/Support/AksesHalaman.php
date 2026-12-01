@@ -60,7 +60,7 @@ class AksesHalaman
     /**
      * PINTU MODAL — siapa yang sah membuka sebuah modal lewat event-nya.
      *
-     * Masalahnya: tombol pembuka sudah dijaga (`@can` + `#[Authorize]` di method `open*`), tapi
+     * Masalahnya: tombol pembuka sudah dijaga (`@can` + `Gate::authorize()` di method `open*`), tapi
      * komponen modal mendengar event (`#[On('emr-rj.administrasi.open')]`) yang bisa dipicu
      * langsung dari console browser. Satu modal dibuka dari BANYAK halaman dengan hak berbeda,
      * jadi listener-nya dijaga dengan GABUNGAN: lolos bila punya SALAH SATU entri di bawah.
@@ -70,10 +70,8 @@ class AksesHalaman
      *  - `pintu:<event lain>` — rujukan: siapa pun yang lolos pintu itu (modal yang dibuka
      *    dari DALAM modal lain, mis. E-Resep RI dari dalam EMR RI).
      *
-     * Listener: `#[Authorize('pintu.<event>')]` (Gate didaftarkan otomatis dari katalog ini).
-     * Mode `log` (config akses.mode): pembuka di luar daftar tetap diizinkan tapi dicatat ke
-     * storage/logs/akses-halaman-*.log — supaya pembuka sah yang belum terpetakan ketahuan
-     * sebelum mode `tolak`. Menambah pembuka baru = tambah entrinya di sini.
+     * Listener: `Gate::authorize('pintu.<event>')` di baris pertama (Gate didaftarkan otomatis dari katalog ini).
+     * Pembuka di luar daftar DITOLAK dan dicatat ke storage/logs/akses-halaman-*.log. Menambah pembuka baru = tambah entrinya di sini.
      *
      * Definisinya di berkas program app/Akses/Program/<Kelompok>/*.php (kunci 'pintu').
      *
@@ -281,8 +279,7 @@ class AksesHalaman
     }
 
     /**
-     * Untuk Gate `pintu.<event>`: di mode `log` pembuka tak terdaftar tetap boleh tapi dicatat
-     * (pembuka sah yang belum terpetakan ketahuan dari log); di mode `tolak` ditolak.
+     * Untuk Gate `pintu.<event>`: pembuka tak terdaftar ditolak dan dicatat (satu baris per user/pintu/hari).
      */
     public static function gatePintu(?User $user, string $event): bool
     {
@@ -292,14 +289,13 @@ class AksesHalaman
 
         $kunci = 'akses-pintu:' . ($user?->id ?? '-') . ':' . $event . ':' . now()->format('Ymd');
         if (Cache::add($kunci, 1, now()->endOfDay())) Log::channel('akses')->warning('Pintu modal di luar hak', [
-            'mode' => config('akses.mode'),
             'user_id' => $user?->id,
             'roles' => $user?->getRoleNames()->implode(', '),
             'pintu' => $event,
             'url' => request()->header('referer') ?: request()->fullUrl(),
         ]);
 
-        return config('akses.mode') !== 'tolak';
+        return false;
     }
 
     /** Route dikenal oleh aturan akses (ada di menu, induk, atau terbuka)? */

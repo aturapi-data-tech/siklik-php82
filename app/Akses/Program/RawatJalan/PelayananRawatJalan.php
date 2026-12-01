@@ -8,6 +8,8 @@
 return [
     'nama' => 'Pelayanan Rawat Jalan',
     'menu' => [
-        ['group' => 'Rawat Jalan', 'groupOrder' => 7, 'order' => 3, 'route' => 'rawat-jalan.pelayanan', 'title' => 'Pelayanan Rawat Jalan', 'desc' => 'EMR poli — anamnesis, pemeriksaan, diagnosa & resep oleh dokter/perawat', 'roles' => ['admin', 'dokter', 'perawat'], 'badge' => 'PEL-RJ'],
+        ['group' => 'Rawat Jalan', 'groupOrder' => 7, 'order' => 3, 'route' => 'rawat-jalan.pelayanan', 'aksi' => ['lihat'], 'title' => 'Pelayanan Rawat Jalan', 'desc' => 'EMR poli — anamnesis, pemeriksaan, diagnosa & resep oleh dokter/perawat', 'roles' => ['admin', 'dokter', 'perawat'], 'badge' => 'PEL-RJ'],
     ],
+    // Halaman daftar yang hanya membuka modul: tombolnya = aksi khusus emr.buka / dokumen.buka /
+    // administrasi.buka / antrean.taskId (nama Gate lama, lihat berkas program masing-masing).
 ];

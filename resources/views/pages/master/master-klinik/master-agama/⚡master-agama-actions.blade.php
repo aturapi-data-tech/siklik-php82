@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.agama.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.agama.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.agama.openEdit')]
     public function openEdit(int $relId): void
     {
+        Gate::authorize('master.agama.ubah');
         $row = DB::table('skmst_religions')->where('rel_id', $relId)->first();
         if (!$row) return;
 
@@ -60,6 +66,7 @@ new class extends Component {
     #[On('master.agama.requestDelete')]
     public function deleteAgama(int $relId): void
     {
+        Gate::authorize('master.agama.hapus');
         try {
             $deleted = DB::table('skmst_religions')->where('rel_id', $relId)->delete();
             if ($deleted === 0) {
@@ -81,6 +88,7 @@ new class extends Component {
     // ─── Save ─────────────────────────────────────────────────────────────────
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.agama.tambah' : 'master.agama.ubah');
         $rules = [
             'form.rel_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:99|unique:skmst_religions,rel_id'

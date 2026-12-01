@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // diisi server di openAdministrasiPasien(); dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
     public array $renderVersions = [];
@@ -57,6 +61,7 @@ new class extends Component {
     #[On('emr-rj.administrasi.open')]
     public function openAdministrasiPasien(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open'); // Pelayanan/EMR, Kasir RJ, Antrian Apotek RJ
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -189,6 +194,12 @@ new class extends Component {
      =============================== */
     public function setSelesaiAdministrasiStatus(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
+        // Nomor dari klien harus kunjungan yang sedang dibuka modal ini.
+        if ($rjNo !== (int) $this->rjNo) {
+            throw new \Illuminate\Auth\Access\AuthorizationException();
+        }
+
         try {
             DB::transaction(function () use ($rjNo) {
                 // 1. Lock row dulu — findData() akan update sktxn_rjhdrs di dalam transaksi ini
@@ -286,6 +297,7 @@ new class extends Component {
      =============================== */
     public function saveAdminPrices(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if (!$this->rjNo) {
             return;
         }

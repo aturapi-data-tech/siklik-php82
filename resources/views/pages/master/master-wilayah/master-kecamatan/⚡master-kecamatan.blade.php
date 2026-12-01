@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,16 +28,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.kecamatan.tambah');
         $this->dispatch('master.kecamatan.openCreate');
     }
 
     public function openEdit(int $kecId): void
     {
+        Gate::authorize('master.kecamatan.ubah');
         $this->dispatch('master.kecamatan.openEdit', kecId: $kecId);
     }
 
     public function requestDelete(int $kecId): void
     {
+        Gate::authorize('master.kecamatan.hapus');
         $this->dispatch('master.kecamatan.requestDelete', kecId: $kecId);
     }
 
@@ -121,9 +125,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.kecamatan.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Kecamatan
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -152,11 +158,15 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.kecamatan.ubah')
                                             <x-action-edit wire:click="openEdit({{ $row->kec_id }})" />
+                                            @endcan
 
+                                            @can('master.kecamatan.hapus')
                                             <x-action-delete :action="'requestDelete(' . $row->kec_id . ')'"
                                                 title="Hapus Kecamatan"
                                                 message="Yakin hapus kecamatan {{ $row->kec_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

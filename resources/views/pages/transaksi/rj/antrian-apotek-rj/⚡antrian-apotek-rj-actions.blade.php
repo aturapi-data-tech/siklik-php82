@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
+    #[Locked] // diisi server saat modal telaah dibuka; dipakai WHERE simpan
     public ?string $rjNo = null;
+    #[Locked]
     public bool $isFormLocked = false;
     public array $dataDaftarPoliRJ = [];
 
@@ -31,12 +35,14 @@ new class extends Component {
     #[On('antrian-apotek.telaah-resep.open')]
     public function openTelaahResep(string $rjNo): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         $this->openTelaahUnified($rjNo);
     }
 
     #[On('antrian-apotek.telaah-obat.open')]
     public function openTelaahObat(string $rjNo): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         $this->openTelaahUnified($rjNo);
     }
 
@@ -56,6 +62,7 @@ new class extends Component {
      =============================== */
     public function saveTelaahResep(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only.');
             return;
@@ -93,6 +100,7 @@ new class extends Component {
      =============================== */
     public function ttdTelaahResep(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if (!auth()->user()->hasRole('Apoteker')) {
             $this->dispatch('toast', type: 'error', message: 'Hanya Apoteker yang dapat melakukan TTD-E Telaah Resep.');
             return;
@@ -140,6 +148,7 @@ new class extends Component {
      =============================== */
     public function saveTelaahObat(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only.');
             return;
@@ -177,6 +186,7 @@ new class extends Component {
      =============================== */
     public function ttdTelaahObat(): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if (!auth()->user()->hasRole('Apoteker')) {
             $this->dispatch('toast', type: 'error', message: 'Hanya Apoteker yang dapat melakukan TTD-E Telaah Obat.');
             return;

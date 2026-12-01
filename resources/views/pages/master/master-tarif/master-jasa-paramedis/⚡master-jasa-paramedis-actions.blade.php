@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -29,6 +33,7 @@ new class extends Component {
     #[On('master.jasa-paramedis.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.jasa-paramedis.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.jasa-paramedis.openEdit')]
     public function openEdit(string $pactId): void
     {
+        Gate::authorize('master.jasa-paramedis.ubah');
         $row = DB::table('skmst_actparamedics')->where('pact_id', $pactId)->first();
         if (!$row) return;
 
@@ -61,6 +67,7 @@ new class extends Component {
     #[On('master.jasa-paramedis.toggleActive')]
     public function toggleActive(string $pactId): void
     {
+        Gate::authorize('master.jasa-paramedis.ubah');
         $cur = (string) DB::table('skmst_actparamedics')->where('pact_id', $pactId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_actparamedics')->where('pact_id', $pactId)->update(['active_status' => $next]);
@@ -72,6 +79,7 @@ new class extends Component {
     #[On('master.jasa-paramedis.requestDelete')]
     public function deleteJasaDokter(string $pactId): void
     {
+        Gate::authorize('master.jasa-paramedis.hapus');
         try {
             $isUsed = DB::table('sktxn_rjactparams')->where('pact_id', $pactId)->exists();
             if ($isUsed) {
@@ -98,6 +106,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.jasa-paramedis.tambah' : 'master.jasa-paramedis.ubah');
         $rules = [
             'form.pact_id'     => $this->formMode === 'create'
                 ? 'required|string|max:10|regex:/^[A-Z0-9_-]+$/|unique:skmst_actparamedics,pact_id'

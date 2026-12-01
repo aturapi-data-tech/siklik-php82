@@ -32,7 +32,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->check() && auth()->user()->hasAnyRole(['Admin']), 403);
+        abort_unless(auth()->user()?->can('database-monitor.user-online.lihat'), 403);
         $this->refresh();
     }
 

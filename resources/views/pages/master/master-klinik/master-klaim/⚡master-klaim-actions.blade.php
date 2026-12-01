@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.klaim.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.klaim.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -39,6 +44,7 @@ new class extends Component {
     #[On('master.klaim.openEdit')]
     public function openEdit(string $klaimId): void
     {
+        Gate::authorize('master.klaim.ubah');
         $row = DB::table('skmst_klaimtypes')->where('klaim_id', $klaimId)->first();
         if (!$row) return;
 
@@ -59,6 +65,7 @@ new class extends Component {
     #[On('master.klaim.requestDelete')]
     public function deleteKlaim(string $klaimId): void
     {
+        Gate::authorize('master.klaim.hapus');
         try {
             $isUsed = DB::table('sktxn_rjhdrs')->where('klaim_id', $klaimId)->exists();
             if ($isUsed) {
@@ -85,6 +92,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.klaim.tambah' : 'master.klaim.ubah');
         $rules = [
             'form.klaim_id'     => $this->formMode === 'create'
                 ? 'required|string|max:5|regex:/^[A-Z0-9]+$/|unique:skmst_klaimtypes,klaim_id'

@@ -10,7 +10,9 @@
 // BPJS, dan tabel siklik tidak dimigrasi) — dipilih langsung oleh petugas.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Support\Pcare\EmrPcare;
@@ -22,7 +24,9 @@ use App\Http\Traits\BPJS\PcareLayananTrait;
 new class extends Component {
     use EmrRJTrait, PcareTrait, PcareLayananTrait;
 
+    #[Locked] // diisi server di buka()
     public string $rjNo = '';
+    #[Locked]
     public string $noKunjungan = '';
     public string $judul = '';
     public string $tglPelayanan = '';
@@ -113,6 +117,7 @@ new class extends Component {
 
     public function simpanTindakan(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $ref = $this->refTerpilih();
         if ($ref === []) {
             $this->dispatch('toast', type: 'error', message: 'Pilih tindakan dari referensi BPJS.');
@@ -143,6 +148,7 @@ new class extends Component {
 
     public function hapusTindakan(string $kdTindakanSK): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusTindakan($kdTindakanSK, $this->noKunjungan);
         $this->toastHasil($hasil, 'Hapus tindakan');
         if ($hasil['ok']) {
@@ -166,6 +172,7 @@ new class extends Component {
 
     public function simpanMcu(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $badan = McuPcare::badan($this->formMcu, $this->noKunjungan, $this->tglPelayanan, $this->kdMcu);
         $hasil = $this->pcareSimpanMcu($badan);
         $this->toastHasil($hasil, $this->kdMcu ? 'Edit MCU' : 'Simpan MCU');
@@ -176,6 +183,7 @@ new class extends Component {
 
     public function hapusMcu(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         if (!$this->kdMcu) {
             return;
         }
@@ -270,9 +278,11 @@ new class extends Component {
                             @if ($formTindakan['kdTindakanSK'])
                                 <x-secondary-button type="button" wire:click="resetFormTindakan">Batal Edit</x-secondary-button>
                             @endif
+                            @can('bridging.pcare.kirim')
                             <x-primary-button type="button" wire:click="simpanTindakan" wire:loading.attr="disabled" wire:target="simpanTindakan">
                                 {{ $formTindakan['kdTindakanSK'] ? 'Simpan Perubahan' : 'Tambah Tindakan' }}
                             </x-primary-button>
+                            @endcan
                         </div>
                     </div>
 
@@ -293,8 +303,10 @@ new class extends Component {
                                     <td class="ds-c">
                                         <div class="flex justify-center gap-1">
                                             <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="ubahTindakan({{ $i }})">Edit</x-outline-button>
+                                            @can('bridging.pcare.kirim')
                                             <x-hapus-button action="hapusTindakan('{{ $t['kdTindakanSK'] ?? '' }}')" title="Hapus Tindakan"
                                                 message="Hapus tindakan {{ $t['nmTindakan'] ?? '' }} dari kunjungan PCare?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>
@@ -330,6 +342,7 @@ new class extends Component {
                             </div>
                         @endforeach
                     </div>
+                    @can('bridging.pcare.kirim')
                     <div class="flex justify-end gap-2 mt-3">
                         @if ($kdMcu)
                             <x-hapus-button action="hapusMcu" title="Hapus MCU" message="Hapus data MCU kunjungan ini di PCare?" label="Hapus MCU" />
@@ -338,6 +351,7 @@ new class extends Component {
                             {{ $kdMcu ? 'Simpan Perubahan MCU' : 'Kirim MCU' }}
                         </x-primary-button>
                     </div>
+                    @endcan
                 </section>
             </div>
 

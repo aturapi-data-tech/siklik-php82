@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination;
@@ -181,14 +182,18 @@ new class extends Component {
      * ======================= */
     public function openViewPDF(string $file): void
     {
+        Gate::authorize('penunjang.lihatBerkas');
+
         if (empty($file)) {
             $this->dispatch('toast', type: 'warning', message: 'File tidak tersedia.');
             return;
         }
 
-        $fullPath = storage_path('/penunjang/upload/' . ltrim($file, '/'));
+        // Nama berkas dari klien: tolak yang keluar dari folder upload (../).
+        $folder = realpath(storage_path('penunjang/upload'));
+        $fullPath = realpath(storage_path('/penunjang/upload/' . ltrim($file, '/')));
 
-        if (!file_exists($fullPath)) {
+        if (!$folder || !$fullPath || !str_starts_with($fullPath, $folder . DIRECTORY_SEPARATOR) || !file_exists($fullPath)) {
             $this->dispatch('toast', type: 'error', message: 'File tidak ditemukan di server.');
             return;
         }

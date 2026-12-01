@@ -4,12 +4,15 @@
 // Trigger dari parent: dispatch event 'daftar-rj.satu-sehat.open' dengan rjNo.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked]
     public ?string $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -44,9 +47,11 @@ new class extends Component {
     ];
 
     /** Sisa langkah yang belum dijalankan; kosong = tidak ada rantai berjalan. */
+    #[Locked]
     public array $antrianKirim = [];
 
     /** Langkah yang sedang ditunggu kabarnya. Dikosongkan begitu kabarnya datang. */
+    #[Locked]
     public string $langkahAktif = '';
 
     /** Jumlah langkah, dipakai teks konfirmasi supaya tak pernah basi. */
@@ -57,6 +62,7 @@ new class extends Component {
 
     public function kirimSemua(): void
     {
+        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }
@@ -135,6 +141,7 @@ new class extends Component {
     #[On('daftar-rj.satu-sehat.open')]
     public function handleOpenSatuSehat(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         // Antrean SELALU direset saat modal dibuka. Rantai yang tersangkut pada
         // pasien sebelumnya tidak boleh ikut terbawa: langkah berikutnya akan
         // dikirim atas nama pasien yang SEDANG dibuka, bukan pemilik aslinya.

@@ -5,12 +5,15 @@ use Livewire\WithPagination;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use App\Support\KategoriNilaiRujukanLab;
 
 new class extends Component {
     use WithPagination;
 
+    #[Locked]
     public string $checkupNo = '';
     public string $sex = '';
     #[Reactive]
@@ -268,6 +271,8 @@ new class extends Component {
      * ======================= */
     public function tambahItemTerpilih(): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menambah item, pemeriksaan sudah diproses.');
             return;
@@ -339,6 +344,8 @@ new class extends Component {
      * ======================= */
     public function updateLabResult(int $checkupDtl, ?string $value): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         // Hanya bisa input hasil saat status C (proses)
         if ($this->labStatus !== 'C') {
             $this->dispatch('toast', type: 'warning', message: $this->labStatus === 'P' ? 'Proses administrasi dulu sebelum input hasil.' : 'Hasil LAB sudah disimpan, tidak bisa diubah.');
@@ -482,6 +489,8 @@ new class extends Component {
      * ======================= */
     public function importMindray(): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if (empty($this->checkupNo)) {
             return;
         }
@@ -661,6 +670,8 @@ new class extends Component {
      * ======================= */
     public function deleteDtlRow(int $checkupDtl): void
     {
+        Gate::authorize('transaksi.penunjang.laborat.ubah');
+
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus item, pemeriksaan sudah diproses.');
             return;
@@ -702,6 +713,7 @@ new class extends Component {
 ?>
 
 <div>
+    @php $bolehUbah = (bool) auth()->user()?->can('transaksi.penunjang.laborat.ubah'); @endphp
     <div class="space-y-4">
 
         {{-- STATUS INFO --}}
@@ -751,7 +763,7 @@ new class extends Component {
                             </svg>
                             {{ count($selectedItems) }} item dipilih
                         </span>
-                        <x-primary-button type="button" wire:click="tambahItemTerpilih"
+                        <x-primary-button type="button" wire:click="tambahItemTerpilih" :disabled="!$bolehUbah"
                             wire:loading.attr="disabled" wire:target="tambahItemTerpilih">
                             <span wire:loading.remove wire:target="tambahItemTerpilih" class="flex items-center gap-1.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -825,7 +837,7 @@ new class extends Component {
         @endif
 
         {{-- TOMBOL MINDRAY (hanya saat status C) --}}
-        @if ($labStatus === 'C')
+        @if ($labStatus === 'C' && $bolehUbah)
         <div class="flex items-center gap-2">
             <x-secondary-button type="button" wire:click="importMindray" wire:loading.attr="disabled"
                 wire:target="importMindray"
@@ -889,8 +901,10 @@ new class extends Component {
                                     Rp {{ number_format($dtl['price'] ?? 0) }}
                                 </td>
                                 <td class="ds-c">
+                                    @if ($bolehUbah)
                                     <x-hapus-button :action="'deleteDtlRow(' . $dtl['checkup_dtl'] . ')'" title="Hapus Item"
                                         message="Yakin hapus item ini?" />
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -975,6 +989,7 @@ new class extends Component {
                                         @if ($hasilTertutup)
                                             <x-select-input
                                                 wire:change="updateLabResult({{ $dtl['checkup_dtl'] }}, $event.target.value)"
+                                                :disabled="!$bolehUbah"
                                                 x-on:hasil-lab-ditolak.window="if ($event.detail.checkupDtl == {{ $dtl['checkup_dtl'] }}) $el.value = $event.detail.nilaiLama"
                                                 x-ref="hasil{{ $idx }}"
                                                 x-on:keydown.enter.prevent="$nextTick(() => $refs.hasil{{ $idx + 1 }}?.focus())"
@@ -992,6 +1007,7 @@ new class extends Component {
                                             <x-text-input type="text"
                                                 value="{{ $dtl['lab_result'] ?? '' }}"
                                                 wire:change="updateLabResult({{ $dtl['checkup_dtl'] }}, $event.target.value)"
+                                                :disabled="!$bolehUbah"
                                                 x-on:hasil-lab-ditolak.window="if ($event.detail.checkupDtl == {{ $dtl['checkup_dtl'] }}) $el.value = $event.detail.nilaiLama"
                                                 x-ref="hasil{{ $idx }}"
                                                 x-on:keydown.enter.prevent="$event.target.blur(); $nextTick(() => $refs.hasil{{ $idx + 1 }}?.focus())"

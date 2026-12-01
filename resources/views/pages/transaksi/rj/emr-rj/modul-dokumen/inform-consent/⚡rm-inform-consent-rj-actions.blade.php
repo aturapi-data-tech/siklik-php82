@@ -2,7 +2,9 @@
 // resources/views/pages/transaksi/rj/emr-rj/modul-dokumen/inform-consent/rm-inform-consent-rj-actions.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
@@ -15,14 +17,18 @@ use App\Support\TtdPasien;
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, DokumenViewSupportTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked]
     public ?int $rjNo = null;
+    #[Locked]
     public bool $disabled = false;
     /**
      * Dokumen EMR penuh (datadaftarpolirj_json) sengaja TIDAK disimpan di properti publik —
      * ikut snapshot Livewire bolak-balik tiap request. Modul ini cukup `consentList` + No RM;
      * untuk menyimpan, dokumen utuh dibaca ulang dari DB di dalam transaksi + lock.
      */
+    #[Locked]
     public ?string $regNo = null;
 
     public array $renderVersions = [];
@@ -73,6 +79,7 @@ new class extends Component {
     public string $layar = 'daftar';
 
     // Kunci entri yang sedang dilanjutkan = nilai signatureDate (stabil, bukan index array).
+    #[Locked]
     public ?string $editingKey = null;
 
     // ── Layar "Lihat" (preview read-only = render blade cetak ke iframe) ──
@@ -194,6 +201,7 @@ new class extends Component {
      =============================== */
     public function setSignature(string $dataUrl): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -213,6 +221,7 @@ new class extends Component {
 
     public function setSignatureSaksi(string $dataUrl): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -235,6 +244,7 @@ new class extends Component {
      =============================== */
     public function setDokterPenjelas(): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only.');
             return;
@@ -297,11 +307,13 @@ new class extends Component {
     #[On('save-rm-inform-consent-rj')]
     public function addConsent(): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         $this->saveDraft();
     }
 
     public function saveDraft(): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only, tidak dapat menyimpan.');
             return;
@@ -484,6 +496,7 @@ new class extends Component {
      =============================== */
     public function bukaKunci(string $signatureDate): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if (!auth()->user()?->can('dokumen.bukaKunci')) {
             $this->dispatch('toast', type: 'error', message: 'Anda tidak berwenang membuka kunci dokumen.');
             return;
@@ -553,6 +566,7 @@ new class extends Component {
      =============================== */
     public function hapus(string $signatureDate): void
     {
+        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         // Gate dua lapis: @can('dokumen.hapus') di tombol TIDAK cukup — wire:click
         // memanggil method publik, jadi guard server ini statement PERTAMA.
         if (!auth()->user()?->can('dokumen.hapus')) {

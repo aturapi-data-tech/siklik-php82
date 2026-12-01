@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,21 +28,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.uom.tambah');
         $this->dispatch('master.uom.openCreate');
     }
 
     public function openEdit(string $uomId): void
     {
+        Gate::authorize('master.uom.ubah');
         $this->dispatch('master.uom.openEdit', uomId: $uomId);
     }
 
     public function requestDelete(string $uomId): void
     {
+        Gate::authorize('master.uom.hapus');
         $this->dispatch('master.uom.requestDelete', uomId: $uomId);
     }
 
     public function toggleActive(string $uomId): void
     {
+        Gate::authorize('master.uom.ubah');
         $this->dispatch('master.uom.toggleActive', uomId: $uomId);
     }
 
@@ -115,9 +120,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.uom.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Satuan
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -142,19 +149,23 @@ new class extends Component {
                                     <td class="ds-td-token">{{ $row->uom_id }}</td>
                                     <td class="ds-td-strong">{{ $row->uom_desc }}</td>
                                     <td>
-                                        <x-toggle :current="(string) $row->active_status" trueValue="1" falseValue="0"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.uom.ubah')" :current="(string) $row->active_status" trueValue="1" falseValue="0"
                                             wireClick="toggleActive('{{ $row->uom_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'AKTIF' : 'NONAKTIF' }}
                                         </x-toggle>
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.uom.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->uom_id }}')" />
+                                            @endcan
 
+                                            @can('master.uom.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->uom_id . '\')'"
                                                 title="Hapus Satuan"
                                                 message="Yakin hapus satuan {{ $row->uom_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

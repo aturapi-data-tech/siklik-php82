@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -28,6 +32,7 @@ new class extends Component {
     #[On('master.parameter.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.parameter.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -39,6 +44,7 @@ new class extends Component {
     #[On('master.parameter.openEdit')]
     public function openEdit(int $parId): void
     {
+        Gate::authorize('master.parameter.ubah');
         $row = DB::table('skmst_parameters')->where('par_id', $parId)->first();
         if (!$row) return;
 
@@ -59,6 +65,7 @@ new class extends Component {
     #[On('master.parameter.requestDelete')]
     public function deleteParameter(int $parId): void
     {
+        Gate::authorize('master.parameter.hapus');
         try {
             $deleted = DB::table('skmst_parameters')->where('par_id', $parId)->delete();
             if ($deleted === 0) {
@@ -79,6 +86,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.parameter.tambah' : 'master.parameter.ubah');
         $rules = [
             'form.par_id'    => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:99999|unique:skmst_parameters,par_id'

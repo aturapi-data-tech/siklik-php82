@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -9,7 +11,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -29,6 +33,7 @@ new class extends Component {
     #[On('master.jasa-dokter.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.jasa-dokter.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -40,6 +45,7 @@ new class extends Component {
     #[On('master.jasa-dokter.openEdit')]
     public function openEdit(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.ubah');
         $row = DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->first();
         if (!$row) return;
 
@@ -61,6 +67,7 @@ new class extends Component {
     #[On('master.jasa-dokter.toggleActive')]
     public function toggleActive(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.ubah');
         $cur = (string) DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->update(['active_status' => $next]);
@@ -72,6 +79,7 @@ new class extends Component {
     #[On('master.jasa-dokter.requestDelete')]
     public function deleteJasaDokter(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.hapus');
         try {
             $isUsed = DB::table('sktxn_rjaccdocs')->where('accdoc_id', $accdocId)->exists();
             if ($isUsed) {
@@ -98,6 +106,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.jasa-dokter.tambah' : 'master.jasa-dokter.ubah');
         $rules = [
             'form.accdoc_id'     => $this->formMode === 'create'
                 ? 'required|string|max:10|regex:/^[A-Z0-9_-]+$/|unique:skmst_accdocs,accdoc_id'

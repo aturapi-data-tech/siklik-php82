@@ -4,6 +4,7 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\QueryException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -84,6 +85,7 @@ new class extends Component {
     #[On('roleControl.requestDelete')]
     public function deleteFromGrid(int $roleId): void
     {
+        Gate::authorize('database-monitor.role-control.hapus');
         try {
             $isUsed = DB::table('model_has_roles')->where('role_id', $roleId)->exists();
 
@@ -240,6 +242,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'database-monitor.role-control.tambah' : 'database-monitor.role-control.ubah');
         $this->validate();
 
         try {

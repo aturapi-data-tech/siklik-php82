@@ -1,18 +1,23 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $rjLab = [];
 
     // Inline editing
+    #[Locked] // diisi server saat mulai edit baris
     public ?int $editingDtl = null;
     public array $editRow = [];
 
@@ -80,6 +85,7 @@ new class extends Component {
      =============================== */
     public function insertLab(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -165,6 +171,7 @@ new class extends Component {
      =============================== */
     public function saveEdit(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -187,7 +194,7 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 DB::table('sktxn_rjlabs')
-                    ->where('lab_dtl', $this->editingDtl)
+                    ->where('lab_dtl', $this->editingDtl)->where('rj_no', $this->rjNo)
                     ->update([
                         'lab_desc' => $this->editRow['labDesc'],
                         'lab_price' => $this->editRow['labPrice'],
@@ -224,6 +231,9 @@ new class extends Component {
      =============================== */
     public function removeLab(int $labDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
+        // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
+        abort_unless(DB::table('sktxn_rjlabs')->where('lab_dtl', $labDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -234,7 +244,7 @@ new class extends Component {
                 // Lock row RJ dulu
                 $this->lockRJRow($this->rjNo);
 
-                DB::table('sktxn_rjlabs')->where('lab_dtl', $labDtl)->delete();
+                DB::table('sktxn_rjlabs')->where('lab_dtl', $labDtl)->where('rj_no', $this->rjNo)->delete();
 
                 $this->rjLab = collect($this->rjLab)->where('labDtl', '!=', $labDtl)->values()->toArray();
 

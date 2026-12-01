@@ -6,6 +6,7 @@ use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination;
@@ -128,16 +129,27 @@ new class extends Component {
     /* =======================
      | Download
      * ======================= */
+    /** Path berkas di bawah storage/penunjang/rad — null bila nama berkas keluar dari folder itu. */
+    private function pathBerkasRad(string $namaBerkas): ?string
+    {
+        $folder = realpath(storage_path('penunjang/rad'));
+        $path = realpath(storage_path('penunjang/rad/' . $namaBerkas));
+
+        return $folder && $path && str_starts_with($path, $folder . DIRECTORY_SEPARATOR) ? $path : null;
+    }
+
     public function downloadHasil(string $rad_upload_pdf): mixed
     {
+        Gate::authorize('radiologi.lihatHasil');
+
         if (empty($rad_upload_pdf)) {
             $this->dispatch('toast', type: 'warning', message: 'Hasil bacaan radiologi masih dalam proses.');
             return null;
         }
 
-        $path = storage_path('/penunjang/rad/' . $rad_upload_pdf);
+        $path = $this->pathBerkasRad($rad_upload_pdf);
 
-        if (!file_exists($path)) {
+        if ($path === null || !file_exists($path)) {
             $this->dispatch('toast', type: 'error', message: 'File hasil radiologi tidak ditemukan.');
             return null;
         }
@@ -147,14 +159,16 @@ new class extends Component {
 
     public function downloadFoto(string $rad_upload_pdf_foto): mixed
     {
+        Gate::authorize('radiologi.lihatHasil');
+
         if (empty($rad_upload_pdf_foto)) {
             $this->dispatch('toast', type: 'warning', message: 'Foto radiologi masih dalam proses.');
             return null;
         }
 
-        $path = storage_path('/penunjang/rad/' . $rad_upload_pdf_foto);
+        $path = $this->pathBerkasRad($rad_upload_pdf_foto);
 
-        if (!file_exists($path)) {
+        if ($path === null || !file_exists($path)) {
             $this->dispatch('toast', type: 'error', message: 'File foto radiologi tidak ditemukan.');
             return null;
         }

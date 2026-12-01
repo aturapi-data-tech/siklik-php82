@@ -20,4 +20,11 @@ return [
         'pcare.kelolaKunjungan' => ['label' => 'PCare: kirim/edit/hapus kunjungan', 'roles' => AksiRole::PCARE_KELOLA_KUNJUNGAN],
         'pcare.lihatRiwayat' => ['label' => 'PCare: lihat riwayat kunjungan peserta', 'roles' => AksiRole::PCARE_LIHAT_RIWAYAT],
     ],
+    'pintu' => [
+        // EMR dibuka dari Pelayanan RJ (dan dibuka ulang dari E-Resep sesudah simpan).
+        // Seksi EMR (anamnesa, pemeriksaan, ...) menyimpan dengan pintu yang sama.
+        'emr-rj.rekam-medis.open' => ['emr.buka'],
+        // E-Resep: tombol di tab Terapi (eresep.tulis) & Copy Resep di riwayat rekam medis (rm.salinResep).
+        'emr-rj.eresep.open' => ['eresep.tulis', 'rm.salinResep'],
+    ],
 ];

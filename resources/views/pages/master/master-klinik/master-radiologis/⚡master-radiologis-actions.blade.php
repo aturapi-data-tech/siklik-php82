@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -11,6 +13,7 @@ use App\Support\KolomSatuSehat;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode = 'create'; // create|edit
     public array $renderVersions = [];
     protected array $renderAreas = ['modal'];
@@ -50,6 +53,7 @@ new class extends Component {
     #[On('master.radiologis.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.radiologis.tambah');
         $this->kolomLoincAda = KolomSatuSehat::radiologiPunyaLoinc();
         $this->resetFormFields();
         $this->formMode = 'create';
@@ -63,6 +67,7 @@ new class extends Component {
     #[On('master.radiologis.openEdit')]
     public function openEdit(string $radId): void
     {
+        Gate::authorize('master.radiologis.ubah');
         $this->kolomLoincAda = KolomSatuSehat::radiologiPunyaLoinc();
 
         $row = DB::table('skmst_radiologis')->where('rad_id', $radId)->first();
@@ -169,9 +174,19 @@ new class extends Component {
         ];
     }
 
+    /**
+     * Celah ID record: `radId` dipakai sebagai WHERE update di save(), jadi saat edit tak boleh
+     * diubah dari klien (inputnya disabled). Saat Tambah tetap bisa diketik.
+     */
+    public function updatingRadId($value): void
+    {
+        abort_if($this->formMode !== 'create', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     // ==================== SAVE DATA ====================
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.radiologis.tambah' : 'master.radiologis.ubah');
         $data = $this->validate();
 
         $payload = [
@@ -211,6 +226,7 @@ new class extends Component {
     #[On('master.radiologis.requestDelete')]
     public function deleteFromGrid(string $radId): void
     {
+        Gate::authorize('master.radiologis.hapus');
         try {
             // Cek apakah data sudah dipakai di tabel transaksi (sesuaikan dengan struktur DB Anda)
             $isUsed = DB::table('sktxn_rjhdrs')->where('rad_id', $radId)->exists();

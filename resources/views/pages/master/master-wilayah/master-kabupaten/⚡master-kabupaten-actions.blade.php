@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,9 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public int    $originalId = 0;
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -39,6 +43,7 @@ new class extends Component {
     #[On('master.kabupaten.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.kabupaten.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -50,6 +55,7 @@ new class extends Component {
     #[On('master.kabupaten.openEdit')]
     public function openEdit(int $kabId): void
     {
+        Gate::authorize('master.kabupaten.ubah');
         $row = DB::table('skmst_kabupatens')->where('kab_id', $kabId)->first();
         if (!$row) return;
 
@@ -70,6 +76,7 @@ new class extends Component {
     #[On('master.kabupaten.requestDelete')]
     public function deleteKabupaten(int $kabId): void
     {
+        Gate::authorize('master.kabupaten.hapus');
         try {
             $isUsed = DB::table('skmst_kecamatans')->where('kab_id', $kabId)->exists();
             if ($isUsed) {
@@ -96,6 +103,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.kabupaten.tambah' : 'master.kabupaten.ubah');
         $rules = [
             'form.kab_id'   => $this->formMode === 'create'
                 ? 'required|integer|min:1|max:9999|unique:skmst_kabupatens,kab_id'

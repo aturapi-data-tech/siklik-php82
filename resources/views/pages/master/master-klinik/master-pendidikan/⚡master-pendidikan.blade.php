@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.pendidikan.tambah');
         $this->dispatch('master.pendidikan.openCreate');
     }
 
     public function openEdit(int $eduId): void
     {
+        Gate::authorize('master.pendidikan.ubah');
         $this->dispatch('master.pendidikan.openEdit', eduId: $eduId);
     }
 
     public function requestDelete(int $eduId): void
     {
+        Gate::authorize('master.pendidikan.hapus');
         $this->dispatch('master.pendidikan.requestDelete', eduId: $eduId);
     }
 
@@ -95,9 +99,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.pendidikan.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Pendidikan Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -129,11 +135,15 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.pendidikan.ubah')
                                             <x-action-edit wire:click="openEdit({{ $row->edu_id }})" />
+                                            @endcan
 
+                                            @can('master.pendidikan.hapus')
                                             <x-action-delete :action="'requestDelete(' . $row->edu_id . ')'"
                                                 title="Hapus Pendidikan"
                                                 message="Yakin hapus pendidikan {{ $row->edu_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

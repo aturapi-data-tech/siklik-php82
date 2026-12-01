@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -49,6 +50,7 @@ new class extends Component {
     /* ── Child modal triggers ── */
     public function openCreate(): void
     {
+        Gate::authorize('gudang.penerimaan-non-medis.tambah');
         $this->dispatch('penerimaan-non-medis.openCreate');
     }
 
@@ -59,11 +61,13 @@ new class extends Component {
 
     public function requestDelete(string $rcvNo): void
     {
+        Gate::authorize('gudang.penerimaan-non-medis.hapus');
         $this->dispatch('penerimaan-non-medis.requestDelete', rcvNo: $rcvNo);
     }
 
     public function requestBatal(string $rcvNo): void
     {
+        Gate::authorize('gudang.hapusPenerimaan');
         $this->dispatch('penerimaan-non-medis.requestBatal', rcvNo: $rcvNo);
     }
 
@@ -196,6 +200,7 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('gudang.penerimaan-non-medis.tambah')
                         <x-primary-button type="button" wire:click="openCreate" class="whitespace-nowrap"
                             title="Catat penerimaan barang non-medis baru dari Supplier">
                             <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -204,6 +209,7 @@ new class extends Component {
                             </svg>
                             Tambah Barang Non-Medis
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -274,7 +280,7 @@ new class extends Component {
                                             $canDelete = in_array($st, ['A', 'F'], true);
                                         @endphp
                                         <div class="flex flex-wrap gap-2">
-                                            @if ($editable)
+                                            @if ($editable && auth()->user()?->can('gudang.penerimaan-non-medis.ubah'))
                                                 <x-outline-button type="button"
                                                     wire:click="openEdit('{{ $row->rcv_no }}')">
                                                     Ubah Data

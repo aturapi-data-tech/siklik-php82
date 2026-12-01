@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -38,11 +39,13 @@ new class extends Component {
      * ------------------------- */
     public function openCreate(): void
     {
+        Gate::authorize('master.poli.tambah');
         $this->dispatch('master.poli.openCreate');
     }
 
     public function openEdit(string $poliId): void
     {
+        Gate::authorize('master.poli.ubah');
         $this->dispatch('master.poli.openEdit', poliId: $poliId);
     }
 
@@ -51,6 +54,7 @@ new class extends Component {
     * ------------------------- */
     public function requestDelete(string $poliId): void
     {
+        Gate::authorize('master.poli.hapus');
         $this->dispatch('master.poli.requestDelete', poliId: $poliId);
     }
 
@@ -60,6 +64,7 @@ new class extends Component {
      * ------------------------- */
     public function syncBpjs(): void
     {
+        Gate::authorize('master.poli.ubah');
         try {
             $response = $this->getPoliFktp(0, 100)->getOriginalContent();
             $code = $response['metadata']['code'] ?? 0;
@@ -198,15 +203,19 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.poli.ubah')
                         <x-secondary-button type="button" wire:click="syncBpjs"
                             wire:loading.attr="disabled" wire:target="syncBpjs"
                             title="Sync kd_poli_bpjs dari BPJS PCare">
                             <span wire:loading.remove wire:target="syncBpjs">Sync BPJS</span>
                             <span wire:loading wire:target="syncBpjs">Syncing...</span>
                         </x-secondary-button>
+                        @endcan
+                        @can('master.poli.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Poli Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -241,10 +250,14 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.poli.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->poli_id }}')" />
+                                            @endcan
 
+                                            @can('master.poli.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->poli_id . '\')'" title="Hapus Poli"
                                                 message="Yakin hapus data poli {{ $row->poli_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -8,6 +10,7 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked]
     public ?int $rjNo = null;
     public bool $isLoading = false;
 
@@ -22,6 +25,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskId3(): void
     {
+        Gate::authorize('antrean.taskId');
         // 1. Guard: rjNo belum di-set
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');

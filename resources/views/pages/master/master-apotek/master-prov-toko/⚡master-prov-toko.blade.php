@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.prov-toko.tambah');
         $this->dispatch('master.prov-toko.openCreate');
     }
 
     public function openEdit(string $provId): void
     {
+        Gate::authorize('master.prov-toko.ubah');
         $this->dispatch('master.prov-toko.openEdit', provId: $provId);
     }
 
     public function requestDelete(string $provId): void
     {
+        Gate::authorize('master.prov-toko.hapus');
         $this->dispatch('master.prov-toko.requestDelete', provId: $provId);
     }
 
@@ -94,9 +98,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.prov-toko.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Provinsi Toko Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -127,12 +133,16 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.prov-toko.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->prov_id }}')" />
+                                            @endcan
 
+                                            @can('master.prov-toko.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->prov_id . '\')'"
                                                 title="Hapus Provinsi Toko"
                                                 message="Yakin hapus provinsi toko {{ $row->prov_name }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

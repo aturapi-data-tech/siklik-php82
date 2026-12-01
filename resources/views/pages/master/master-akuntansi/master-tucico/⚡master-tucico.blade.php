@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -22,12 +23,13 @@ new class extends Component {
         $this->resetPage();
     }
 
-    public function openCreate(): void { $this->dispatch('master.tucico.openCreate'); }
-    public function openEdit(string $id): void { $this->dispatch('master.tucico.openEdit', tucicoId: $id); }
-    public function requestDelete(string $id): void { $this->dispatch('master.tucico.requestDelete', tucicoId: $id); }
+    public function openCreate(): void { Gate::authorize('master.tucico.tambah'); $this->dispatch('master.tucico.openCreate'); }
+    public function openEdit(string $id): void { Gate::authorize('master.tucico.ubah'); $this->dispatch('master.tucico.openEdit', tucicoId: $id); }
+    public function requestDelete(string $id): void { Gate::authorize('master.tucico.hapus'); $this->dispatch('master.tucico.requestDelete', tucicoId: $id); }
 
     public function toggleActive(string $id): void
     {
+        Gate::authorize('master.tucico.ubah');
         $cur = (string) DB::table('skacc_tucicos')->where('tucico_id', $id)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skacc_tucicos')->where('tucico_id', $id)->update(['active_status' => $next]);
@@ -86,9 +88,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.tucico.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah TUCICO
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -132,7 +136,7 @@ new class extends Component {
                                         @endif
                                     </td>
                                     <td>
-                                        <x-toggle :current="(string) $row->active_status"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.tucico.ubah')" :current="(string) $row->active_status"
                                             trueValue="1" falseValue="0"
                                             wireClick="toggleActive('{{ $row->tucico_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'Aktif' : 'Non-aktif' }}
@@ -140,11 +144,15 @@ new class extends Component {
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.tucico.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->tucico_id }}')" />
+                                            @endcan
+                                            @can('master.tucico.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->tucico_id . '\')'"
                                                 title="Hapus TUCICO"
                                                 message="Yakin hapus {{ $row->tucico_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

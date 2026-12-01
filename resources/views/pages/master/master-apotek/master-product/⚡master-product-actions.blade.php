@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +13,9 @@ use App\Support\KolomSatuSehat;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode   = 'create';
+    #[Locked]
     public string $originalId = '';
     public array  $renderVersions = [];
     protected array $renderAreas  = ['modal'];
@@ -98,6 +102,7 @@ new class extends Component {
     #[On('master.product.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.product.tambah');
         $this->kolomKfaAda = KolomSatuSehat::produkPunyaKfa();
         $this->resetForm();
         $this->formMode   = 'create';
@@ -110,6 +115,7 @@ new class extends Component {
     #[On('master.product.openEdit')]
     public function openEdit(string $productId): void
     {
+        Gate::authorize('master.product.ubah');
         $this->kolomKfaAda = KolomSatuSehat::produkPunyaKfa();
 
         $row = DB::table('skmst_products')->where('product_id', $productId)->first();
@@ -144,6 +150,7 @@ new class extends Component {
     #[On('master.product.toggleActive')]
     public function toggleActive(string $productId): void
     {
+        Gate::authorize('master.product.ubah');
         $cur = (string) DB::table('skmst_products')->where('product_id', $productId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_products')->where('product_id', $productId)->update(['active_status' => $next]);
@@ -155,6 +162,7 @@ new class extends Component {
     #[On('master.product.requestDelete')]
     public function deleteProduct(string $productId): void
     {
+        Gate::authorize('master.product.hapus');
         try {
             $isUsedSls = DB::table('sktxn_slsdtls')->where('product_id', $productId)->exists();
             $isUsedRcv = DB::table('sktxn_rcvdtls')->where('product_id', $productId)->exists();
@@ -182,6 +190,7 @@ new class extends Component {
 
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.product.tambah' : 'master.product.ubah');
         $rules = [
             'form.product_id'    => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skmst_products,product_id'

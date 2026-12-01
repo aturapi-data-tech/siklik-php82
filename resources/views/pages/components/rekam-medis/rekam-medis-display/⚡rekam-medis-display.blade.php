@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination, EmrRJTrait;
@@ -75,6 +77,7 @@ new class extends Component {
  | Properties tambahan untuk Copy Resep
  * ======================= */
 
+    #[Locked] // kunjungan TUJUAN copy resep (resep lamanya dihapus) — diisi host lewat mount
     public string $rjNoRefCopyTo = ''; // No. transaksi RJ yang sedang aktif (tujuan copy)
 
     /* =======================
@@ -82,6 +85,8 @@ new class extends Component {
  * ======================= */
     public function copyResep(string $txnNo, string $layananStatus): void
     {
+        Gate::authorize('rm.salinResep');
+
         if ($layananStatus !== 'RJ') {
             $this->dispatch('toast', type: 'error', message: 'Copy resep hanya untuk Rawat Jalan.');
             return;

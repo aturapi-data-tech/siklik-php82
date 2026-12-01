@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -42,12 +43,14 @@ new class extends Component {
     // ==================== OPEN CREATE MODAL ====================
     public function openCreate(): void
     {
+        Gate::authorize('master.radiologis.tambah');
         $this->dispatch('master.radiologis.openCreate');
     }
 
     // ==================== OPEN EDIT MODAL ====================
     public function openEdit(string $radId): void
     {
+        Gate::authorize('master.radiologis.ubah');
         $this->dispatch('master.radiologis.openEdit', radId: $radId);
     }
 
@@ -56,6 +59,7 @@ new class extends Component {
      * ========================= */
     public function requestDelete(string $radId): void
     {
+        Gate::authorize('master.radiologis.hapus');
         $this->dispatch('master.radiologis.requestDelete', radId: $radId);
     }
 
@@ -169,9 +173,11 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.radiologis.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Radiologis Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -226,11 +232,15 @@ new class extends Component {
                                     <td>{{ $row->rad_jd ?? '-' }}</td>
                                     <td>
                                         <div class="flex flex-wrap justify-center gap-2">
+                                            @can('master.radiologis.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->rad_id }}')" />
+                                            @endcan
 
+                                            @can('master.radiologis.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->rad_id . '\')'"
                                                 title="Hapus Radiologis"
                                                 message="Yakin hapus data radiologis {{ $row->rad_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

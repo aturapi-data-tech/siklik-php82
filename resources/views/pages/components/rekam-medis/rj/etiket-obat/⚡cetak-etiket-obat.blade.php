@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -11,8 +12,10 @@ new class extends Component {
      | OPEN & LANGSUNG CETAK — per rjobat_dtl
     ═══════════════════════════════════════ */
     #[On('cetak-etiket-obat.open')]
+    // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjObatNo = 0): mixed
     {
+        Gate::authorize('pintu.cetak-etiket-obat.open');
         if (!$rjObatNo) {
             $this->dispatch('toast', type: 'error', message: 'ID obat tidak valid.');
             return null;

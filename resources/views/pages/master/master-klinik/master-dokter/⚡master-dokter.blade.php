@@ -2,6 +2,7 @@
 // resources/views/pages/master/master-dokter/master-dokter.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -39,16 +40,19 @@ new class extends Component {
      =============================== */
     public function openCreate(): void
     {
+        Gate::authorize('master.dokter.tambah');
         $this->dispatch('master.dokter.openCreate');
     }
 
     public function openEdit(string $drId): void
     {
+        Gate::authorize('master.dokter.ubah');
         $this->dispatch('master.dokter.openEdit', drId: $drId);
     }
 
     public function requestDelete(string $drId): void
     {
+        Gate::authorize('master.dokter.hapus');
         $this->dispatch('master.dokter.requestDelete', drId: $drId);
     }
 
@@ -58,6 +62,7 @@ new class extends Component {
      =============================== */
     public function syncBpjs(): void
     {
+        Gate::authorize('master.dokter.ubah');
         try {
             $response = $this->getDokter(0, 200)->getOriginalContent();
             $code = $response['metadata']['code'] ?? 0;
@@ -119,6 +124,7 @@ new class extends Component {
      =============================== */
     public function toggleActive(string $drId): void
     {
+        Gate::authorize('master.dokter.ubah');
         $current = (string) DB::table('skmst_doctors')->where('dr_id', $drId)->value('active_status');
         $newValue = $current === '1' ? '0' : '1';
 
@@ -162,7 +168,7 @@ new class extends Component {
                 'a.dr_id', 'a.dr_name', 'a.dr_phone', 'a.dr_address',
                 'a.kd_dr_bpjs', 'a.dr_uuid', 'a.dr_nik',
                 'a.rs_admin',
-                'a.poli_price',
+                'a.poli_price', 'a.ugd_price', 'a.basic_salary',
                 'a.active_status',
                 'a.poli_id', 'b.poli_desc', 'b.kd_poli_bpjs',
             )
@@ -229,15 +235,19 @@ new class extends Component {
                             </x-select-input>
                         </div>
 
+                        @can('master.dokter.ubah')
                         <x-secondary-button type="button" wire:click="syncBpjs"
                             wire:loading.attr="disabled" wire:target="syncBpjs"
                             title="Sync kd_dr_bpjs dari BPJS PCare">
                             <span wire:loading.remove wire:target="syncBpjs">Sync BPJS</span>
                             <span wire:loading wire:target="syncBpjs">Syncing...</span>
                         </x-secondary-button>
+                        @endcan
+                        @can('master.dokter.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Data Dokter Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -356,10 +366,14 @@ new class extends Component {
                                     {{-- AKSI --}}
                                     <td class="align-top">
                                         <div class="flex flex-wrap justify-end gap-2">
+                                            @can('master.dokter.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->dr_id }}')" />
+                                            @endcan
 
+                                            @can('master.dokter.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->dr_id . '\')'" title="Hapus Dokter"
                                                 :message="'Yakin hapus dokter ' . $row->dr_name . '?'" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

@@ -3,7 +3,9 @@
 // Step 5: Kirim Resep Obat (MedicationRequest) — non-racikan + racikan (compound).
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,7 @@ use App\Support\Terminologi\RacikanKfa;
 new class extends Component {
     use EmrRJTrait, MedicationRequestTrait;
 
+    #[Locked]
     public ?string $rjNo = null;
     public bool $hasEncounter = false;
     public int $count = 0;
@@ -152,6 +155,7 @@ new class extends Component {
 
     public function kirimForCurrent(): void
     {
+        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }
@@ -167,12 +171,14 @@ new class extends Component {
     #[On('ss-medication-request-rj.kirim')]
     public function kirim(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         $this->kirimInti($rjNo);
         $this->dispatch('rj-satu-sehat.langkah-selesai', langkah: 'medication-request');
     }
 
     public function kirimInti(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         $satuSehat = null;
         try {
             $this->initializeSatuSehat();

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,21 +28,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.kategori.tambah');
         $this->dispatch('master.kategori.openCreate');
     }
 
     public function openEdit(string $catId): void
     {
+        Gate::authorize('master.kategori.ubah');
         $this->dispatch('master.kategori.openEdit', catId: $catId);
     }
 
     public function requestDelete(string $catId): void
     {
+        Gate::authorize('master.kategori.hapus');
         $this->dispatch('master.kategori.requestDelete', catId: $catId);
     }
 
     public function toggleActive(string $catId): void
     {
+        Gate::authorize('master.kategori.ubah');
         $this->dispatch('master.kategori.toggleActive', catId: $catId);
     }
 
@@ -115,9 +120,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.kategori.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Kategori
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -142,18 +149,22 @@ new class extends Component {
                                     <td class="ds-td-token">{{ $row->cat_id }}</td>
                                     <td class="ds-td-strong">{{ $row->cat_desc }}</td>
                                     <td>
-                                        <x-toggle :current="(string) $row->active_status" trueValue="1" falseValue="0"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.kategori.ubah')" :current="(string) $row->active_status" trueValue="1" falseValue="0"
                                             wireClick="toggleActive('{{ $row->cat_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'AKTIF' : 'NONAKTIF' }}
                                         </x-toggle>
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.kategori.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->cat_id }}')" />
+                                            @endcan
+                                            @can('master.kategori.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->cat_id . '\')'"
                                                 title="Hapus Kategori"
                                                 message="Yakin hapus kategori {{ $row->cat_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

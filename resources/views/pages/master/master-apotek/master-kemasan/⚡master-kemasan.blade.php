@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -24,16 +25,19 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.kemasan.tambah');
         $this->dispatch('master.kemasan.openCreate');
     }
 
     public function openEdit(string $contId): void
     {
+        Gate::authorize('master.kemasan.ubah');
         $this->dispatch('master.kemasan.openEdit', contId: $contId);
     }
 
     public function requestDelete(string $contId): void
     {
+        Gate::authorize('master.kemasan.hapus');
         $this->dispatch('master.kemasan.requestDelete', contId: $contId);
     }
 
@@ -94,9 +98,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.kemasan.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Kemasan Baru
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -127,11 +133,15 @@ new class extends Component {
 
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.kemasan.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->cont_id }}')" />
+                                            @endcan
+                                            @can('master.kemasan.hapus')
                                             <x-action-delete
                                                 :action="'requestDelete(\'' . $row->cont_id . '\')'"
                                                 title="Hapus Kemasan"
                                                 message="Yakin hapus kemasan {{ $row->cont_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

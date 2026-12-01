@@ -1,6 +1,8 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -10,6 +12,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked]
     public string $formMode = 'create'; // create|edit
     public array $renderVersions = [];
     protected array $renderAreas = ['modal'];
@@ -27,6 +30,7 @@ new class extends Component {
     #[On('master.others.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('master.others.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -38,6 +42,7 @@ new class extends Component {
     #[On('master.others.openEdit')]
     public function openEdit(string $otherId): void
     {
+        Gate::authorize('master.others.ubah');
         $row = DB::table('skmst_others')->where('other_id', $otherId)->first();
         if (!$row) {
             return;
@@ -112,8 +117,18 @@ new class extends Component {
         ];
     }
 
+    /**
+     * Celah ID record: `otherId` dipakai sebagai WHERE update di save(), jadi saat edit tak boleh
+     * diubah dari klien (inputnya disabled). Saat Tambah tetap bisa diketik.
+     */
+    public function updatingOtherId($value): void
+    {
+        abort_if($this->formMode !== 'create', 403, 'Kunci record tidak boleh diubah.');
+    }
+
     public function save(): void
     {
+        Gate::authorize($this->formMode === 'create' ? 'master.others.tambah' : 'master.others.ubah');
         $data = $this->validate();
 
         $payload = [
@@ -140,6 +155,7 @@ new class extends Component {
     #[On('master.others.requestDelete')]
     public function deleteFromGrid(string $otherId): void
     {
+        Gate::authorize('master.others.hapus');
         try {
             // Cek apakah data sudah dipakai di tabel transaksi
             $isUsed = DB::table('sktxn_rjhdrs')->where('other_id', $otherId)->exists();

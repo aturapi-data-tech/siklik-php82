@@ -12,15 +12,19 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\QueryException;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
     use WithRenderVersioningTrait;
 
+    #[Locked] // klien tak bisa membalik mode utk lolos cek tambah/ubah
     public string $formMode = 'create';
+    #[Locked] // kunci record yang di-UPDATE saat simpan
     public ?string $editNo = null;
     public array $renderVersions = [];
 
@@ -40,6 +44,7 @@ new class extends Component {
     #[On('pengeluaran-kas.openCreate')]
     public function openCreate(): void
     {
+        Gate::authorize('keuangan.pengeluaran-kas-tu.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->editNo = null;
@@ -53,6 +58,7 @@ new class extends Component {
     #[On('pengeluaran-kas.openEdit')]
     public function openEdit(string $coNo): void
     {
+        Gate::authorize('keuangan.pengeluaran-kas-tu.ubah');
         $row = DB::table('sktxn_tucashouts')->where('co_no', $coNo)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Data tidak ditemukan.');
@@ -96,6 +102,8 @@ new class extends Component {
     /* ── Save ── */
     public function save(): void
     {
+        Gate::authorize($this->editNo ? 'keuangan.pengeluaran-kas-tu.ubah' : 'keuangan.pengeluaran-kas-tu.tambah');
+
         $this->validate([
             'tucicoId'  => 'required|string|exists:skacc_tucicos,tucico_id',
             'cbId'      => 'required|string|exists:skacc_carabayars,cb_id',
@@ -161,8 +169,8 @@ new class extends Component {
     #[On('pengeluaran-kas.requestDelete')]
     public function deleteFromGrid(string $coNo): void
     {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Tu'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan transaksi.');
+        if (!auth()->user()?->can('kas.hapusTransaksi')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk menghapus transaksi kas.');
             return;
         }
 
@@ -300,10 +308,12 @@ new class extends Component {
                     </div>
                     <div class="flex justify-end gap-2">
                         <x-secondary-button type="button" wire:click="closeModal">Batal</x-secondary-button>
+                        @can($editNo ? 'keuangan.pengeluaran-kas-tu.ubah' : 'keuangan.pengeluaran-kas-tu.tambah')
                         <x-primary-button type="button" wire:click="save" wire:loading.attr="disabled" x-ref="btnSaveCo">
                             <span wire:loading.remove>Simpan & Posting</span>
                             <span wire:loading><x-loading /> Menyimpan...</span>
                         </x-primary-button>
+                        @endcan
                     </div>
                 </div>
             </div>

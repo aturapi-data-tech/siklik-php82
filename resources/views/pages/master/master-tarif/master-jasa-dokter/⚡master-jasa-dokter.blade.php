@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -27,21 +28,25 @@ new class extends Component {
 
     public function openCreate(): void
     {
+        Gate::authorize('master.jasa-dokter.tambah');
         $this->dispatch('master.jasa-dokter.openCreate');
     }
 
     public function openEdit(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.ubah');
         $this->dispatch('master.jasa-dokter.openEdit', accdocId: $accdocId);
     }
 
     public function requestDelete(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.hapus');
         $this->dispatch('master.jasa-dokter.requestDelete', accdocId: $accdocId);
     }
 
     public function toggleActive(string $accdocId): void
     {
+        Gate::authorize('master.jasa-dokter.ubah');
         $this->dispatch('master.jasa-dokter.toggleActive', accdocId: $accdocId);
     }
 
@@ -115,9 +120,11 @@ new class extends Component {
                                 <option value="100">100</option>
                             </x-select-input>
                         </div>
+                        @can('master.jasa-dokter.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
                             + Tambah Jasa Dokter
                         </x-primary-button>
+                        @endcan
                         <x-toolbar-refresh-reset :label="null" />
                     </div>
                 </div>
@@ -146,18 +153,22 @@ new class extends Component {
                                         Rp {{ number_format((float) $row->accdoc_price, 0, ',', '.') }}
                                     </td>
                                     <td>
-                                        <x-toggle :current="(string) $row->active_status" trueValue="1" falseValue="0"
+                                        <x-toggle :disabled="auth()->user()?->cannot('master.jasa-dokter.ubah')" :current="(string) $row->active_status" trueValue="1" falseValue="0"
                                             wireClick="toggleActive('{{ $row->accdoc_id }}')">
                                             {{ (string) $row->active_status === '1' ? 'AKTIF' : 'NONAKTIF' }}
                                         </x-toggle>
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-2">
+                                            @can('master.jasa-dokter.ubah')
                                             <x-action-edit wire:click="openEdit('{{ $row->accdoc_id }}')" />
+                                            @endcan
 
+                                            @can('master.jasa-dokter.hapus')
                                             <x-action-delete :action="'requestDelete(\'' . $row->accdoc_id . '\')'"
                                                 title="Hapus Jasa Dokter"
                                                 message="Yakin hapus jasa dokter {{ $row->accdoc_desc }}?" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

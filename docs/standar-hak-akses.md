@@ -12,11 +12,15 @@
 > - Permission `Read / Write` (warisan siklik-lite, DB dipakai bersama) dikecualikan dari bersih-bersih
 >   `akses:sinkron` (`SinkronAksesHalaman::PERMISSION_WARISAN`).
 > - `akses:sinkron` memajukan `PERMISSIONS_ID_SEQ` melewati MAX(id) dulu (baris lama diisi tanpa sequence → ORA-00001).
-> - Mode awal **`log`** (`AKSES_HALAMAN_MODE=log`): akses di luar hak hanya dicatat ke
->   `storage/logs/akses-halaman-*.log`. Ganti ke `tolak` setelah log ±1 minggu bersih.
-> - **Belum dikerjakan** (tahap berikut, urutan di bawah): `#[Authorize]`/`@can` Tambah/Ubah/Hapus di
->   komponen master & transaksi, `#[Locked]` ID record, katalog `pintu` + penjaga listener modal.
->   Beberapa view masih memakai `hasAnyRole([... 'Tu' ...])` literal — ikut dibereskan di tahap itu.
+> - **`#[Authorize]` BERLAKU sejak Livewire dinaikkan ke v4.4.10** (1 Des 2026, sama dengan sirus v4.4.x). Di v4.1.0
+>   atribut itu belum ada dan diam-diam diabaikan — karena itu kode siklik yang ada memakai
+>   `Gate::authorize('<permission>');` di baris PERTAMA method. Keduanya sah; kode porting sirus boleh memakai atribut apa adanya.
+>   Jangan turunkan Livewire di bawah 4.4 (`composer.lock`). Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons.
+> - **Tanpa saklar mode** (keputusan user 1 Des 2026): `AKSES_HALAMAN_MODE` dihapus — akses di luar centang role
+>   SELALU ditolak 403 (URL halaman & pintu modal) dan dicatat ke `storage/logs/akses-halaman-*.log`.
+> - **Penjaga komponen SELESAI** (1 Des 2026): `@can` + `Gate::authorize()` Tambah/Ubah/Hapus di semua komponen,
+>   `#[Locked]` ID record, katalog `pintu`. Atribut `#[Authorize]` sisa porting (dulu no-op di v4.1) dibuang; sekarang atribut berfungsi lagi.
+>   Penjagaan diperiksa otomatis: `php artisan siklik:cek-invarian --statis` (A1–A4, lihat docs/invarian.md).
 
 
 ## Konsep
@@ -30,7 +34,7 @@ User ──(model_has_roles)──> Role ──(role_has_permissions)──> Per
   per **kelompok → program** (sama dengan berkas definisi di bawah).
 - **Siapa boleh apa** tersimpan di DB (tabel Spatie, diatur lewat Role Control). **Daftar hak yang
   ada** (menu, aksi, tombol, pintu modal) ditulis di kode, karena penjaganya (`@can`,
-  `#[Authorize]`) memang di kode program.
+  `Gate::authorize()`) memang di kode program.
 - Dua jenis permission:
 
 | Jenis | Nama | Contoh |
@@ -42,8 +46,7 @@ User ──(model_has_roles)──> Role ──(role_has_permissions)──> Per
   (`App\Http\Middleware\CekAksesHalaman`), juga untuk setiap aksi Livewire (persistent middleware).
 - **Tambah/Ubah/Hapus/Khusus** = dijaga di komponen (blade + server).
 - Aturan pusat: `App\Support\AksesHalaman`. Deny-by-default: route yang tak dikenal ditolak.
-- Mode penjaga URL: `AKSES_HALAMAN_MODE=log` (izinkan + catat ke `storage/logs/akses-halaman-*.log`)
-  atau `tolak` (403). Role Control & User Control selalu 403 di kedua mode.
+- Penjaga URL: di luar hak → 403 + catat ke `storage/logs/akses-halaman-*.log` (siklik: tanpa saklar mode).
 
 ## SATU PROGRAM = SATU BERKAS (sumber tunggal definisi)
 
@@ -229,7 +232,7 @@ public function save(): void
 @can('master.poli.hapus')  <x-action-delete … />                                            @endcan
 ```
 
-Wajib dua lapis: `@can` hanya menyembunyikan tombol; `#[Authorize]` / `Gate::authorize()`
+Wajib dua lapis: `@can` hanya menyembunyikan tombol; `Gate::authorize()` (baris pertama method)
 yang benar-benar menolak (403).
 
 **Jebakan:** di dalam aksi Livewire `request()->route()` = `/livewire/update`, bukan halaman.
@@ -268,3 +271,76 @@ role, jadi bukan centang. Yang jadi centang hanya **pengecualiannya**:
 ```php
 $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLocked;
 ```
+
+## Katalog siklik (dihasilkan dari app/Akses/Program, 1 Des 2026)
+
+### Aksi khusus
+
+| Gate | Label | Centang awal | Program |
+|---|---|---|---|
+| `laporan.pendapatan` | Laporan: pendapatan klinik | Admin | Laporan Manajemen |
+| `daftar.edit` | Daftar RJ: ubah pendaftaran | Mr, Admin | Pendaftaran Rawat Jalan |
+| `daftar.hapus` | Daftar RJ: hapus/batal pendaftaran | Admin | Pendaftaran Rawat Jalan |
+| `antrean.taskId` | Antrean FKTP: kirim task ID | Perawat, Admin | Pendaftaran Rawat Jalan |
+| `antrean.batal` | Antrean FKTP: batal antrean | Admin | Pendaftaran Rawat Jalan |
+| `pcare.kirimPendaftaran` | PCare: kirim pendaftaran | Admin, Mr, Perawat | Pendaftaran Rawat Jalan |
+| `antrean.taskIdPenunjang` | Antrean FKTP: kirim task ID (kunjungan ber-order lab/rad saja) | Mr | Pendaftaran Rawat Jalan |
+| `emr.buka` | EMR: buka EMR pasien | Perawat, Dokter, Admin, Mr | EMR Rawat Jalan |
+| `emr.logAktivitas` | EMR: lihat log aktivitas | Admin, Mr | EMR Rawat Jalan |
+| `emr.cetakEresep` | EMR: cetak e-resep | Perawat, Dokter, Admin, Mr | EMR Rawat Jalan |
+| `emr.icare` | EMR: i-Care BPJS | Dokter, Admin | EMR Rawat Jalan |
+| `eresep.tulis` | E-Resep: tambah/hapus obat | Dokter, Admin | EMR Rawat Jalan |
+| `rm.salinResep` | Rekam Medis: copy resep ke kunjungan ini | Dokter, Admin, Perawat | EMR Rawat Jalan |
+| `satusehat.kirim` | SATUSEHAT: kirim data kunjungan | Admin | EMR Rawat Jalan |
+| `pcare.kelolaKunjungan` | PCare: kirim/edit/hapus kunjungan | Admin, Dokter | EMR Rawat Jalan |
+| `pcare.lihatRiwayat` | PCare: lihat riwayat kunjungan peserta | Admin, Dokter, Mr, Perawat | EMR Rawat Jalan |
+| `dokumen.buka` | Modul Dokumen: buka | Admin, Perawat, Dokter, Mr | Modul Dokumen Rawat Jalan |
+| `dokumen.hapus` | Modul Dokumen: hapus entri | Admin, Mr | Modul Dokumen Rawat Jalan |
+| `dokumen.bukaKunci` | Modul Dokumen: buka kunci TTD | Admin, Mr, Perawat | Modul Dokumen Rawat Jalan |
+| `administrasi.buka` | Administrasi RJ: buka | Admin, Perawat | Administrasi & Kasir Rawat Jalan |
+| `administrasi.batalTransaksi` | Administrasi RJ: batal transaksi kasir | Admin | Administrasi & Kasir Rawat Jalan |
+| `administrasi.posting` | Administrasi RJ: post transaksi kasir (bayar) | Admin, Perawat, Apoteker | Administrasi & Kasir Rawat Jalan |
+| `rujukan.kirim` | Rujukan RBKP: kirim | Dokter, Admin | Rujukan & Bridging PCare |
+| `rujukan.batal` | Rujukan RBKP: batalkan | Admin, Mr | Rujukan & Bridging PCare |
+| `penunjang.lihatBerkas` | Penunjang: lihat berkas upload | Perawat, Admin, Dokter | Laboratorium & Penunjang |
+| `penunjang.unggah` | Penunjang: upload/hapus berkas | Perawat, Admin | Laboratorium & Penunjang |
+| `radiologi.lihatHasil` | Radiologi: lihat hasil | Dokter, Admin, Perawat | Laboratorium & Penunjang |
+| `lab.lihatHasil` | Laboratorium: lihat hasil | Dokter, Admin, Perawat | Laboratorium & Penunjang |
+| `lab.cetak` | Laboratorium: cetak hasil | Dokter, Admin | Laboratorium & Penunjang |
+| `gudang.medis` | Kartu Stock: simpan stock opname | Admin, Apoteker | Gudang |
+| `gudang.nonMedis` | Kartu Stock Non-Medis: simpan stock opname | Admin | Gudang |
+| `gudang.hapusPenerimaan` | Penerimaan PBF/Non-Medis: batalkan transaksi (rollback pembayaran) | Admin | Gudang |
+| `kas.hapusTransaksi` | Kas TU: hapus transaksi penerimaan/pengeluaran | Admin | Keuangan |
+
+### Tombol khusus halaman
+
+| Permission | Label | Centang awal |
+|---|---|---|
+| `transaksi.rj.antrian-kasir-rj.bukaAdministrasi` | Buka Administrasi | admin |
+| `transaksi.rj.antrian-apotek-rj.bukaAdministrasi` | Buka Administrasi | admin, perawat, apoteker |
+| `transaksi.rj.antrian-apotek-rj.taskIdApotek` | Task ID Apotek (6/7/Antrean) | admin, apoteker |
+| `transaksi.rj.antrian-apotek-rj.bukaTelaah` | Buka & simpan Telaah Resep/Obat | admin, apoteker |
+| `bridging.pcare.kirim` | Kirim / ubah / hapus data PCare (pendaftaran, kunjungan, tindakan, MCU, Prolanis) | admin, mr, perawat, dokter |
+| `transaksi.penunjang.laborat.batal` | Batalkan Transaksi | admin |
+| `database-monitor.monitoring-dashboard.killSession` | Kill Session Oracle | admin |
+
+### Pintu modal
+
+| Event | Pembuka sah |
+|---|---|
+| `task-id-poli-proses-rj` | `antrean.taskId`, `antrean.taskIdPenunjang` |
+| `emr-rj.rekam-medis.open` | `emr.buka` |
+| `emr-rj.eresep.open` | `eresep.tulis`, `rm.salinResep` |
+| `emr-rj.modul-dokumen.open` | `dokumen.buka` |
+| `emr-rj.administrasi.open` | `administrasi.buka`, `transaksi.rj.antrian-kasir-rj.bukaAdministrasi`, `transaksi.rj.antrian-apotek-rj.bukaAdministrasi` |
+| `cetak-rekam-medis.open` | `pintu:emr-rj.rekam-medis.open`, `pintu:emr-rj.eresep.open` |
+| `cetak-eresep-rj.open` | `emr.cetakEresep`, `transaksi.rj.antrian-apotek-rj.lihat` |
+| `cetak-etiket.open` | `rawat-jalan.daftar.lihat`, `rawat-jalan.pelayanan.lihat` |
+| `cetak-kwitansi.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-kwitansi-obat.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-etiket-obat.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-suket-sakit.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-suket-sehat.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-general-consent-rj.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-inform-consent-rj.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-surat-rujukan-rj.open` | `rujukan.keluar.lihat`, `pintu:emr-rj.rekam-medis.open` |
