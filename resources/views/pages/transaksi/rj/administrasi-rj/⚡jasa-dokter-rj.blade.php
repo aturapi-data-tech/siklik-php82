@@ -147,7 +147,7 @@ new class extends Component {
             [
                 'formEntryJasaDokter.jasaDokterId' => 'bail|required|exists:skmst_accdocs,accdoc_id',
                 'formEntryJasaDokter.jasaDokterDesc' => 'bail|required',
-                'formEntryJasaDokter.jasaDokterPrice' => 'bail|required|numeric',
+                'formEntryJasaDokter.jasaDokterPrice' => 'bail|required|numeric|min:0',
                 'formEntryJasaDokter.drId' => 'bail|nullable|exists:skmst_doctors,dr_id',
             ],
             [
@@ -156,6 +156,7 @@ new class extends Component {
                 'formEntryJasaDokter.jasaDokterDesc.required' => 'Deskripsi jasa dokter harus diisi.',
                 'formEntryJasaDokter.jasaDokterPrice.required' => 'Harga jasa dokter harus diisi.',
                 'formEntryJasaDokter.jasaDokterPrice.numeric' => 'Harga jasa dokter harus berupa angka.',
+                'formEntryJasaDokter.jasaDokterPrice.min' => 'Harga jasa dokter tidak boleh negatif.',
                 'formEntryJasaDokter.drId.exists' => 'ID dokter tidak valid.',
             ],
         );

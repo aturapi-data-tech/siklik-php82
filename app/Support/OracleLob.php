@@ -59,10 +59,91 @@ class OracleLob
         }
 
         // Snapshot too old → ambil ulang lewat statement segar, baca langsung.
-        try {
-            $fresh = DB::table($table)->where($keyCol, $keyVal)->value($lobCol);
+        return self::readFresh($table, $keyCol, $keyVal, $lobCol);
+    }
 
-            return self::toString($fresh);
+    /**
+     * Baca CLOB banyak baris sekaligus → [kunci => string] (gagal = '').
+     *
+     * Untuk layar DAFTAR: query besar jangan memuat CLOB (ORA-01555 di oci_fetch_array
+     * menjatuhkan seluruh daftar, kasus Pelayanan RJ 2026-10-26); CLOB dibaca lewat
+     * method ini hanya untuk kunci yang dibutuhkan. Dibaca per potongan 500 (batas IN
+     * Oracle 1000); potongan gagal → ambil ulang per baris; satu baris gagal = ''.
+     */
+    public static function readMany(string $table, string $keyCol, array $keyList, string $lobCol): array
+    {
+        $hasil = [];
+
+        foreach (array_chunk(array_values(array_unique($keyList)), 500) as $potonganKunci) {
+            $rawPerKunci = [];
+            try {
+                $rawPerKunci = DB::table($table)->whereIn($keyCol, $potonganKunci)->pluck($lobCol, $keyCol)->all();
+            } catch (\Throwable $e) {
+            }
+
+            foreach ($potonganKunci as $kunci) {
+                $hasil[$kunci] = array_key_exists($kunci, $rawPerKunci)
+                    ? self::read($rawPerKunci[$kunci], $table, $keyCol, $kunci, $lobCol)
+                    : self::readFresh($table, $keyCol, $kunci, $lobCol);
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Hitung penanda angka dari isi CLOB (mis. CASE WHEN DBMS_LOB.INSTR(...)) untuk banyak
+     * baris → [kunci => [alias => int]]. Baris yang gagal dibaca TIDAK ada di hasil
+     * (pemanggil memakai nilai bawaan).
+     *
+     * DBMS_LOB.INSTR tetap membaca LOB: bila dipasang di query besar daftar, ORA-22924
+     * saat kunjungan lain disimpan menjatuhkan seluruh daftar (Kasir RJ sirus 2026-11-21).
+     * Di sini dihitung per potongan 200 kunci (jendela baca pendek); potongan gagal →
+     * ulang per baris; satu baris gagal dilewati.
+     *
+     * @param  array<string, string>  $penandaSql  [alias => ekspresi SQL bernilai angka]
+     */
+    public static function penandaMany(string $table, string $keyCol, array $keyList, array $penandaSql): array
+    {
+        $kolom = collect($penandaSql)->map(fn($sql, $alias) => "{$sql} AS {$alias}")->implode(', ');
+        $ambil = fn(array $kunci) => DB::table($table)
+            ->whereIn($keyCol, $kunci)
+            ->selectRaw("{$keyCol} AS kunci_penanda, {$kolom}")
+            ->get();
+
+        $hasil = [];
+        $simpan = function ($rows) use (&$hasil, $penandaSql) {
+            foreach ($rows as $row) {
+                foreach (array_keys($penandaSql) as $alias) {
+                    $hasil[$row->kunci_penanda][$alias] = (int) $row->{$alias};
+                }
+            }
+        };
+
+        foreach (array_chunk(array_values(array_unique($keyList)), 200) as $potonganKunci) {
+            try {
+                $simpan($ambil($potonganKunci));
+                continue;
+            } catch (\Throwable $e) {
+            }
+
+            foreach ($potonganKunci as $kunci) {
+                try {
+                    $simpan($ambil([$kunci]));
+                } catch (\Throwable $e) {
+                    // satu baris gagal → pakai nilai bawaan di pemanggil
+                }
+            }
+        }
+
+        return $hasil;
+    }
+
+    /** Ambil ulang satu baris lewat statement segar; gagal apa pun → ''. */
+    private static function readFresh(string $table, string $keyCol, $keyVal, string $lobCol): string
+    {
+        try {
+            return self::toString(DB::table($table)->where($keyCol, $keyVal)->value($lobCol));
         } catch (\Throwable $e) {
             // Jangan jatuhkan seluruh list hanya karena 1 row LOB gagal dibaca.
             return '';

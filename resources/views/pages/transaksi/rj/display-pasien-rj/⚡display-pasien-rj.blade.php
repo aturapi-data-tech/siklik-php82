@@ -196,7 +196,7 @@ new class extends Component {
                         ['label' => 'Nafas', 'val' => $ttv['frekuensiNafas'] ?? null, 'unit' => 'x/mnt'],
                         ['label' => 'Suhu', 'val' => $ttv['suhu'] ?? null, 'unit' => '°C'],
                         ['label' => 'SPO2', 'val' => $ttv['spo2'] ?? null, 'unit' => '%'],
-                        ['label' => 'GDA', 'val' => $ttv['gda'] ?? null, 'unit' => 'g/dl'],
+                        ['label' => 'GDA', 'val' => $ttv['gda'] ?? null, 'unit' => 'mg/dL'],
                     ];
 
                     $filledTtv = array_filter($ttvItems, fn($item) => !empty($item['val']));

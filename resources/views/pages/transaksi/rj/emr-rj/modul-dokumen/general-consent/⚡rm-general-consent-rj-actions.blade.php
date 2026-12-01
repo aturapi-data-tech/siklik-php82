@@ -19,7 +19,18 @@ new class extends Component {
     public bool $isFormLocked = false;
     public ?int $rjNo = null;
     public bool $disabled = false;
-    public array $dataDaftarPoliRJ = [];
+
+    /**
+     * IRISAN dokumen: hanya cabang `generalConsentPasienRJ`.
+     *
+     * Dokumen `datadaftarpolirj_json` utuh sengaja TIDAK disimpan di properti publik — properti
+     * publik ikut snapshot Livewire dan dikirim bolak-balik tiap request (seluruh EMR kunjungan).
+     * Untuk MENYIMPAN, dokumen utuh tetap dibaca ulang dari DB di dalam transaksi + lock.
+     */
+    public array $generalConsent = [];
+
+    /** No RM pasien (pemilik TTD di SKTXN_TTDS) — dulu dibaca dari dokumen penuh. */
+    public ?string $regNo = null;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-general-consent-rj'];
@@ -61,7 +72,7 @@ new class extends Component {
         if ($this->rjNo) {
             $data = $this->findDataRJ($this->rjNo);
             if ($data) {
-                $this->dataDaftarPoliRJ = $data;
+                $this->ambilIrisan($data);
                 $this->isFormLocked = $this->checkEmrRJStatus($this->rjNo) || $disabled;
             }
         }
@@ -70,11 +81,11 @@ new class extends Component {
     public function rendering(): void
     {
         $default = $this->getDefaultGeneralConsent();
-        $current = $this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? [];
+        $current = $this->generalConsent;
         // Versi klausul: stempel tersimpan dipertahankan; record lama berisi TTD tanpa stempel = LEGACY (v1),
         // jangan diam-diam naik ke CURRENT (docs/clause-versioning.md).
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ'] = array_replace_recursive($default, $current);
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['clauseVersion'] = GeneralConsentClause::versiUntukRecord($current);
+        $this->generalConsent = array_replace_recursive($default, $current);
+        $this->generalConsent['clauseVersion'] = GeneralConsentClause::versiUntukRecord($current);
     }
 
     /* ===============================
@@ -94,10 +105,9 @@ new class extends Component {
             return;
         }
 
-        $this->dataDaftarPoliRJ = $data;
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ'] ??= $this->getDefaultGeneralConsent();
+        $this->ambilIrisan($data);
 
-        $consent = $this->dataDaftarPoliRJ['generalConsentPasienRJ'];
+        $consent = $this->generalConsent;
         $this->wali = $consent['wali'] ?? '';
         $this->waliHubungan = $consent['waliHubungan'] ?? '';
         $this->agreement = $consent['agreement'] ?? '1';
@@ -164,12 +174,12 @@ new class extends Component {
             'agreement' => 'agreement',
         ];
         if (isset($map[$name])) {
-            $this->dataDaftarPoliRJ['generalConsentPasienRJ'][$map[$name]] = $value;
+            $this->generalConsent[$map[$name]] = $value;
         }
 
         // Sync pihakInfoMedis (nested wire:model live)
         if (str_starts_with($name, 'pihakInfoMedis.')) {
-            $this->dataDaftarPoliRJ['generalConsentPasienRJ']['pihakInfoMedis'] = $this->pihakInfoMedis;
+            $this->generalConsent['pihakInfoMedis'] = $this->pihakInfoMedis;
         }
 
         if ($name === 'agreement') {
@@ -200,7 +210,7 @@ new class extends Component {
             unset($this->pihakInfoMedis[$index]);
             $this->pihakInfoMedis = array_values($this->pihakInfoMedis);
         }
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['pihakInfoMedis'] = $this->pihakInfoMedis;
+        $this->generalConsent['pihakInfoMedis'] = $this->pihakInfoMedis;
     }
 
     /* ===============================
@@ -213,11 +223,11 @@ new class extends Component {
         }
 
         // Gambar ke SKTXN_TTDS; di JSON cukup referensi "TTD:<no>" (fallback inline bila tabel belum ada).
-        $nilaiTtd = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
+        $nilaiTtd = TtdPasien::simpan($dataUrl, $this->regNo);
 
         $this->signature = $nilaiTtd;
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signature'] = $nilaiTtd;
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signatureDate'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
+        $this->generalConsent['signature'] = $nilaiTtd;
+        $this->generalConsent['signatureDate'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
     }
 
     /* ===============================
@@ -230,8 +240,8 @@ new class extends Component {
         }
 
         $this->signature = '';
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signature'] = '';
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['signatureDate'] = '';
+        $this->generalConsent['signature'] = '';
+        $this->generalConsent['signatureDate'] = '';
         $this->incrementVersion('modal-general-consent-rj');
     }
 
@@ -245,7 +255,7 @@ new class extends Component {
      =============================== */
     public function entriFinal(): bool
     {
-        return !empty($this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksa'] ?? '');
+        return !empty($this->generalConsent['petugasPemeriksa'] ?? '');
     }
 
     /** Form tidak bisa diubah: EMR terkunci, dipanggil disabled, atau entri sudah final. */
@@ -274,14 +284,14 @@ new class extends Component {
 
         // Stempel ditulis ke form DULU supaya ikut tersimpan sekali jalan…
         $stempelLama = [
-            'petugasPemeriksa' => $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksa'] ?? '',
-            'petugasPemeriksaCode' => $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksaCode'] ?? '',
-            'petugasPemeriksaDate' => $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksaDate'] ?? '',
+            'petugasPemeriksa' => $this->generalConsent['petugasPemeriksa'] ?? '',
+            'petugasPemeriksaCode' => $this->generalConsent['petugasPemeriksaCode'] ?? '',
+            'petugasPemeriksaDate' => $this->generalConsent['petugasPemeriksaDate'] ?? '',
         ];
 
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksa'] = auth()->user()->myuser_name ?? '';
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksaCode'] = auth()->user()->myuser_code ?? '';
-        $this->dataDaftarPoliRJ['generalConsentPasienRJ']['petugasPemeriksaDate'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
+        $this->generalConsent['petugasPemeriksa'] = auth()->user()->myuser_name ?? '';
+        $this->generalConsent['petugasPemeriksaCode'] = auth()->user()->myuser_code ?? '';
+        $this->generalConsent['petugasPemeriksaDate'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
 
         // …tetapi WAJIB dicabut lagi saat validasi gagal. Kalau tidak, stempel
         // tersangkut di layar, tombol TTD hilang (komponen menganggap sudah TTD),
@@ -289,8 +299,8 @@ new class extends Component {
         try {
             $this->validate();
         } catch (ValidationException $e) {
-            $this->dataDaftarPoliRJ['generalConsentPasienRJ'] = array_replace(
-                $this->dataDaftarPoliRJ['generalConsentPasienRJ'],
+            $this->generalConsent = array_replace(
+                $this->generalConsent,
                 $stempelLama,
             );
             throw $e;
@@ -307,11 +317,11 @@ new class extends Component {
 
                 $data['generalConsentPasienRJ'] = array_replace(
                     $data['generalConsentPasienRJ'] ?? $this->getDefaultGeneralConsent(),
-                    $this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? [],
+                    $this->generalConsent ?? [],
                 );
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
+                $this->generalConsent = $data['generalConsentPasienRJ'] ?? [];
                 $this->appendAdminLogRJ((int) $this->rjNo, 'TTD Petugas Pemberi Penjelasan General Consent — TTD pasien ' . ($data['generalConsentPasienRJ']['signatureDate'] ?? '-'), 'MR');
             });
 
@@ -319,14 +329,14 @@ new class extends Component {
             $this->dispatch('toast', type: 'success', message: 'Tanda tangan petugas pemberi penjelasan berhasil disimpan, dokumen terkunci.');
             $this->dispatch('refresh-modul-dokumen-rj-data', rjNo: $this->rjNo);
         } catch (\RuntimeException $e) {
-            $this->dataDaftarPoliRJ['generalConsentPasienRJ'] = array_replace(
-                $this->dataDaftarPoliRJ['generalConsentPasienRJ'],
+            $this->generalConsent = array_replace(
+                $this->generalConsent,
                 $stempelLama,
             );
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
-            $this->dataDaftarPoliRJ['generalConsentPasienRJ'] = array_replace(
-                $this->dataDaftarPoliRJ['generalConsentPasienRJ'],
+            $this->generalConsent = array_replace(
+                $this->generalConsent,
                 $stempelLama,
             );
             $this->dispatch('toast', type: 'error', message: 'Gagal: ' . $e->getMessage());
@@ -372,7 +382,7 @@ new class extends Component {
                 $data['generalConsentPasienRJ']['petugasPemeriksaDate'] = '';
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
+                $this->generalConsent = $data['generalConsentPasienRJ'] ?? [];
                 $this->appendAdminLogRJ((int) $this->rjNo, 'Buka Kunci General Consent — TTD petugas ' . $petugasLama . ' dicabut oleh ' . (auth()->user()->myuser_name ?? '-'), 'MR');
             });
 
@@ -420,10 +430,10 @@ new class extends Component {
                 // (key generalConsentPasienRJ bisa pre-init, tapi signatureDate baru terisi saat sudah disimpan/ditandatangani)
                 $isBaru = empty($data['generalConsentPasienRJ']['signatureDate'] ?? '');
 
-                $data['generalConsentPasienRJ'] = array_replace($data['generalConsentPasienRJ'] ?? $this->getDefaultGeneralConsent(), $this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? []);
+                $data['generalConsentPasienRJ'] = array_replace($data['generalConsentPasienRJ'] ?? $this->getDefaultGeneralConsent(), $this->generalConsent ?? []);
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
+                $this->generalConsent = $data['generalConsentPasienRJ'] ?? [];
                 $this->appendAdminLogRJ((int) $this->rjNo, ($isBaru ? 'Buat' : 'Update') . ' General Consent — TTD ' . ($data['generalConsentPasienRJ']['signatureDate'] ?? '-'), 'MR');
             });
 
@@ -478,7 +488,7 @@ new class extends Component {
      */
     public function versiKlausul(): string
     {
-        return GeneralConsentClause::versiUntukRecord($this->dataDaftarPoliRJ['generalConsentPasienRJ'] ?? []);
+        return GeneralConsentClause::versiUntukRecord($this->generalConsent ?? []);
     }
 
     /** Nama klinik untuk klausul di layar (cetak mengambil dari identitasRs sendiri). */
@@ -490,11 +500,19 @@ new class extends Component {
     /* ===============================
      | HELPERS
      =============================== */
+    /** Ambil irisan yang dipakai modul ini dari dokumen EMR penuh (dokumen penuh tidak disimpan). */
+    private function ambilIrisan(array $data): void
+    {
+        $this->generalConsent = is_array($data['generalConsentPasienRJ'] ?? null) ? $data['generalConsentPasienRJ'] : $this->getDefaultGeneralConsent();
+        $this->regNo = isset($data['regNo']) ? (string) $data['regNo'] : null;
+    }
+
     protected function resetForm(): void
     {
         $this->resetVersion();
         $this->isFormLocked = false;
-        $this->dataDaftarPoliRJ = [];
+        $this->generalConsent = [];
+        $this->regNo = null;
         $this->signature = '';
         $this->wali = '';
         $this->waliHubungan = '';
@@ -506,7 +524,7 @@ new class extends Component {
 
 <div>
     @php
-        $gc = $dataDaftarPoliRJ['generalConsentPasienRJ'] ?? [];
+        $gc = $generalConsent;
         $gcSigned = !empty($gc['signature']);
     @endphp
 
@@ -553,7 +571,7 @@ new class extends Component {
 
     {{-- ══ MODAL FORM ══ --}}
     <x-modal name="rm-general-consent-rj-{{ $rjNo ?? 'init' }}" size="full" height="full" focusable>
-        <div class="flex flex-col min-h-[calc(100vh-8rem)]"
+        <div class="flex flex-col min-h-full"
             wire:key="{{ $this->renderKey('modal-general-consent-rj', [$rjNo ?? 'new']) }}">
 
             <x-modul-dokumen.header judul="General Consent" ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" jalur="RJ" :readOnly="$isFormLocked">
@@ -582,10 +600,10 @@ new class extends Component {
                             <x-modul-dokumen.banner jenis="lihat">Dokumen sudah ditandatangani petugas dan terkunci — buka kunci dulu untuk mengubah.</x-modul-dokumen.banner>
                         @endif
 
-                        @if (isset($dataDaftarPoliRJ['generalConsentPasienRJ']))
+                        @if (!empty($generalConsent))
 
                             @php
-                                $consent = $dataDaftarPoliRJ['generalConsentPasienRJ'];
+                                $consent = $generalConsent;
                                 // Read-only gabungan: EMR terkunci ATAU entri sudah final (TTD petugas).
                                 $formReadOnly = $this->formReadOnly();
                             @endphp

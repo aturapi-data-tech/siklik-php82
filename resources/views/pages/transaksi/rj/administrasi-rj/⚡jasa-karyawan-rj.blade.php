@@ -119,7 +119,7 @@ new class extends Component {
             [
                 'formEntryJasaKaryawan.jasaKaryawanId' => 'bail|required|exists:skmst_actemps,acte_id',
                 'formEntryJasaKaryawan.jasaKaryawanDesc' => 'bail|required',
-                'formEntryJasaKaryawan.jasaKaryawanPrice' => 'bail|required|numeric',
+                'formEntryJasaKaryawan.jasaKaryawanPrice' => 'bail|required|numeric|min:0',
             ],
             [
                 'formEntryJasaKaryawan.jasaKaryawanId.required' => 'ID karyawan harus diisi.',
@@ -127,6 +127,7 @@ new class extends Component {
                 'formEntryJasaKaryawan.jasaKaryawanDesc.required' => 'Deskripsi jasa harus diisi.',
                 'formEntryJasaKaryawan.jasaKaryawanPrice.required' => 'Harga jasa harus diisi.',
                 'formEntryJasaKaryawan.jasaKaryawanPrice.numeric' => 'Harga jasa harus berupa angka.',
+                'formEntryJasaKaryawan.jasaKaryawanPrice.min' => 'Harga jasa tidak boleh negatif.',
             ],
         );
 

@@ -18,7 +18,12 @@ new class extends Component {
     public bool $isFormLocked = false;
     public ?int $rjNo = null;
     public bool $disabled = false;
-    public array $dataDaftarPoliRJ = [];
+    /**
+     * Dokumen EMR penuh (datadaftarpolirj_json) sengaja TIDAK disimpan di properti publik —
+     * ikut snapshot Livewire bolak-balik tiap request. Modul ini cukup `consentList` + No RM;
+     * untuk menyimpan, dokumen utuh dibaca ulang dari DB di dalam transaksi + lock.
+     */
+    public ?string $regNo = null;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-inform-consent-rj'];
@@ -89,8 +94,8 @@ new class extends Component {
         if ($this->rjNo) {
             $data = $this->findDataRJ($this->rjNo);
             if ($data) {
-                $this->dataDaftarPoliRJ = $data;
-                $this->consentList = $data['informConsentPasienRJ'] ?? [];
+                $this->consentList = is_array($data['informConsentPasienRJ'] ?? null) ? $data['informConsentPasienRJ'] : [];
+                $this->regNo = isset($data['regNo']) ? (string) $data['regNo'] : null;
                 $this->isFormLocked = $this->checkEmrRJStatus($this->rjNo) || $disabled;
             }
         }
@@ -115,11 +120,8 @@ new class extends Component {
             return;
         }
 
-        $this->dataDaftarPoliRJ = $data;
-        if (!isset($this->dataDaftarPoliRJ['informConsentPasienRJ']) || !is_array($this->dataDaftarPoliRJ['informConsentPasienRJ'])) {
-            $this->dataDaftarPoliRJ['informConsentPasienRJ'] = [];
-        }
-        $this->consentList = $this->dataDaftarPoliRJ['informConsentPasienRJ'];
+        $this->consentList = is_array($data['informConsentPasienRJ'] ?? null) ? $data['informConsentPasienRJ'] : [];
+        $this->regNo = isset($data['regNo']) ? (string) $data['regNo'] : null;
         $this->isFormLocked = $this->checkEmrRJStatus($this->rjNo) || $this->disabled;
         $this->incrementVersion('modal-inform-consent-rj');
 
@@ -196,7 +198,7 @@ new class extends Component {
             return;
         }
         // Gambar ke SKTXN_TTDS; di JSON cukup referensi "TTD:<no>" (fallback inline bila tabel belum ada).
-        $this->signature = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
+        $this->signature = TtdPasien::simpan($dataUrl, $this->regNo);
         $this->incrementVersion('modal-inform-consent-rj');
     }
 
@@ -214,7 +216,7 @@ new class extends Component {
         if ($this->isFormLocked) {
             return;
         }
-        $this->signatureSaksi = TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null);
+        $this->signatureSaksi = TtdPasien::simpan($dataUrl, $this->regNo);
         $this->incrementVersion('modal-inform-consent-rj');
     }
 
@@ -393,7 +395,6 @@ new class extends Component {
                 }
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
                 $this->consentList = array_values($data['informConsentPasienRJ']);
                 $this->appendAdminLogRJ((int) $this->rjNo, $logVerb . ' — ' . ($entri['tindakan'] ?: '-') . ', ' . $key, 'MR');
             });
@@ -514,7 +515,6 @@ new class extends Component {
                 $data['informConsentPasienRJ'][$idx]['dokterDate'] = '';
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
                 $this->consentList = array_values($data['informConsentPasienRJ']);
                 $this->appendAdminLogRJ((int) $this->rjNo, 'Buka Kunci Inform Consent ' . $signatureDate . ' — TTD pemberi informasi ' . $petugasLama . ' dicabut oleh ' . (auth()->user()->myuser_name ?? '-'), 'MR');
             });
@@ -583,7 +583,6 @@ new class extends Component {
                 $data['informConsentPasienRJ'] = collect($data['informConsentPasienRJ'])->reject(fn($item) => ($item['signatureDate'] ?? '') === $signatureDate)->values()->toArray();
 
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
                 $this->consentList = $data['informConsentPasienRJ'];
                 $this->appendAdminLogRJ((int) $this->rjNo, 'Hapus Inform Consent — ' . $tindakanDihapus . ', TTD ' . $signatureDate, 'MR');
             });
@@ -704,7 +703,7 @@ new class extends Component {
     {
         $this->resetVersion();
         $this->isFormLocked = false;
-        $this->dataDaftarPoliRJ = [];
+        $this->regNo = null;
         $this->consentList = [];
         $this->editingKey = null;
         $this->resetNewConsent();
@@ -768,7 +767,7 @@ new class extends Component {
 
     {{-- ══ MODAL FORM (dua layar: daftar ⇄ formulir, docs §5b) ══ --}}
     <x-modal name="rm-inform-consent-rj-{{ $rjNo ?? 'init' }}" size="full" height="full" focusable>
-        <div class="flex flex-col min-h-[calc(100vh-8rem)]"
+        <div class="flex flex-col min-h-full"
             wire:key="{{ $this->renderKey('modal-inform-consent-rj', [$rjNo ?? 'new']) }}">
 
             <x-modul-dokumen.header judul="Inform Consent" ikon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" jalur="RJ" :jumlah="$icCount" :readOnly="$isFormLocked">

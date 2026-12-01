@@ -223,14 +223,18 @@
 
                 <p class="font-bold mb-0.5">TANDA VITAL :</p>
                 <table cellpadding="0" cellspacing="0" class="w-full text-[10px]">
+                    @php
+                        $sistolikCetak = $txn['pemeriksaan']['tandaVital']['sistolik'] ?? null;
+                        $distolikCetak = $txn['pemeriksaan']['tandaVital']['distolik'] ?? null;
+                        $nadiCetak = $txn['pemeriksaan']['tandaVital']['frekuensiNadi'] ?? null;
+                    @endphp
                     <tr>
                         <td class="w-20">TD</td>
-                        <td>:&nbsp;{{ $txn['pemeriksaan']['tandaVital']['sistolik'] ?? '-' }} /
-                            {{ $txn['pemeriksaan']['tandaVital']['distolik'] ?? '-' }} mmhg</td>
+                        <td>:&nbsp;{{ filled($sistolikCetak) || filled($distolikCetak) ? (filled($sistolikCetak) ? $sistolikCetak : '-') . ' / ' . (filled($distolikCetak) ? $distolikCetak : '-') . ' mmhg' : 'Tidak diperiksa' }}</td>
                     </tr>
                     <tr>
                         <td>Nadi</td>
-                        <td>:&nbsp;{{ $txn['pemeriksaan']['tandaVital']['frekuensiNadi'] ?? '-' }} x/mnt</td>
+                        <td>:&nbsp;{{ filled($nadiCetak) ? $nadiCetak . ' x/mnt' : 'Tidak diperiksa' }}</td>
                     </tr>
                     <tr>
                         <td>Suhu</td>
@@ -246,7 +250,7 @@
                     </tr>
                     <tr>
                         <td>GDA</td>
-                        <td>:&nbsp;{{ $txn['pemeriksaan']['tandaVital']['gda'] ?? '-' }} mg/dL</td>
+                        <td>:&nbsp;{{ filled($txn['pemeriksaan']['tandaVital']['gda'] ?? null) ? $txn['pemeriksaan']['tandaVital']['gda'] . ' mg/dL' : 'Tidak diperiksa' }}</td>
                     </tr>
                 </table>
 

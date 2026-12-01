@@ -7,9 +7,10 @@ use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Http\Traits\Txn\Rj\JsonKunjunganRJTrait;
 
 new class extends Component {
-    use WithPagination, WithRenderVersioningTrait;
+    use WithPagination, WithRenderVersioningTrait, JsonKunjunganRJTrait;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['antrian-apotek-toolbar'];
@@ -127,7 +128,7 @@ new class extends Component {
             ->leftJoin('skmst_polis as po', 'po.poli_id', '=', 'h.poli_id')
             ->leftJoin('skmst_doctors as d', 'd.dr_id', '=', 'h.dr_id')
             ->leftJoin('skmst_klaimtypes as k', 'k.klaim_id', '=', 'h.klaim_id')
-            ->select(['h.rj_no', DB::raw("to_char(h.rj_date,'dd/mm/yyyy hh24:mi:ss') as rj_date_display"), 'h.reg_no', 'p.reg_name', 'p.sex', 'p.address', DB::raw("to_char(p.birth_date,'dd/mm/yyyy') as birth_date"), 'h.no_antrian', 'h.poli_id', 'po.poli_desc', 'h.dr_id', 'd.dr_name', 'h.klaim_id', 'h.shift', 'h.rj_status', 'h.vno_sep', 'h.nobooking', 'h.datadaftarpolirj_json', 'k.klaim_desc', 'k.klaim_status', 'h.waktu_masuk_apt', 'h.waktu_selesai_pelayanan'])
+            ->select(['h.rj_no', DB::raw("to_char(h.rj_date,'dd/mm/yyyy hh24:mi:ss') as rj_date_display"), 'h.reg_no', 'p.reg_name', 'p.sex', 'p.address', DB::raw("to_char(p.birth_date,'dd/mm/yyyy') as birth_date"), 'h.no_antrian', 'h.poli_id', 'po.poli_desc', 'h.dr_id', 'd.dr_name', 'h.klaim_id', 'h.shift', 'h.rj_status', 'h.vno_sep', 'h.nobooking', 'k.klaim_desc', 'k.klaim_status', 'h.waktu_masuk_apt', 'h.waktu_selesai_pelayanan'])
             ->whereBetween('h.rj_date', [$start, $end])
             ->where(DB::raw("NVL(h.rj_status,'A')"), $this->filterStatus);
 
@@ -148,13 +149,18 @@ new class extends Component {
             });
         }
 
-        // Ambil semua dulu untuk sorting custom (antrian apotek)
+        // Ambil semua dulu untuk sorting custom (antrian apotek). Query besar ini TANPA CLOB:
+        // CLOB di query besar memicu ORA-01555/ORA-22924 saat kunjungan lain disimpan.
+        // Urutan antrean apotek butuh NILAI JSON tiap pasien (noAntrianApotek), jadi JSON
+        // dibaca lewat statement terpisah per potongan 500 rj_no, di-decode sekali, dan
+        // satu baris gagal tak menjatuhkan daftar.
         $all = $query->get();
+        $jsonPerRjNo = array_map(fn($jsonRaw) => json_decode($jsonRaw ?: '{}', true) ?? [], $this->bacaJsonKunjunganRJ($all->pluck('rj_no')->all()));
 
         // Sort: pasien dengan antrian apotek diutamakan, lalu nomor antrian ascending
         $sorted = $all
-            ->sortBy(function ($row) {
-                $json = json_decode($row->datadaftarpolirj_json ?? '{}', true);
+            ->sortBy(function ($row) use ($jsonPerRjNo) {
+                $json = $jsonPerRjNo[$row->rj_no] ?? [];
                 $noAntrian = $json['noAntrianApotek']['noAntrian'] ?? 0;
                 $hasAntrian = $noAntrian > 0 ? 0 : 1; // 0 = ada antrian (diatas)
                 return [$hasAntrian, $noAntrian];
@@ -170,8 +176,8 @@ new class extends Component {
         $paginator = new \Illuminate\Pagination\LengthAwarePaginator($items, $total, $perPage, $page, ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()]);
 
         // Transform rows
-        $paginator->getCollection()->transform(function ($row) {
-            $json = json_decode($row->datadaftarpolirj_json ?? '{}', true);
+        $paginator->getCollection()->transform(function ($row) use ($jsonPerRjNo) {
+            $json = $jsonPerRjNo[$row->rj_no] ?? [];
 
             // Antrian apotek
             $row->no_antrian_apotek = $json['noAntrianApotek']['noAntrian'] ?? 0;

@@ -75,7 +75,7 @@
                 <span class="text-xs font-medium text-gray-500 dark:text-gray-400">GDA</span>
                 <span class="text-sm font-medium text-right text-gray-800 dark:text-gray-200">
                     {{ $tv['gda'] ?? '-' }}
-                    <span class="text-xs text-gray-400">g/dl</span>
+                    <span class="text-xs text-gray-400">mg/dL</span>
                 </span>
             </div>
 

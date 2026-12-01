@@ -316,7 +316,7 @@ new class extends Component {
      =============================== */
     private function buildPayload(string $rjNo): array
     {
-        return [
+        $payload = [
             'rj_no' => $rjNo,
             'rj_date' => DB::raw("to_date('" . $this->dataDaftarPoliRJ['rjDate'] . "','dd/mm/yyyy hh24:mi:ss')"),
             'reg_no' => $this->dataDaftarPoliRJ['regNo'],
@@ -326,14 +326,23 @@ new class extends Component {
             'poli_id' => $this->dataDaftarPoliRJ['poliId'],
             'dr_id' => $this->dataDaftarPoliRJ['drId'],
             'shift' => $this->dataDaftarPoliRJ['shift'],
-            'txn_status' => $this->dataDaftarPoliRJ['txnStatus'] ?? 'A',
-            'rj_status' => $this->dataDaftarPoliRJ['rjStatus'] ?? 'A',
-            'erm_status' => $this->dataDaftarPoliRJ['ermStatus'] ?? 'A',
             'pass_status' => $this->dataDaftarPoliRJ['passStatus'] ?? 'O',
             'cek_lab' => $this->dataDaftarPoliRJ['cekLab'] ?? '0',
             'sl_codefrom' => $this->dataDaftarPoliRJ['slCodeFrom'] ?? '02',
             'waktu_masuk_pelayanan' => DB::raw("to_date('" . $this->dataDaftarPoliRJ['rjDate'] . "','dd/mm/yyyy hh24:mi:ss')"),
         ];
+
+        // Kolom status hanya ditulis saat CREATE. Sesudahnya milik modul lain — erm_status
+        // (TTD-E dokter), rj_status & txn_status (kasir) — sedangkan isian form adalah potret
+        // saat form DIBUKA: ubah pendaftaran dari form yang lama terbuka dulu menimpa
+        // erm_status 'L' kembali ke 'A', jadi kunjungan yang sudah di-TTD tak lagi Selesai.
+        if ($this->formMode === 'create') {
+            $payload['txn_status'] = $this->dataDaftarPoliRJ['txnStatus'] ?? 'A';
+            $payload['rj_status'] = $this->dataDaftarPoliRJ['rjStatus'] ?? 'A';
+            $payload['erm_status'] = $this->dataDaftarPoliRJ['ermStatus'] ?? 'A';
+        }
+
+        return $payload;
     }
 
     /* ===============================
@@ -431,6 +440,13 @@ new class extends Component {
     {
         $allowedFields = ['regNo', 'regName', 'drId', 'drDesc', 'kddrbpjs', 'poliId', 'poliDesc', 'kdpolibpjs', 'klaimId', 'klaimStatus', 'rjDate', 'shift', 'noAntrian', 'noBooking', 'slCodeFrom', 'passStatus', 'rjStatus', 'txnStatus', 'ermStatus', 'cekLab', 'taskIdPelayanan', 'kunjSakit', 'kdTkp', 'noKartu', 'noUrutBpjs'];
 
+        // Saat UPDATE, kunci yang dikelola modul lain TIDAK diambil dari potret form (lihat
+        // buildPayload): status ikut kolom header terbaru lewat findDataRJ, dan dari
+        // taskIdPelayanan hanya task 1–3 milik pendaftaran yang ditulis — task 4–7/99
+        // (poli, apotek, batal) dicatat modul lain sesudah form dibuka.
+        $kunciMilikLain = ['rjStatus', 'txnStatus', 'ermStatus', 'taskIdPelayanan'];
+        $kunciTaskPendaftaran = ['tambahPendaftaran', 'taskId1', 'taskId1Status', 'taskId2', 'taskId2Status', 'taskId3', 'taskId3Status'];
+
         if ($this->formMode === 'create') {
             $this->updateJsonRJ($rjNo, $this->dataDaftarPoliRJ);
             return;
@@ -442,11 +458,14 @@ new class extends Component {
             throw new \RuntimeException('Data RJ tidak ditemukan, simpan dibatalkan.');
         }
 
-        foreach ($allowedFields as $field) {
+        foreach (array_diff($allowedFields, $kunciMilikLain) as $field) {
             if (array_key_exists($field, $this->dataDaftarPoliRJ)) {
                 $existingData[$field] = $this->dataDaftarPoliRJ[$field];
             }
         }
+
+        $taskForm = array_intersect_key($this->dataDaftarPoliRJ['taskIdPelayanan'] ?? [], array_flip($kunciTaskPendaftaran));
+        $existingData['taskIdPelayanan'] = array_replace($existingData['taskIdPelayanan'] ?? [], $taskForm);
 
         $this->updateJsonRJ($rjNo, $existingData);
     }
