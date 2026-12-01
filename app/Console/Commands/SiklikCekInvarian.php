@@ -240,9 +240,13 @@ class SiklikCekInvarian extends Command
                     $kedalaman--;
                 }
             }
+            // Atribut di atas method (#[Authorize(...)], Livewire >= 4.4) ikut dihitung sebagai bagian badan.
+            $sebelum = substr($kode, 0, $posisi);
+            $batas = max(strrpos($sebelum, '}') ?: 0, strrpos($sebelum, ';') ?: 0);
+            $atribut = substr($sebelum, $batas);
             $hasil[$m[2][$i][0]] = [
                 'publik' => $m[1][$i][0] === 'public',
-                'badan' => substr($kode, $mulai, $j - $mulai),
+                'badan' => (str_contains($atribut, '#[Authorize(') ? 'Gate::authorize /* atribut */ ' : '') . substr($kode, $mulai, $j - $mulai),
                 'baris' => substr_count(substr($kode, 0, $posisi), "\n") + 1,
             ];
         }

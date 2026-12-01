@@ -12,14 +12,14 @@
 > - Permission `Read / Write` (warisan siklik-lite, DB dipakai bersama) dikecualikan dari bersih-bersih
 >   `akses:sinkron` (`SinkronAksesHalaman::PERMISSION_WARISAN`).
 > - `akses:sinkron` memajukan `PERMISSIONS_ID_SEQ` melewati MAX(id) dulu (baris lama diisi tanpa sequence → ORA-00001).
-> - **`#[Authorize]` TIDAK BERLAKU di siklik** (Livewire v4.1.0 belum punya `Livewire\Attributes\Authorize`; atributnya
->   diabaikan diam-diam → method terbuka). Contoh sirus di bawah yang memakai `#[Authorize(...)]` WAJIB diganti
->   `Gate::authorize('<permission>');` sebagai baris PERTAMA method (termasuk listener `#[On]` pintu:
->   `Gate::authorize('pintu.<event>')`). Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons (bukan exception).
+> - **`#[Authorize]` BERLAKU sejak Livewire dinaikkan ke v4.4.10** (1 Des 2026, sama dengan sirus v4.4.x). Di v4.1.0
+>   atribut itu belum ada dan diam-diam diabaikan — karena itu kode siklik yang ada memakai
+>   `Gate::authorize('<permission>');` di baris PERTAMA method. Keduanya sah; kode porting sirus boleh memakai atribut apa adanya.
+>   Jangan turunkan Livewire di bawah 4.4 (`composer.lock`). Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons.
 > - **Tanpa saklar mode** (keputusan user 1 Des 2026): `AKSES_HALAMAN_MODE` dihapus — akses di luar centang role
 >   SELALU ditolak 403 (URL halaman & pintu modal) dan dicatat ke `storage/logs/akses-halaman-*.log`.
 > - **Penjaga komponen SELESAI** (1 Des 2026): `@can` + `Gate::authorize()` Tambah/Ubah/Hapus di semua komponen,
->   `#[Locked]` ID record, katalog `pintu`. Atribut `#[Authorize]` sisa porting sudah dibuang (tak berfungsi).
+>   `#[Locked]` ID record, katalog `pintu`. Atribut `#[Authorize]` sisa porting (dulu no-op di v4.1) dibuang; sekarang atribut berfungsi lagi.
 >   Penjagaan diperiksa otomatis: `php artisan siklik:cek-invarian --statis` (A1–A4, lihat docs/invarian.md).
 
 
