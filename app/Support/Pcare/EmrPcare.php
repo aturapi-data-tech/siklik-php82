@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Support\Pcare;
+
+/**
+ * Pembaca TUNGGAL isi EMR Rawat Jalan (CLOB `datadaftarpolirj_json`) untuk dikirim ke PCare.
+ *
+ * Kenapa ada: payload pendaftaran & kunjungan PCare dulu membaca `pemeriksaanFisik.sistole`,
+ * `perencanaan.kdStatusPulang`, `anamnesa.keluhanUtama` (string) — key yang TIDAK PERNAH ditulis
+ * EMR siklik-php82 (diperiksa 1 Des 2026 pada 40 kunjungan BPJS terakhir: 0 berisi). Akibatnya
+ * tanda vital selalu 0 → pendaftaran PCare dilewati diam-diam, dan kdStatusPulang jatuh ke
+ * default '4' (Rujuk Vertikal) untuk SEMUA pasien.
+ *
+ * Key yang benar (ditulis tab EMR):
+ *   pemeriksaan.tandaVital.{sistolik, distolik, frekuensiNadi, frekuensiNafas, suhu, tingkatKesadaran}
+ *   pemeriksaan.nutrisi.{bb, tb, liPerut}
+ *   anamnesa.keluhanUtama.keluhanUtama
+ *   perencanaan.terapi.{terapi, terapiNonObat}
+ *   perencanaan.tindakLanjut.tindakLanjut   ← kode "Status Pulang RJ" BPJS (ref_bpjs_table)
+ *
+ * Key lama (`pemeriksaanFisik.*`, `perencanaan.kdStatusPulang`) tetap dibaca sebagai cadangan
+ * supaya record dari siklik-lite tidak kosong.
+ */
+final class EmrPcare
+{
+    /** kdStatusPulang PCare "Rujuk Vertikal" — kunjungan WAJIB lewat Sisrute/postKunjungan (RBKP). */
+    public const STATUS_RUJUK_VERTIKAL = '4';
+
+    /**
+     * Tanda vital + antropometri dalam bentuk field PCare.
+     *
+     * @return array{sistole:int, diastole:int, heartRate:int, respRate:int, suhu:string, kdSadar:string,
+     *               beratBadan:int, tinggiBadan:int, lingkarPerut:int}
+     */
+    public static function tandaVital(array $dataRJ): array
+    {
+        $tv = (array) ($dataRJ['pemeriksaan']['tandaVital'] ?? []);
+        $nutrisi = (array) ($dataRJ['pemeriksaan']['nutrisi'] ?? []);
+        $lama = (array) ($dataRJ['pemeriksaanFisik'] ?? ($dataRJ['tandaVital'] ?? []));
+
+        $kdSadar = trim((string) ($tv['tingkatKesadaran'] ?? ($lama['kdSadar'] ?? '')));
+
+        return [
+            'sistole' => self::angka($tv['sistolik'] ?? null, $lama['sistole'] ?? null),
+            'diastole' => self::angka($tv['distolik'] ?? null, $lama['diastole'] ?? null),
+            'heartRate' => self::angka($tv['frekuensiNadi'] ?? null, $lama['nadi'] ?? null),
+            'respRate' => self::angka($tv['frekuensiNafas'] ?? null, $lama['rr'] ?? ($lama['respirasi'] ?? null)),
+            'suhu' => self::desimal($tv['suhu'] ?? ($lama['suhu'] ?? null)),
+            // Kode Kesadaran BPJS 2 digit ('01' Compos mentis ...). Nilai teks/kosong → '01'.
+            'kdSadar' => preg_match('/^\d{2}$/', $kdSadar) ? $kdSadar : '01',
+            'beratBadan' => self::angka($nutrisi['bb'] ?? null, $lama['beratBadan'] ?? null),
+            'tinggiBadan' => self::angka($nutrisi['tb'] ?? null, $lama['tinggiBadan'] ?? null),
+            'lingkarPerut' => self::angka($nutrisi['liPerut'] ?? null, $lama['lingkarPerut'] ?? null),
+        ];
+    }
+
+    /** Nama field PCare tanda vital yang wajib > 0 sebelum pendaftaran dikirim. */
+    public static function tandaVitalKurang(array $dataRJ): array
+    {
+        $tv = self::tandaVital($dataRJ);
+        $label = ['sistole' => 'Sistolik', 'diastole' => 'Diastolik', 'heartRate' => 'Nadi', 'respRate' => 'Frekuensi Nafas'];
+
+        return array_values(array_map(fn ($k) => $label[$k], array_filter(array_keys($label), fn ($k) => $tv[$k] <= 0)));
+    }
+
+    public static function keluhan(array $dataRJ): string
+    {
+        $keluhan = $dataRJ['anamnesa']['keluhanUtama'] ?? '';
+        if (is_array($keluhan)) {
+            $keluhan = $keluhan['keluhanUtama'] ?? '';
+        }
+        $keluhan = trim((string) $keluhan);
+
+        return $keluhan !== '' ? $keluhan : '-';
+    }
+
+    public static function terapiObat(array $dataRJ): string
+    {
+        $terapi = $dataRJ['perencanaan']['terapi'] ?? '';
+        if (is_array($terapi)) {
+            $terapi = $terapi['terapi'] ?? '';
+        }
+        $terapi = trim((string) ($terapi ?: ($dataRJ['perencanaan']['terapiObat'] ?? '')));
+
+        return $terapi !== '' ? $terapi : '-';
+    }
+
+    public static function terapiNonObat(array $dataRJ): string
+    {
+        return trim((string) ($dataRJ['perencanaan']['terapi']['terapiNonObat'] ?? ($dataRJ['perencanaan']['terapiNonObat'] ?? '')));
+    }
+
+    /** Kode Status Pulang RJ BPJS dari Tindak Lanjut EMR; '' = belum diisi dokter. */
+    public static function statusPulang(array $dataRJ): string
+    {
+        $tindakLanjut = $dataRJ['perencanaan']['tindakLanjut'] ?? null;
+        $kode = is_array($tindakLanjut) ? ($tindakLanjut['tindakLanjut'] ?? '') : '';
+
+        return trim((string) ($kode !== '' ? $kode : ($dataRJ['perencanaan']['kdStatusPulang'] ?? '')));
+    }
+
+    /** Nomor rujukan RBKP sudah terbit (node rujukanKompetensi). */
+    public static function rujukanTerbit(array $dataRJ): bool
+    {
+        return trim((string) ($dataRJ['rujukanKompetensi']['hasil']['noRujukanSatuSehat'] ?? '')) !== '';
+    }
+
+    /**
+     * Kunjungan ini dirujuk vertikal → jalurnya Sisrute/postKunjungan, BUKAN endpoint `kunjungan`.
+     * Benar bila dokter memilih Rujuk Vertikal ATAU rujukan RBKP sudah terbit.
+     */
+    public static function dirujukVertikal(array $dataRJ): bool
+    {
+        return self::statusPulang($dataRJ) === self::STATUS_RUJUK_VERTIKAL || self::rujukanTerbit($dataRJ);
+    }
+
+    /** Status kirim PCare tersimpan (pcarePendaftaran / pcareKunjungan) sukses? */
+    public static function terkirim(array $dataRJ, string $node): bool
+    {
+        $code = $dataRJ['taskIdPelayanan'][$node]['code'] ?? '';
+
+        return $code == 200 || $code == 201;
+    }
+
+    /**
+     * No. kunjungan PCare ASLI (terbitan BPJS). Dulu dikarang `'RJ-' . rjNo` — PCare tidak
+     * mengenalnya, jadi edit/hapus kunjungan pasti gagal.
+     */
+    public static function noKunjungan(array $dataRJ): string
+    {
+        $tersimpan = trim((string) ($dataRJ['taskIdPelayanan']['pcareKunjungan']['noKunjungan'] ?? ''));
+        if ($tersimpan !== '') {
+            return $tersimpan;
+        }
+
+        $dariRespons = self::nomorDariRespons($dataRJ['taskIdPelayanan']['pcareKunjungan']['response'] ?? null, 'noKunjungan');
+        if ($dariRespons !== '') {
+            return $dariRespons;
+        }
+
+        return trim((string) ($dataRJ['rujukanKompetensi']['hasil']['noKunjunganPcare'] ?? ''));
+    }
+
+    public static function noUrut(array $dataRJ): string
+    {
+        $tersimpan = trim((string) ($dataRJ['taskIdPelayanan']['pcarePendaftaran']['noUrut'] ?? ''));
+
+        return $tersimpan !== ''
+            ? $tersimpan
+            : self::nomorDariRespons($dataRJ['taskIdPelayanan']['pcarePendaftaran']['response'] ?? null, 'noUrut');
+    }
+
+    /**
+     * PCare membalas nomor terbitan sebagai `{"field":"noKunjungan","message":"0114U..."}` —
+     * kadang objek tunggal, kadang dibungkus array. Ambil `message` milik field yang diminta.
+     */
+    public static function nomorDariRespons(mixed $response, string $field): string
+    {
+        if (!is_array($response)) {
+            return '';
+        }
+        if (isset($response['field'])) {
+            $response = [$response];
+        }
+        foreach ($response as $baris) {
+            if (is_array($baris) && ($baris['field'] ?? '') === $field) {
+                return trim((string) ($baris['message'] ?? ''));
+            }
+        }
+
+        return '';
+    }
+
+    private static function angka(mixed $nilai, mixed $cadangan = null): int
+    {
+        $pakai = (is_numeric($nilai) && (float) $nilai > 0) ? $nilai : $cadangan;
+
+        return is_numeric($pakai) ? (int) round((float) $pakai) : 0;
+    }
+
+    private static function desimal(mixed $nilai): string
+    {
+        $teks = str_replace(',', '.', trim((string) $nilai));
+
+        // Jangan mengarang suhu (dulu default '36.5'): data klinis yang tak diukur dikirim kosong.
+        return is_numeric($teks) ? (string) (float) $teks : '';
+    }
+}

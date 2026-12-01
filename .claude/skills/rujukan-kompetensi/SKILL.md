@@ -39,6 +39,13 @@ piloting): **`docs/rujukan-kompetensi.md`**. Berkas ini hanya aturan yang paling
 10. **`kdStatusPulang` "4"** menandai kunjungan-rujuk; kunjungan itu dikirim lewat
     `Sisrute/postKunjungan` **dan tidak boleh juga dikirim** lewat endpoint `kunjungan` lama.
 
+11. **Isi EMR → PCare hanya lewat `App\Support\Pcare\EmrPcare`** (tanda vital, keluhan, terapi,
+    status pulang = `perencanaan.tindakLanjut.tindakLanjut`, nomor terbitan). Jangan baca
+    `pemeriksaanFisik.*` / `perencanaan.kdStatusPulang` — key itu tidak ditulis EMR.
+12. **Rujukan terbit/batal wajib menyinkronkan CLOB** lewat `tandaiRujukanTerbit()` /
+    `tandaiRujukanBatal()` (Tindak Lanjut + status PCare); Finish Encounter SATUSEHAT ditahan
+    sampai rujukan terbit dan memakai `DischargeDispositionRJ`.
+
 ## Jebakan
 
 - **`Gagal mendapatkan nomor Rujukan Satu Sehat` bukan berarti gagal.** Rujukan bisa saja sudah

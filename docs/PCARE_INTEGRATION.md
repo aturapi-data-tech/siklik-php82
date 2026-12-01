@@ -69,17 +69,32 @@ Klik dropdown "⋮" di baris pasien → **"Kirim Pendaftaran BPJS"**.
 - `klaim_status === 'BPJS'` ATAU `klaim_id === 'JM'`
 - Role: Admin, Mr, Perawat
 
-### Required vital signs (dari `pemeriksaanFisik` di JSON):
-- `sistole` (>0)
-- `diastole` (>0)
-- `nadi` (>0)
-- `rr` atau `respirasi` (>0)
-- `beratBadan`, `tinggiBadan`, `lingkarPerut` (boleh 0, tapi BPJS prefer non-zero)
+### Sumber data EMR — `App\Support\Pcare\EmrPcare`
 
-> **Sisa pekerjaan:** `resources/views/.../⚡daftar-rj-actions.blade.php` masih memakai
-> `env('PCARE_PROVIDER')` — harus diganti `config('bpjs.pcare.provider')` (file view sedang
-> dikerjakan paralel, jadi belum disentuh di perubahan ini). Selama belum diganti,
-> `php artisan config:cache` akan membuat `kdProviderPeserta` kosong.
+Semua payload PCare (pendaftaran, kunjungan, Sisrute/postKunjungan) membaca EMR lewat
+**`EmrPcare`**. Jangan membaca CLOB langsung: sampai 1 Des 2026 payload membaca
+`pemeriksaanFisik.sistole` / `perencanaan.kdStatusPulang` / `anamnesa.keluhanUtama` (string) —
+key yang tak pernah ditulis EMR siklik-php82 — sehingga pendaftaran selalu dilewati (tanda vital 0)
+dan `kdStatusPulang` jatuh ke '4' (Rujuk Vertikal) untuk semua pasien.
+
+| Field PCare | Key EMR |
+|---|---|
+| `sistole` / `diastole` / `heartRate` / `respRate` (wajib >0) | `pemeriksaan.tandaVital.{sistolik, distolik, frekuensiNadi, frekuensiNafas}` |
+| `suhu`, `kdSadar` | `pemeriksaan.tandaVital.{suhu, tingkatKesadaran}` (kode BPJS 2 digit, selain itu '01') |
+| `beratBadan` / `tinggiBadan` / `lingkarPerut` | `pemeriksaan.nutrisi.{bb, tb, liPerut}` |
+| `keluhan`, `anamnesa` | `anamnesa.keluhanUtama.keluhanUtama` |
+| `terapiObat` / `terapiNonObat` | `perencanaan.terapi.{terapi, terapiNonObat}` |
+| `kdStatusPulang` | `perencanaan.tindakLanjut.tindakLanjut` (kosong → kunjungan ditolak, tidak ditebak) |
+| `tglPulang` | tanggal kunjungan (`rjDate`), bukan hari kirim |
+
+Key lama siklik-lite (`pemeriksaanFisik.*`) tetap dibaca sebagai cadangan.
+
+### Nomor terbitan BPJS
+
+`noKunjungan` & `noUrut` diterbitkan BPJS dan disimpan di `taskIdPelayanan.pcareKunjungan.noKunjungan`
+/ `pcarePendaftaran.noUrut` (`EmrPcare::nomorDariRespons`). Kunjungan baru dikirim dengan
+`noKunjungan: null`; edit/hapus memakai nomor tersimpan. Nomor karangan `RJ-<rjNo>` sudah dihapus.
+`pcareKunjungan.jalur` = `kunjungan` (endpoint biasa) atau `sisrute` (terbit bersama rujukan RBKP).
 
 ### Field yang dikirim ke BPJS
 | Field BPJS | Source |

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Txn\Rj\KunjunganPcarePayloadTrait;
-use App\Support\Rujukan\RujukanKompetensiOptions;
+use App\Support\Pcare\EmrPcare;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\BPJS\PcareTrait;
@@ -487,10 +487,10 @@ new class extends Component {
         }
         $this->dataDaftarPoliRJ = $rjData;
         $this->dataPasien = $this->getMasterPasien($rjData['regNo'] ?? '') ?? [];
-        $this->pushPendaftaranBPJS();
+        $this->pushPendaftaranBPJS(manual: true);
     }
 
-    private function pushPendaftaranBPJS(): void
+    private function pushPendaftaranBPJS(bool $manual = false): void
     {
         if (($this->dataDaftarPoliRJ['klaimId'] ?? '') !== 'JM') {
             return; // Bukan BPJS, skip
@@ -508,32 +508,22 @@ new class extends Component {
             return;
         }
 
-        // Build vital signs dari pemeriksaanFisik (perawat) dgn fallback tandaVital
-        $pf = $this->dataDaftarPoliRJ['pemeriksaanFisik'] ?? ($this->dataDaftarPoliRJ['tandaVital'] ?? []);
+        // Tanda vital dari tab Pemeriksaan EMR (pemeriksaan.tandaVital + nutrisi) — lihat EmrPcare.
+        $tandaVital = EmrPcare::tandaVital($this->dataDaftarPoliRJ);
+        $kurang = EmrPcare::tandaVitalKurang($this->dataDaftarPoliRJ);
 
-        $sistole = (int) ($pf['sistole'] ?? 0);
-        $diastole = (int) ($pf['diastole'] ?? 0);
-        $nadi = (int) ($pf['nadi'] ?? 0);
-        $rr = (int) ($pf['rr'] ?? ($pf['respirasi'] ?? 0));
-        $bb = (int) ($pf['beratBadan'] ?? 0);
-        $tb = (int) ($pf['tinggiBadan'] ?? 0);
-        $lp = (int) ($pf['lingkarPerut'] ?? 0);
-
-        // Skip kalau vital signs belum lengkap (perawat belum input pemeriksaan)
-        if ($sistole === 0 || $diastole === 0 || $nadi === 0 || $rr === 0) {
-            \Log::info('PCare addPedaftaran skipped — vital signs belum lengkap', [
-                'rjNo' => $rjNo,
-                'sistole' => $sistole,
-                'diastole' => $diastole,
-                'nadi' => $nadi,
-                'rr' => $rr,
-            ]);
+        // Auto-trigger setelah simpan: lewati diam-diam (perawat belum isi). Dari menu: beri tahu.
+        if ($kurang !== []) {
+            \Log::info('PCare addPedaftaran skipped — vital signs belum lengkap', ['rjNo' => $rjNo, 'kurang' => $kurang]);
+            if ($manual) {
+                $this->dispatch('toast', type: 'warning', message: 'Tanda vital belum lengkap: ' . implode(', ', $kurang) . ' (EMR → Pemeriksaan).', title: 'BPJS Pendaftaran');
+            }
             return;
         }
 
         $rjDate = Carbon::createFromFormat('d/m/Y H:i:s', $this->dataDaftarPoliRJ['rjDate']);
         $noKartu = preg_replace('/\D/', '', $this->dataPasien['pasien']['identitas']['nokartuBpjs'] ?? '');
-        $keluhan = $this->dataDaftarPoliRJ['anamnesa']['keluhanUtama'] ?? ($this->dataDaftarPoliRJ['anamnesa']['anamnesa'] ?? '-');
+        $keluhan = EmrPcare::keluhan($this->dataDaftarPoliRJ);
 
         $payload = [
             'kdProviderPeserta' => config('bpjs.pcare.provider'),
@@ -542,13 +532,13 @@ new class extends Component {
             'kdPoli' => $this->dataDaftarPoliRJ['kdpolibpjs'] ?? '',
             'keluhan' => $keluhan,
             'kunjSakit' => (int) ($this->dataDaftarPoliRJ['kunjSakit'] ?? 1), // 1=sakit, 0=sehat
-            'sistole' => $sistole,
-            'diastole' => $diastole,
-            'beratBadan' => $bb,
-            'tinggiBadan' => $tb,
-            'respRate' => $rr,
-            'lingkarPerut' => $lp,
-            'heartRate' => $nadi,
+            'sistole' => $tandaVital['sistole'],
+            'diastole' => $tandaVital['diastole'],
+            'beratBadan' => $tandaVital['beratBadan'],
+            'tinggiBadan' => $tandaVital['tinggiBadan'],
+            'respRate' => $tandaVital['respRate'],
+            'lingkarPerut' => $tandaVital['lingkarPerut'],
+            'heartRate' => $tandaVital['heartRate'],
             'rujukBalik' => 'N',
             'kdTkp' => (string) ($this->dataDaftarPoliRJ['kdTkp'] ?? '10'), // 10=RJTP, 50=Promotif
         ];
@@ -567,6 +557,8 @@ new class extends Component {
                 'message' => $msg,
                 'sentAt' => now()->format('Y-m-d H:i:s'),
                 'response' => $response['response'] ?? null,
+                // No. urut terbitan BPJS — wajib untuk hapus pendaftaran.
+                'noUrut' => EmrPcare::nomorDariRespons($response['response'] ?? null, 'noUrut'),
             ];
             DB::transaction(function () use ($rjNo, $rjData) {
                 $this->lockRJRow($rjNo);
@@ -626,12 +618,12 @@ new class extends Component {
             return;
         }
 
-        // Pasien yang DIRUJUK (kdStatusPulang '4' = Rujuk Vertikal) kunjungannya
-        // TIDAK boleh lewat endpoint `kunjungan` biasa: rujukan FKTP terbit dari
-        // satu panggilan Sisrute/postKunjungan yang membawa rujukLanjut +
-        // satuSehatRujukan sekaligus. Mengirim dua-duanya menghasilkan kunjungan
-        // ganda di PCare, dan yang pertama terkirim mengunci yang kedua.
-        if (($this->dataDaftarPoliRJ['perencanaan']['kdStatusPulang'] ?? '') === RujukanKompetensiOptions::STATUS_PULANG_RUJUK) {
+        // Pasien yang DIRUJUK (Tindak Lanjut '4' = Rujuk Vertikal, atau rujukan RBKP sudah
+        // terbit) kunjungannya TIDAK boleh lewat endpoint `kunjungan` biasa: rujukan FKTP
+        // terbit dari satu panggilan Sisrute/postKunjungan yang membawa rujukLanjut +
+        // satuSehatRujukan sekaligus. Mengirim dua-duanya menghasilkan kunjungan ganda di
+        // PCare, dan yang pertama terkirim mengunci yang kedua.
+        if (EmrPcare::dirujukVertikal($this->dataDaftarPoliRJ)) {
             $this->dispatch('toast', type: 'info', message: 'Kunjungan pasien dirujuk dikirim lewat panel Rujukan Kompetensi di EMR (tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
             return;
         }
@@ -654,6 +646,9 @@ new class extends Component {
                 'message' => $msg,
                 'sentAt' => now()->format('Y-m-d H:i:s'),
                 'response' => $response['response'] ?? null,
+                // No. kunjungan terbitan BPJS — dipakai edit/hapus kunjungan, tindakan, MCU.
+                'noKunjungan' => EmrPcare::nomorDariRespons($response['response'] ?? null, 'noKunjungan'),
+                'jalur' => 'kunjungan',
             ];
             DB::transaction(function () use ($rjNo, $rjData) {
                 $this->lockRJRow($rjNo);
@@ -752,7 +747,7 @@ new class extends Component {
         }
 
         // Pasien dirujuk: kunjungan hidup di Sisrute/postKunjungan, jangan diedit lewat endpoint biasa.
-        if (($this->dataDaftarPoliRJ['perencanaan']['kdStatusPulang'] ?? '') === RujukanKompetensiOptions::STATUS_PULANG_RUJUK) {
+        if (EmrPcare::dirujukVertikal($this->dataDaftarPoliRJ)) {
             $this->dispatch('toast', type: 'info', message: 'Kunjungan pasien dirujuk dikelola lewat panel Rujukan Kompetensi di EMR (tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
             return;
         }
@@ -760,6 +755,11 @@ new class extends Component {
         $kunjunganCode = $this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['code'] ?? '';
         if ($kunjunganCode != 200 && $kunjunganCode != 201) {
             $this->dispatch('toast', type: 'warning', message: 'Kunjungan belum pernah dikirim sukses. Pakai "Kirim Kunjungan BPJS" dulu.', title: 'BPJS Edit');
+            return;
+        }
+
+        if (EmrPcare::noKunjungan($this->dataDaftarPoliRJ) === '') {
+            $this->dispatch('toast', type: 'warning', message: 'No. kunjungan PCare tidak tersimpan (kiriman lama). Hapus & kirim ulang dari PCare web, atau isi lewat layar Bridging PCare.', title: 'BPJS Edit');
             return;
         }
 
@@ -781,6 +781,8 @@ new class extends Component {
                 'message' => $msg,
                 'sentAt' => now()->format('Y-m-d H:i:s'),
                 'response' => $response['response'] ?? null,
+                'noKunjungan' => $payload['noKunjungan'],
+                'jalur' => 'kunjungan',
                 'editedAt' => now()->format('Y-m-d H:i:s'),
             ];
             DB::transaction(function () use ($rjNo, $rjData) {
@@ -818,7 +820,18 @@ new class extends Component {
             return;
         }
 
-        $noKunjungan = 'RJ-' . $rjNo;
+        // Pasien dirujuk: hapus kunjungan = batalkan rujukan (Sisrute/deleteKunjungan) di panel EMR.
+        if (($this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['jalur'] ?? '') === 'sisrute' || EmrPcare::rujukanTerbit($this->dataDaftarPoliRJ)) {
+            $this->dispatch('toast', type: 'info', message: 'Kunjungan ini terbit bersama rujukan RBKP — batalkan lewat panel Rujukan Kompetensi (EMR, tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
+            return;
+        }
+
+        // Nomor ASLI terbitan BPJS — dulu dikarang 'RJ-' . rjNo sehingga hapus selalu gagal.
+        $noKunjungan = EmrPcare::noKunjungan($this->dataDaftarPoliRJ);
+        if ($noKunjungan === '') {
+            $this->dispatch('toast', type: 'warning', message: 'No. kunjungan PCare tidak tersimpan untuk kunjungan ini — hapus dari PCare web.', title: 'BPJS Hapus');
+            return;
+        }
 
         try {
             \Log::info('PCare deleteKunjungan request', ['rjNo' => $rjNo, 'noKunjungan' => $noKunjungan]);

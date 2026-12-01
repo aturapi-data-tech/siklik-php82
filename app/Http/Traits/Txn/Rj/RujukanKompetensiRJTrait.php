@@ -2,6 +2,7 @@
 
 namespace App\Http\Traits\Txn\Rj;
 
+use App\Support\Pcare\EmrPcare;
 use App\Support\Rujukan\RujukanKompetensiOptions;
 use App\Support\Rujukan\RujukanKompetensiTampil;
 use Carbon\Carbon;
@@ -182,6 +183,14 @@ trait RujukanKompetensiRJTrait
         }
         if (!$this->pendaftaranPcareTerkirim()) {
             $kurang[] = 'Pendaftaran PCare kunjungan ini belum terkirim (Daftar kunjungan → Kirim Pendaftaran BPJS)';
+        }
+        // Kunjungan yang sudah terkirim lewat endpoint `kunjungan` biasa mengunci postKunjungan:
+        // BPJS menolak kunjungan kedua untuk pendaftaran yang sama.
+        if (!$this->sudahTerkirim()
+            && EmrPcare::terkirim($this->dataDaftarPoliRJ, 'pcareKunjungan')
+            && ($this->dataDaftarPoliRJ['taskIdPelayanan']['pcareKunjungan']['jalur'] ?? 'kunjungan') !== 'sisrute') {
+            $kurang[] = 'Kunjungan PCare sudah terkirim lewat jalur biasa (No. ' . (EmrPcare::noKunjungan($this->dataDaftarPoliRJ) ?: '-')
+                . ') — hapus dulu lewat menu "Hapus Kunjungan BPJS", lalu rujuk dari sini';
         }
 
         return $kurang;
@@ -452,14 +461,18 @@ trait RujukanKompetensiRJTrait
      *                             hilang dari berkas walau sudah ada di BPJS, jadi
      *                             tidak boleh lewat sebagai toast yang terlewat.
      */
-    protected function simpanNode(?string $catatanAudit = null, bool $lemparGalat = false): void
+    /**
+     * @param  callable|null  $ubahData  fn(array $data): array — ubahan lain di CLOB yang sama,
+     *                                   dikerjakan di dalam lock yang sama (status pulang, status PCare).
+     */
+    protected function simpanNode(?string $catatanAudit = null, bool $lemparGalat = false, ?callable $ubahData = null): void
     {
         if (empty($this->rjNo)) {
             return;
         }
 
         try {
-            DB::transaction(function () use ($catatanAudit) {
+            DB::transaction(function () use ($catatanAudit, $ubahData) {
                 $this->lockRJRow($this->rjNo);
 
                 // Baca ulang SEGAR di dalam lock: tab EMR lain (diagnosa, terapi)
@@ -470,6 +483,9 @@ trait RujukanKompetensiRJTrait
                 }
 
                 $data['rujukanKompetensi'] = $this->formRujukan;
+                if ($ubahData) {
+                    $data = $ubahData($data);
+                }
                 $this->updateJsonRJ((int) $this->rjNo, $data);
                 $this->dataDaftarPoliRJ = $data;
 
@@ -514,5 +530,50 @@ trait RujukanKompetensiRJTrait
             message: '[' . (string) ($hasil['code'] ?? '-') . '] ' . $pesan . ($petunjuk !== '' ? ' — ' . $petunjuk : ''),
             duration: 12000,
         );
+    }
+
+    /* ═══════════════════ SINKRON KE EMR & STATUS PCARE ═══════════════════ */
+
+    /**
+     * Rujukan terbit → (1) Tindak Lanjut EMR = Rujuk Vertikal, supaya cetakan, SATUSEHAT
+     * (dischargeDisposition) & daftar memakai status yang sama; (2) status kunjungan PCare
+     * tercatat terkirim lewat jalur sisrute, supaya Daftar RJ tidak menawarkan kirim ulang.
+     */
+    protected function tandaiRujukanTerbit(array $data, array $hasil): array
+    {
+        $data['perencanaan'] ??= [];
+        $tindakLanjut = is_array($data['perencanaan']['tindakLanjut'] ?? null) ? $data['perencanaan']['tindakLanjut'] : [];
+        $tindakLanjut['tindakLanjut'] = EmrPcare::STATUS_RUJUK_VERTIKAL;
+        $tindakLanjut['tindakLanjutDesc'] = 'Rujuk Vertikal';
+        $tindakLanjut['keteranganTindakLanjut'] = 'Rujukan RBKP ke ' . ($hasil['tujuanNama'] ?? '-')
+            . ' (No. SATUSEHAT ' . ($hasil['noRujukanSatuSehat'] ?? '-') . ')';
+        $data['perencanaan']['tindakLanjut'] = $tindakLanjut;
+
+        $data['taskIdPelayanan'] ??= [];
+        $data['taskIdPelayanan']['pcareKunjungan'] = [
+            'code' => 201,
+            'message' => 'Terkirim bersama rujukan RBKP (Sisrute/postKunjungan)',
+            'sentAt' => now()->format('Y-m-d H:i:s'),
+            'noKunjungan' => (string) ($hasil['noKunjunganPcare'] ?? ''),
+            'jalur' => 'sisrute',
+        ];
+
+        return $data;
+    }
+
+    /** Rujukan dibatalkan → BPJS menghapus kunjungan SAMPAI pendaftaran; cerminkan di status. */
+    protected function tandaiRujukanBatal(array $data): array
+    {
+        $pada = now()->format('Y-m-d H:i:s');
+        $data['taskIdPelayanan'] ??= [];
+        foreach (['pcareKunjungan', 'pcarePendaftaran'] as $node) {
+            $data['taskIdPelayanan'][$node] = [
+                'code' => 0,
+                'message' => 'Terhapus bersama pembatalan rujukan RBKP pada ' . $pada,
+                'sentAt' => $pada,
+            ];
+        }
+
+        return $data;
     }
 }

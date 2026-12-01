@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\SATUSEHAT\EncounterTrait;
+use App\Support\Pcare\EmrPcare;
+use App\Support\Terminologi\DischargeDispositionRJ;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, EncounterTrait;
@@ -20,6 +22,13 @@ new class extends Component {
 
     /** Sudah ada Condition terkirim? Finish mensyaratkannya (RuleNumber 10457). */
     public bool $adaDiagnosaTerkirim = false;
+
+    /**
+     * Status rujukan RBKP kunjungan ini: '' (tidak dirujuk), 'menunggu' (Tindak Lanjut = Rujuk
+     * Vertikal tapi nomor rujukan belum terbit), 'terbit'. Finish ditahan selama 'menunggu'.
+     */
+    public string $statusRujukan = '';
+    public string $noRujukanSatuSehat = '';
 
     /** Tanggal kunjungan apa adanya dari basis data — kosong = Kirim akan ditolak. */
     public string $tanggalKunjungan = '';
@@ -105,6 +114,17 @@ new class extends Component {
         $this->encounterFinished = !empty($satuSehat['encounterFinished']);
         $this->adaDiagnosaTerkirim = !empty($satuSehat['conditionIds']);
         $this->tanggalKunjungan = trim((string) ($data['rjDate'] ?? ''));
+        $this->statusRujukan = $this->statusRujukanDari($data);
+        $this->noRujukanSatuSehat = trim((string) ($data['rujukanKompetensi']['hasil']['noRujukanSatuSehat'] ?? ''));
+    }
+
+    private function statusRujukanDari(array $dataRJ): string
+    {
+        if (EmrPcare::rujukanTerbit($dataRJ)) {
+            return 'terbit';
+        }
+
+        return EmrPcare::statusPulang($dataRJ) === EmrPcare::STATUS_RUJUK_VERTIKAL ? 'menunggu' : '';
     }
 
     public function kirimForCurrent(): void
@@ -265,6 +285,15 @@ new class extends Component {
                 ? $this->parseDate($waktuSelesai)->toIso8601String()
                 : now()->toIso8601String();
 
+            // RBKP: GetKriteriaRujukan/GetFaskesRujukan/postKunjungan merujuk Encounter ini, dan BPJS
+            // membuat ServiceRequest rujukan atas Encounter ini. Jangan tutup Encounter sebelum
+            // nomor rujukan terbit — tunggu panel Rujukan Kompetensi selesai.
+            if ($this->statusRujukanDari($dataRJ) === 'menunggu') {
+                $this->dispatch('toast', type: 'warning', duration: 9000,
+                    message: 'Encounter belum ditutup: Tindak Lanjut = Rujuk Vertikal tapi rujukan RBKP belum terbit. Kirim rujukan dulu (EMR → Tindak Lanjut → Rujukan Kompetensi).');
+                return;
+            }
+
             // Encounter.diagnosis wajib (RuleNumber 10457) dan harus merujuk Condition yang
             // sudah dikirim — tolak lebih dulu, jangan kirim lalu pasti ditolak server.
             $conditionIdList = $satuSehat['conditionIds'] ?? [];
@@ -279,6 +308,16 @@ new class extends Component {
             $encounterTersimpan = $this->siapkanFinishEncounter(
                 $this->getEncounter($satuSehat['encounterId']), $akhirIso, $conditionIdList
             );
+
+            // Cara keluar dari Tindak Lanjut (kode BPJS) → HL7 discharge-disposition. Rujukan RBKP
+            // membawa No. Rujukan SATUSEHAT di text. Kode tak dikenal → tanpa elemen (jangan menebak).
+            $caraKeluar = DischargeDispositionRJ::dariStatusPulang(
+                EmrPcare::statusPulang($dataRJ),
+                (array) ($dataRJ['rujukanKompetensi']['hasil'] ?? [])
+            );
+            if ($caraKeluar !== null) {
+                $encounterTersimpan['hospitalization']['dischargeDisposition'] = $caraKeluar;
+            }
             $this->makeRequest('put', "Encounter/{$satuSehat['encounterId']}", $encounterTersimpan);
 
             $satuSehat['encounterFinished'] = true;
@@ -398,7 +437,18 @@ new class extends Component {
                                 Kirim Diagnosa (Condition) dulu — Encounter.diagnosis wajib saat finish.
                             </div>
                         @endif
+                        @if ($statusRujukan === 'menunggu')
+                            <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                                Pasien dirujuk vertikal — Finish ditahan sampai rujukan RBKP terbit (EMR → Tindak Lanjut).
+                            </div>
+                        @endif
                     @endunless
+                    @if ($statusRujukan === 'terbit')
+                        <div class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">
+                            Dirujuk (RBKP) · No. Rujukan SATUSEHAT <span class="font-mono">{{ $noRujukanSatuSehat }}</span>
+                            · ServiceRequest rujukan dibuat BPJS, bukan dikirim dari sini.
+                        </div>
+                    @endif
                 </div>
             </div>
             <x-primary-button type="button" wire:click="finishForCurrent" wire:loading.attr="disabled"
