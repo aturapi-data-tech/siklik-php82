@@ -168,7 +168,7 @@ new class extends Component {
                 'a.dr_id', 'a.dr_name', 'a.dr_phone', 'a.dr_address',
                 'a.kd_dr_bpjs', 'a.dr_uuid', 'a.dr_nik',
                 'a.rs_admin',
-                'a.poli_price',
+                'a.poli_price', 'a.ugd_price', 'a.basic_salary',
                 'a.active_status',
                 'a.poli_id', 'b.poli_desc', 'b.kd_poli_bpjs',
             )

@@ -370,7 +370,8 @@ new class extends Component {
         Gate::authorize('master.pasien.hapus');
         try {
             // Cek apakah pasien sudah punya transaksi
-            $isUsed = DB::table('sktxn_rjhdrs')->where('reg_no', $regNo)->exists() || DB::table('sktxn_ugdhdrs')->where('reg_no', $regNo)->exists() || DB::table('sktxn_rihdrs')->where('reg_no', $regNo)->exists();
+            // Klinik hanya RJ: tabel UGD/RI tidak ada (dulu ORA-00942). Pasien dipakai kunjungan RJ atau pemeriksaan lab.
+            $isUsed = DB::table('sktxn_rjhdrs')->where('reg_no', $regNo)->exists() || DB::table('sktxn_checkuphdrs')->where('reg_no', $regNo)->exists();
 
             if ($isUsed) {
                 $this->dispatch('toast', type: 'error', message: 'Pasien sudah dipakai pada transaksi, tidak bisa dihapus.');

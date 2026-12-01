@@ -78,7 +78,8 @@ new class extends Component {
     {
         Gate::authorize('master.desa.hapus');
         try {
-            $isUsed = DB::table('skmst_kecamatans')->where('des_id', $desId)->exists();
+            // Desa dipakai oleh data pasien (skmst_pasiens.des_id) — dulu salah mengecek skmst_kecamatans (ORA-00904).
+            $isUsed = DB::table('skmst_pasiens')->where('des_id', $desId)->exists();
             if ($isUsed) {
                 $this->dispatch('toast', type: 'error', message: 'Desa tidak bisa dihapus karena masih punya kecamatan turunannya.');
                 return;
