@@ -19,6 +19,7 @@ return [
         ['group' => 'Keuangan', 'groupOrder' => 11, 'order' => 7, 'route' => 'keuangan.buku-besar', 'aksi' => ['lihat'], 'title' => 'Buku Besar', 'desc' => 'Riwayat mutasi per akun per periode dgn saldo berjalan', 'roles' => ['admin'], 'badge' => 'BB'],
         ['group' => 'Keuangan', 'groupOrder' => 11, 'order' => 8, 'route' => 'keuangan.laba-rugi', 'aksi' => ['lihat'], 'title' => 'Laporan Laba Rugi', 'desc' => 'Laba/rugi bulanan & YTD — Penjualan − HPP − Biaya (template L1)', 'roles' => ['admin'], 'badge' => 'LR'],
         ['group' => 'Keuangan', 'groupOrder' => 11, 'order' => 9, 'route' => 'keuangan.neraca', 'aksi' => ['lihat'], 'title' => 'Laporan Neraca', 'desc' => 'Posisi keuangan per tanggal — Aktiva = Hutang + Ekuitas + Laba YTD', 'roles' => ['admin'], 'badge' => 'NRC'],
+        ['group' => 'Keuangan', 'groupOrder' => 11, 'order' => 10, 'route' => 'keuangan.tutup-buku', 'aksi' => ['lihat', 'ubah'], 'title' => 'Tutup Buku Tahunan', 'desc' => 'Saldo awal tahun berikutnya: akun (Kas & Neraca), stok, hutang supplier PBF', 'roles' => ['admin'], 'badge' => 'TB'],
     ],
     'aksiKhusus' => [
         'kas.hapusTransaksi' => ['label' => 'Kas TU: hapus transaksi', 'roles' => AksiRole::KAS_HAPUS_TRANSAKSI],

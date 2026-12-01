@@ -269,36 +269,49 @@ new class extends Component {
                                     {{-- NILAI NORMAL --}}
                                     <td class="align-top">
                                         <div class="space-y-0.5 text-xs">
+                                            {{-- Jenis hasil: Kuantitatif (Y) / Semikuantitatif (K) / Kualitatif (lainnya) --}}
+                                            <div>
+                                                @if ($item->lowhigh_status === 'Y' || $item->lowhigh_status === '1')
+                                                    <x-badge variant="info">Kuantitatif</x-badge>
+                                                @elseif ($item->lowhigh_status === 'K')
+                                                    <x-badge variant="warning">Semikuantitatif</x-badge>
+                                                @else
+                                                    <x-badge variant="gray">Kualitatif</x-badge>
+                                                @endif
+                                            </div>
                                             @if ($item->lowhigh_status === 'Y' || $item->lowhigh_status === '1')
                                                 {{-- Mode low-high --}}
                                                 @if ($item->low_limit_m !== null || $item->high_limit_m !== null)
                                                     <div class="text-gray-500 dark:text-gray-400">
-                                                        <span class="text-blue-500">P</span>:
+                                                        <span class="font-semibold text-blue-700 dark:text-blue-300" title="Laki-laki">L</span>:
                                                         {{ $item->low_limit_m ?? '-' }} - {{ $item->high_limit_m ?? '-' }}
                                                     </div>
                                                 @endif
                                                 @if ($item->low_limit_f !== null || $item->high_limit_f !== null)
                                                     <div class="text-gray-500 dark:text-gray-400">
-                                                        <span class="text-pink-500">W</span>:
+                                                        <span class="font-semibold text-pink-700 dark:text-pink-300" title="Perempuan">P</span>:
                                                         {{ $item->low_limit_f ?? '-' }} - {{ $item->high_limit_f ?? '-' }}
                                                     </div>
                                                 @endif
                                                 @if ($item->low_limit_k !== null || $item->high_limit_k !== null)
                                                     <div class="text-gray-500 dark:text-gray-400">
-                                                        <span class="text-green-500">A</span>:
+                                                        <span class="font-semibold text-green-700 dark:text-green-300" title="Anak">A</span>:
                                                         {{ $item->low_limit_k ?? '-' }} - {{ $item->high_limit_k ?? '-' }}
                                                     </div>
                                                 @endif
+                                            @elseif ($item->lowhigh_status === 'K')
+                                                {{-- Semikuantitatif: teks rujukan sama untuk L/P, dibuat dari kategori --}}
+                                                <div class="text-gray-600 dark:text-gray-400">{{ $item->normal_m ?? '-' }}</div>
                                             @else
                                                 {{-- Mode teks --}}
                                                 @if ($item->normal_m)
                                                     <div class="text-gray-500 dark:text-gray-400">
-                                                        <span class="text-blue-500">P</span>: {{ $item->normal_m }}
+                                                        <span class="font-semibold text-blue-700 dark:text-blue-300" title="Laki-laki">L</span>: {{ $item->normal_m }}
                                                     </div>
                                                 @endif
                                                 @if ($item->normal_f)
                                                     <div class="text-gray-500 dark:text-gray-400">
-                                                        <span class="text-pink-500">W</span>: {{ $item->normal_f }}
+                                                        <span class="font-semibold text-pink-700 dark:text-pink-300" title="Perempuan">P</span>: {{ $item->normal_f }}
                                                     </div>
                                                 @endif
                                             @endif

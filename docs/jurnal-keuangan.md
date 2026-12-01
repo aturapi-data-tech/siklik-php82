@@ -18,23 +18,26 @@ Cek Saldo Kas, Laba Rugi, Neraca — membaca jurnal LANGSUNG dari tabel transaks
 
 | Berkas | Peran |
 |---|---|
-| `app/Support/Keuangan/JurnalCabang.php` | **Sumber kebenaran** 46 cabang jurnal (23 pasang cermin), diturunkan mekanis 11 Sep 2026 dari DDL `SKVIEW_ACCOUNTS`, lalu dirawat di PHP. Bentuk: `label, akun, akunLawan, tanggal, debit, kredit, from, where`; akun konfigurasi ditulis `conf:7` dst. (skacc_confacctxns), akun kas `b.acc_id` |
-| `app/Support/Keuangan/Jurnal.php` | `query($accId, $sisi, $dari, $sampai)` → Builder berkolom `txn_name, txn_acc, txn_acc_k, shift('1'), txn_date, txn_d, txn_k`; `queryBanyak()`; `arusPerAkun([...], $dari, $sampai)` → `[acc_id => [debit, kredit]]` satu pemindaian; `saldoAwalPerAkun()`; `namaAkun()`; `akunKonfigurasiId('7')` |
+| `app/Support/Keuangan/JurnalCabang.php` | **Sumber kebenaran** 48 cabang jurnal (24 pasang cermin): 46 diturunkan mekanis 11 Sep 2026 dari DDL `SKVIEW_ACCOUNTS`, +2 cabang `'sumber' => 'WEB'` (BAYAR NON MEDIS, 1 Des 2026) yang tak ada di view; dirawat di PHP. Cabang baru SELALU di akhir daftar (API SIKEU memakai nomor urut). Bentuk: `label, akun, akunLawan, tanggal, debit, kredit, from, where`; akun konfigurasi ditulis `conf:7` dst. (skacc_confacctxns), akun kas `b.acc_id` |
+| `app/Support/Keuangan/Jurnal.php` | `query($accId, $sisi, $dari, $sampai)` → Builder berkolom `txn_name, txn_acc, txn_acc_k, shift('1'), txn_date, txn_d, txn_k`; `queryBanyak()`; `arusPerAkun([...], $dari, $sampai)` → `[acc_id => [debit, kredit]]` (sejak 1 Des 2026 = `arusPerAkunPerCabang`, lihat PERHATIAN); `arusPerAkunPerCabang()` satu SELECT per cabang + HPP di PHP; `saldoAwalPerAkun()`; `namaAkun()`; `akunKonfigurasiId('7')` |
 | `app/Support/Keuangan/Hpp.php` | HPP tahunan = saldo awal persediaan + arus persediaan − Σ hpp_product × stok akhir (`SKVIEW_SALDOAKHIRSTOCKS`), padanan `SKVIEW_HPPES`; disisipkan `Jurnal` sebagai cabang semu `from dual` tanggal 1 Desember (akun HPP conf 9 debit, persediaan conf 2 kredit) |
 | `app/Support/Keuangan/SaldoKas.php` | Rumus 6i `hitung_saldo_tanggal` (saldo awal tahun + arus) di atas `Jurnal`; shift tidak berpengaruh (siklik tanpa shift di jurnal, `SKTXN_SHIFTCTLS` kosong) |
+| `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` | Tutup buku tahunan (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
+| `config/keuangan.php` | `akun_hutang_non_medis` (env `KEUANGAN_AKUN_HUTANG_NON_MEDIS`) untuk cabang BAYAR NON MEDIS |
 | `php artisan siklik:verif-jurnal` | Pembanding Jurnal vs view per akun tingkat baris untuk rentang pendek; jalankan setiap kali katalog berubah dan sebelum deploy ke DB lain |
 
 ## Peta cabang (ringkas)
 
 | Kelompok | Sumber | Akun ↔ lawan |
 |---|---|---|
-| BAYAR APOTEK / BAYAR RJ (cash in) | `SKTXN_CASHINHDRS`, `SKTXN_RJCASHINS` × `SKACC_CARABAYARS` | kas `b.acc_id` ↔ piutang conf:7 |
+| BAYAR APOTEK / BAYAR RJ (cash in) | `SKTXN_CASHINHDRS`, `SKTXN_RJCASHINS` × `SKACC_CARABAYARS` | kas `b.acc_id` ↔ piutang conf:7. Label RJ sejak 1 Des 2026: `BAYAR RJ (NAMA / no RM / no RJ)` dari `sktxn_rjhdrs`+`skmst_pasiens` (bukan `rjc_desc`) |
 | SLS TRANSAKSI, SLS DISKON ITEM/TOTAL | `SKTXN_SLSHDRS` (Σ dtl) | penjualan conf:1 / diskon conf:5 ↔ piutang conf:7 |
 | BAYAR RCV (cash out) | `SKTXN_CASHOUTHDRS` × `SKACC_CARABAYARS` | kas `b.acc_id` ↔ hutang conf:8 |
 | RCV TRANSAKSI, DISKON ITEM/TOTAL, MATERAI, PPN | `SKTXN_RCVHDRS` (Σ dtl), `SKVIEW_RCVHDRS` (PPN) | persediaan conf:2 / diskon conf:6 / materai conf:12 / PPN conf:13 ↔ hutang conf:8 |
 | CASH IN / CASH OUT TU | `SKTXN_TUCASHINS/OUTS` × `SKACC_TUCICOS` / `SKACC_CARABAYARS` | akun kas ↔ akun tucico |
 | RJ JD/OBAT/JK/LAB/JM/RAD/LAIN/RJ ADMIN/RS ADMIN, RJ DISKON | `SKTXN_RJHDRS` (Σ rincian per rj_no) | penjualan conf:1 / diskon conf:5 ↔ piutang conf:7 |
 | HPP (semu, 1 Des) | `Hpp::nilai(tahun)` | HPP conf:9 ↔ persediaan conf:2 |
+| BAYAR NON MEDIS (WEB, 1 Des 2026) | `SKTXN_CASHOUTHDRNONS` × `SKACC_CARABAYARS` | kas `b.acc_id` K ↔ hutang non-medis `conf:HUTANG_NON_MEDIS` D (baris conf_id itu bila ada → `config('keuangan.akun_hutang_non_medis')` → akun conf 8 HUTANG 2101). Tak ada di view → Saldo Kas web ≠ form 6i sebesar bayar non-medis. Penerimaan non-medis BELUM dijurnal (tak ada akun persediaan non-medis), jadi akun hutang hanya menerima debit. Tanpa TOPUP/DIMUKA (siklik tak punya tabel DP) |
 
 Asimetri warisan view yang **dipertahankan apa adanya** (tinjau bila ingin diseragamkan): cabang cermin
 kedua RCV DISKON TOTAL / MATERAI / PPN memfilter nilai `> 0` sedangkan cabang pertama tidak; BAYAR
@@ -76,3 +79,29 @@ kas (D) sehingga belum berdampak.
 10 akun (5 kas, penjualan 4101, piutang 1131, hutang 2101, persediaan 1141, diskon 5102): jumlah baris,
 Σ debit, Σ kredit **identik** dengan `SKVIEW_ACCOUNTS`; HPP 2025 = 106.752.391 sama dengan `SKVIEW_HPPES`;
 `arusPerAkun` 10 akun YTD 0,33 detik.
+
+### PERHATIAN: wrong result Oracle 10.2.0.1 pada UNION ALL banyak-akun (dibuktikan di siklik 1 Des 2026)
+
+`queryBanyak()` dengan SEMUA akun lalu group by `txn_acc` memberi angka salah: Agustus 2026 akun 1131 kredit
+26.968.304 (benar 6.731.504 — cabang `RJ OBAT PIUTANG TRANSAKSI` yang kreditnya literal 0 keluar 20,2 jt);
+Juli 2026 28.378.800 vs 6.195.600; 2025 151.293.471 vs 34.853.471. Akibatnya Neraca (Aktiva YTD 31 Agt 2026
+168.032.342 → benar 301.158.742) ikut salah; laba gra 4/5 kebetulan tak terdampak. Sejak 1 Des 2026
+`arusPerAkun` = `arusPerAkunPerCabang` (satu SELECT per cabang, dijumlah di PHP) — malah lebih cepat
+(Agustus 0,08–0,12 dtk; 2025 0,23 vs 0,41 dtk). `Jurnal::query` SATU akun (Buku Besar, Saldo Kas) diuji cocok
+dengan per cabang untuk 49 akun × 2 sisi × 4 rentang. Jangan memakai `queryBanyak` banyak-akun untuk agregat.
+
+## Tutup Buku Tahunan (1 Des 2026, port sirus ecba5cbf3)
+
+Rumus dibaca dari form Oracle siklik `tktxn_pros_001` (Proses Stock Awal Tahun: PROSES_AKUN / PROSES_STOCKWH /
+UPDATE_HPP_ITEM / PROSES_PIUTANG / PROSES_HUTANG). Default baris tahun depan yang sudah ada TIDAK ditimpa (Akun, Stok).
+
+| Kelas | Rumus |
+|---|---|
+| `TutupBukuAkun` | akun grup `gra_status='N'` ∪ baris tahun T; akun D: `SA_ACC_D` + D − K, akun K: `SA_ACC_K` + K − D (dk = `dk_status` GRUP, seperti Forms); arus = `arusPerAkunPerCabang` (+HPP). Laba tahun = Σ(K−D) akun grup 4/5 `gra_status='L'` dikreditkan ke akun **conf 10 LABA BERJALAN (3002)** — padanan cabang `LABARUGI BERJALAN` di `SKVIEW_ACCOUNTS_NERACA`; siklik tak punya L01/bpl_flag |
+| `TutupBukuStok` | semua produk master; `SA_STOCKWH` + Σ(qty_d − qty_k) `skview_iostockwhs[non]`; HPP baris baru = `cost_price` master (non-medis tanpa kolom HPP); tak ada stok apotek |
+| `TutupBukuSupplier` | PBF saja: `SAH_VALUE` + Σ TOTALALL `skview_rcvhdrs` (bukan A/F) − Σ `sktxn_cashouthdrs` yang punya rincian nota bukan A/F (= `SKVIEW_IOHUTANGS`) |
+
+Uji data dev: tutup 2025 → akun 27/27 SAMA dengan baris 2026 Forms (termasuk 3002 = 134.048.004), hutang 81/81 SAMA.
+Tutup 2024 beda di 1131 (80.000, transaksi berubah setelah tutup) dan HPP 2024 (persediaan −21,6 jt → 3002).
+Stok: 47/180 sama — saldo awal stok banyak diisi tangan / tanpa stock opname (masalah DATA). Belum di-port:
+PROSES_PIUTANG (`sktxn_saldoawalpiutangs`), opsi Forms menimpa HPP semua produk.

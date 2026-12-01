@@ -229,6 +229,10 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/keuangan/neraca', 'pages::transaksi.keuangan.neraca.neraca')
         ->name('keuangan.neraca');
 
+    // Tutup Buku Tahunan (saldo awal akun, stok, hutang supplier — khusus Admin)
+    Route::livewire('/keuangan/tutup-buku', 'pages::transaksi.keuangan.tutup-buku.tutup-buku')
+        ->name('keuangan.tutup-buku');
+
     // ===========================================
     // LAPORAN MANAJEMEN (RJ & Keuangan)
     // ===========================================
@@ -315,6 +319,9 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
 
     Route::livewire('/panduan-dev/rujukan-kompetensi', 'pages::panduan-dev.rujukan-kompetensi.rujukan-kompetensi')
         ->name('panduan-dev.rujukan-kompetensi');
+
+    Route::livewire('/panduan-dev/api-sikeu', 'pages::panduan-dev.api-sikeu.api-sikeu')
+        ->name('panduan-dev.api-sikeu');
 
 });
 

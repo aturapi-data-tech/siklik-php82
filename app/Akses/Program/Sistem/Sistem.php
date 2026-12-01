@@ -16,5 +16,6 @@ return [
         ['group' => 'Sistem', 'groupOrder' => 14, 'order' => 6, 'route' => 'database-monitor.log-bpjs', 'aksi' => ['lihat'], 'title' => 'Log BPJS API', 'desc' => 'Riwayat pemanggilan PCare, Antrean FKTP & i-Care', 'roles' => ['admin'], 'badge' => 'LOG'],
         ['group' => 'Sistem', 'groupOrder' => 14, 'order' => 7, 'route' => 'panduan-dev.struktur-tabel', 'aksi' => ['lihat'], 'title' => 'Struktur Tabel', 'desc' => 'Panduan dev: peta rename prefix SK, modul, relasi antar tabel & kolom (langsung dari Oracle)', 'roles' => ['admin'], 'badge' => 'DOC'],
         ['group' => 'Sistem', 'groupOrder' => 14, 'order' => 8, 'route' => 'panduan-dev.rujukan-kompetensi', 'aksi' => ['lihat'], 'title' => 'Rujukan Kompetensi', 'desc' => 'Panduan dev: alur SRBK FKTP (PCare-SISRUTE), endpoint, payload, katalog error & mode simulasi', 'roles' => ['admin'], 'badge' => 'DOC'],
+        ['group' => 'Sistem', 'groupOrder' => 14, 'order' => 9, 'route' => 'panduan-dev.api-sikeu', 'aksi' => ['lihat'], 'title' => 'API SIKEU', 'desc' => 'Panduan dev: API baca-saja untuk aplikasi keuangan SIKEU — token JWT, akun, cabang jurnal, saldo awal', 'roles' => ['admin'], 'badge' => 'DOC'],
     ],
 ];

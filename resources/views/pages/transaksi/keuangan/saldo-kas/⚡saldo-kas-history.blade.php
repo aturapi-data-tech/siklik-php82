@@ -219,7 +219,11 @@ new class extends Component {
                 DB::raw("NVL({$sisi['kredit']},0) AS kredit_kita"),
             )
             ->orderBy('txn_date')
-            ->get();
+            ->get()
+            // Baris bernilai nol di kedua sisi tak mengubah saldo dan membingungkan — buang dari
+            // tampilan, rekap jenis, Excel, dan cetakan (pola sirus 951db4727).
+            ->reject(fn ($baris) => (float) $baris->debit_kita == 0.0 && (float) $baris->kredit_kita == 0.0)
+            ->values();
 
         $namaLawan = DB::table('skacc_accountses')
             ->whereIn('acc_id', $barisList->pluck('lawan_acc_id')->filter()->unique()->values()->all() ?: ['-'])
@@ -260,19 +264,49 @@ new class extends Component {
      * Label jurnal siklik tidak memakai kurung seperti sirus; 1 kata terlalu kasar, 3 kata sudah memuat
      * nama pasien, jadi 2 kata yang dipakai.
      */
+    /**
+     * Jenis transaksi = prefix 2 kata txn_name. Label siklik berbentuk '<MODUL> <SUBJENIS> ...'
+     * (mis. "RJ OBAT TRANSAKSI", "BAYAR RJ <reg_no> / <rj_no>"); 1 kata terlalu kasar, 3 kata
+     * sudah kena nomor/nama pasien.
+     */
+    private function jenisTransaksi(string $txnName): string
+    {
+        $kataList = preg_split('/\s+/', trim($txnName), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $jenis = implode(' ', array_slice($kataList, 0, 2));
+
+        return $jenis === '' ? '-' : $jenis;
+    }
+
+    /**
+     * Nomor referensi untuk melacak baris antar-unduhan: isi kurung TERAKHIR txn_name (pola sirus);
+     * label siklik jarang berkurung, jadi jatuh ke ekor "No<nomor>" (BAYAR APOTEK NOTA No123,456)
+     * atau ekor "<reg_no> / <rj_no>" (BAYAR RJ ...). Tak ketemu = kosong.
+     */
+    private function referensiTransaksi(string $txnName): string
+    {
+        $nama = trim($txnName);
+        if (preg_match('/\(([^()]*)\)\s*$/', $nama, $cocok)) {
+            return trim($cocok[1]);
+        }
+        if (preg_match('/No\s*([\w,\/.-]+)\s*$/', $nama, $cocok)) {
+            return trim($cocok[1]);
+        }
+        if (preg_match('/(\S+\s*\/\s*\S+)\s*$/', $nama, $cocok)) {
+            return trim($cocok[1]);
+        }
+
+        return '';
+    }
+
     private function rekapJenisDari($barisList)
     {
         return collect($barisList)
-            ->groupBy(function ($baris) {
-                // Prefix 2 kata pertama: label siklik berbentuk '<MODUL> <SUBJENIS> ...' (mis. "RJ OBAT
-                // TRANSAKSI", "BAYAR RJ <nama pasien>"); 1 kata terlalu kasar, 3 kata sudah kena nama pasien.
-                $kataList = preg_split('/\s+/', trim((string) $baris->txn_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                $jenis = implode(' ', array_slice($kataList, 0, 2));
-                return $jenis === '' ? '-' : $jenis;
-            })
+            ->groupBy(fn ($baris) => $this->jenisTransaksi((string) $baris->txn_name))
             ->map(fn ($grup, $jenis) => (object) [
                 'jenis'   => $jenis,
                 'jumlah'  => $grup->count(),
+                'debit'   => (float) $grup->sum('debit_kita'),
+                'kredit'  => (float) $grup->sum('kredit_kita'),
                 'nominal' => (float) $grup->sum(fn ($baris) => (float) $baris->debit_kita + (float) $baris->kredit_kita),
             ])
             ->sortByDesc('nominal')
@@ -454,6 +488,130 @@ new class extends Component {
             fn () => print $pdf->output(),
             'rekap-kas-' . $this->accId . '-' . $akhiranPeriode . '.pdf',
         );
+    }
+
+    /**
+     * Cetak ringkas per jenis transaksi: jumlah trx + total debit/kredit tiap jenis, tanpa rincian
+     * baris (pola sirus c167fb7a7). siklik tanpa shift → satu kelompok saja.
+     */
+    public function cetakPerJenis(): mixed
+    {
+        if ($this->accId === '' || $this->rows->isEmpty()) {
+            $this->dispatch('toast', type: 'error', message: 'Tidak ada data untuk dicetak.');
+            return null;
+        }
+
+        $dataCetak = $this->kepalaCetak() + [
+            'rekapJenisList' => $this->rekapJenis,
+            'jumlahTrx'      => $this->rows->count(),
+        ];
+
+        $pdf = Pdf::loadView('pages.transaksi.keuangan.saldo-kas.saldo-kas-rekap-jenis-print', $dataCetak)
+            ->setPaper('a4', 'portrait');
+
+        $namaFile = 'rekap-jenis-kas-' . $this->accId . '-' . $this->akhiranPeriode() . '.pdf';
+
+        return response()->streamDownload(fn () => print $pdf->output(), $namaFile);
+    }
+
+    /**
+     * Unduh rincian transaksi tampilan aktif sebagai CSV siap Excel (pola sirus c167fb7a7 + 3301099c9).
+     *
+     * SENGAJA PIPIH: satu baris = satu jurnal supaya bisa dipivot dan dibandingkan dengan unduhan
+     * lain waktu (VLOOKUP kolom Referensi). Baris SALDO AWAL di atas & SALDO AKHIR di bawah dengan
+     * Debit/Kredit DIKOSONGKAN supaya SUM kedua kolom itu tetap = total transaksi.
+     * Tanpa library spreadsheet — BOM UTF-8 + pemisah ';' terbaca langsung oleh Excel lokal Indonesia.
+     */
+    public function unduhCsv(): mixed
+    {
+        if ($this->accId === '' || $this->rows->isEmpty()) {
+            $this->dispatch('toast', type: 'warning', message: 'Tidak ada data untuk diunduh.');
+            return null;
+        }
+
+        $barisList    = $this->rows->all();
+        $accId        = $this->accId;
+        $saldoAwal    = $this->saldoAwalPeriode;
+        $saldoAkhir   = $this->saldoAkhir;
+        $saldoAwalTgl = Carbon::parse($this->dariTanggal)->subDay()->format('d/m/Y');
+        $sampaiTgl    = Carbon::parse($this->sampaiTanggal)->format('d/m/Y');
+        $namaBerkas   = 'rincian-kas-' . $accId . '-' . $this->akhiranPeriode() . '.csv';
+
+        return response()->streamDownload(function () use ($barisList, $accId, $saldoAwal, $saldoAkhir, $saldoAwalTgl, $sampaiTgl) {
+            $keluaran = fopen('php://output', 'w');
+
+            // BOM UTF-8 tanpa "sep=;" (baris sep= membuat Excel mengabaikan BOM → karakter rusak).
+            fwrite($keluaran, "\xEF\xBB\xBF");
+            fputcsv($keluaran, self::KOLOM_CSV, ';');
+
+            $tulisSaldo = fn (string $tanggal, string $jenis, string $deskripsi, float $saldo) => fputcsv($keluaran, [
+                $accId, $tanggal, '', $jenis, '', $deskripsi, '', '', '', '', (int) round($saldo),
+            ], ';');
+
+            $tulisSaldo($saldoAwalTgl, 'SALDO AWAL', 'Saldo awal per ' . $saldoAwalTgl, $saldoAwal);
+
+            foreach ($barisList as $baris) {
+                $tglTransaksi = Carbon::parse($baris->txn_date);
+                fputcsv($keluaran, [
+                    $accId,
+                    $tglTransaksi->format('d/m/Y'),
+                    $tglTransaksi->format('H:i:s'),
+                    $this->jenisTransaksi((string) $baris->txn_name),
+                    $this->referensiTransaksi((string) $baris->txn_name),
+                    $baris->txn_name,
+                    $baris->lawan_acc_id,
+                    $baris->lawan_acc_desc,
+                    // Angka MENTAH: nominal berformat ribuan dibaca Excel sebagai teks.
+                    (int) round((float) $baris->debit_kita),
+                    (int) round((float) $baris->kredit_kita),
+                    (int) round((float) $baris->saldo_berjalan),
+                ], ';');
+            }
+
+            $tulisSaldo($sampaiTgl, 'SALDO AKHIR', 'Saldo akhir per ' . $sampaiTgl, $saldoAkhir);
+
+            fclose($keluaran);
+        }, $namaBerkas, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /** Judul kolom CSV — urutannya sejajar dengan nilai di unduhCsv(). */
+    public const KOLOM_CSV = [
+        'Akun', 'Tanggal', 'Jam', 'Jenis', 'Referensi', 'Deskripsi',
+        'Lawan Akun', 'Nama Lawan Akun', 'Debit', 'Kredit', 'Saldo Berjalan',
+    ];
+
+    /** Data kepala cetakan per jenis (kop klinik, akun, periode, ringkasan saldo). */
+    private function kepalaCetak(): array
+    {
+        $tglMulai  = Carbon::parse($this->dariTanggal);
+        $tglSampai = Carbon::parse($this->sampaiTanggal);
+
+        return [
+            'identitas'    => DB::table('skmst_identitases')->select('int_name', 'int_address', 'int_city', 'int_phone1')->first(),
+            'cbId'         => $this->cbId,
+            'cbDesc'       => $this->cbDesc,
+            'accId'        => $this->accId,
+            'accDesc'      => $this->accDesc,
+            'modeLabel'    => $this->mode === 'bulanan' ? 'Bulanan' : 'Harian',
+            'periodeLabel' => $this->isModeHarian()
+                ? $tglMulai->format('d/m/Y')
+                : $tglMulai->format('d/m/Y') . ' — ' . $tglSampai->format('d/m/Y'),
+            'saldoAwalTgl' => $tglMulai->copy()->subDay()->format('d/m/Y'),
+            'sampaiLabel'  => $tglSampai->format('d/m/Y'),
+            'dicetakPada'  => now()->format('d/m/Y H:i'),
+            'saldoAwal'    => $this->saldoAwalPeriode,
+            'totalDebit'   => $this->totalDebit,
+            'totalKredit'  => $this->totalKredit,
+            'saldoAkhir'   => $this->saldoAkhir,
+        ];
+    }
+
+    /** Akhiran nama berkas: Ymd (harian) atau Ym (bulanan). */
+    private function akhiranPeriode(): string
+    {
+        return Carbon::parse($this->dariTanggal)->format($this->isModeHarian() ? 'Ymd' : 'Ym');
     }
 
     public function closeModal(): void
@@ -754,6 +912,22 @@ new class extends Component {
 
             <div class="sticky bottom-0 z-10 px-6 py-3 bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex justify-end gap-2">
+                    <x-info-button type="button" class="gap-2" wire:click="unduhCsv"
+                        :disabled="$this->rows->count() === 0"
+                        wire:loading.attr="disabled" wire:target="unduhCsv"
+                        title="Unduh rincian transaksi (dengan saldo awal & akhir) sebagai CSV — siap dibuka di Excel">
+                        <span wire:loading.remove wire:target="unduhCsv" class="inline-flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            Unduh Excel
+                        </span>
+                        <span wire:loading wire:target="unduhCsv" class="inline-flex items-center gap-2">
+                            <x-loading /> Menyiapkan...
+                        </span>
+                    </x-info-button>
+                    <x-cetak-button wire:click="cetakPerJenis" :disabled="$this->rows->count() === 0" label="Cetak per Jenis" />
                     <x-cetak-button wire:click="cetakRekap" :disabled="$this->rows->count() === 0" label="Cetak Rekap" />
                     <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
                 </div>
