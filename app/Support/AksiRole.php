@@ -9,8 +9,11 @@ namespace App\Support;
  *   SEBELUM  @hasanyrole('Admin|Mr')                (tersebar, mudah melenceng)
  *   SESUDAH  @can('emr.logAktivitas')               (1 sumber)
  *
- * Konstanta dikonsumsi lewat Gate yang didaftarkan di
- * App\Providers\AppServiceProvider::boot(). Pemakaian:
+ * SEJAK 1 Des 2026 (model hak akses sirus): konstanta di sini hanya CENTANG AWAL. Tiap aksi
+ * didaftarkan sebagai 'aksiKhusus' di berkas program app/Akses/Program/<Kelompok>/*.php,
+ * `akses:sinkron` membuat permission bernama sama, dan yang berlaku adalah centang Role
+ * Control (kolom Khusus). Gate didaftarkan otomatis dari khusus() di AppServiceProvider.
+ * Pemakaian tetap sama:
  *   - Blade  : @can('dokumen.hapus') ... @endcan
  *   - Server : auth()->user()?->can('dokumen.hapus')  ← WAJIB juga, karena wire:click
  *              memanggil method publik dan guard blade saja bisa ditembus.
@@ -20,9 +23,8 @@ namespace App\Support;
  * menyentuh pemanggil.
  *
  * Role nyata di Oracle siklik (tabel ROLES): Admin, Apoteker, Dokter, Mr, Perawat.
- * Beberapa literal lama di kode menyebut 'Tu', 'Kasir', 'Apotek', 'Laboratorium' yang
- * TIDAK ada di tabel — dibiarkan apa adanya sampai ada keputusan kebijakan, sengaja
- * tidak diklaster di sini.
+ * Keputusan user 1 Des 2026: literal lama 'Apotek' → Apoteker; 'Tu', 'Kasir', 'Laboratorium',
+ * 'Radiologi' (tak ada di tabel) → Admin saja. Role lain dicentang Admin di Role Control.
  *
  * Pola ditiru dari sirus-php82 (App\Support\AksiRole); klinik tidak punya role
  * "Manager", jadi padanan manajemen dokumen = Mr (rekam medis).
@@ -49,7 +51,7 @@ class AksiRole
     public const EMR_BUKA = ['Perawat', 'Dokter', 'Admin', 'Mr'];
 
     /** Membuka Administrasi pasien (kasir/biaya) dari EMR & titik-3. */
-    public const ADMINISTRASI_BUKA = ['Admin', 'Perawat', 'Tu'];
+    public const ADMINISTRASI_BUKA = ['Admin', 'Perawat'];
 
     /** Cetak e-resep dari footer EMR. */
     public const EMR_CETAK_ERESEP = ['Perawat', 'Dokter', 'Admin', 'Mr'];
@@ -105,33 +107,33 @@ class AksiRole
     public const PENUNJANG_UNGGAH = ['Perawat', 'Admin'];
 
     /** Unduh hasil radiologi di display rekam medis. */
-    public const RADIOLOGI_LIHAT_HASIL = ['Dokter', 'Admin', 'Perawat', 'Radiologi'];
+    public const RADIOLOGI_LIHAT_HASIL = ['Dokter', 'Admin', 'Perawat'];
 
     /** Buka rincian hasil lab di display rekam medis. */
-    public const LAB_LIHAT_HASIL = ['Dokter', 'Admin', 'Perawat', 'Laboratorium'];
+    public const LAB_LIHAT_HASIL = ['Dokter', 'Admin', 'Perawat'];
 
     /** Cetak hasil laboratorium. */
-    public const LAB_CETAK = ['Dokter', 'Admin', 'Laboratorium'];
+    public const LAB_CETAK = ['Dokter', 'Admin'];
 
     /* ────────────────────────── GUDANG, KAS, LAPORAN ────────────────────────── */
 
     /** Kartu stok obat (gudang medis). */
-    public const GUDANG_MEDIS = ['Admin', 'Apotek'];
+    public const GUDANG_MEDIS = ['Admin', 'Apoteker'];
 
     /** Gudang non-medis: penerimaan & kartu stok ATK/RT. */
-    public const GUDANG_NON_MEDIS = ['Admin', 'Tu'];
+    public const GUDANG_NON_MEDIS = ['Admin'];
 
     /** Hapus penerimaan obat dari PBF. */
-    public const GUDANG_HAPUS_PENERIMAAN = ['Admin', 'Tu'];
+    public const GUDANG_HAPUS_PENERIMAAN = ['Admin'];
 
     /** Hapus transaksi penerimaan / pengeluaran kas TU. */
-    public const KAS_HAPUS_TRANSAKSI = ['Admin', 'Tu'];
+    public const KAS_HAPUS_TRANSAKSI = ['Admin'];
 
     /** Laporan pendapatan klinik. */
-    public const LAPORAN_PENDAPATAN = ['Admin', 'Tu'];
+    public const LAPORAN_PENDAPATAN = ['Admin'];
 
     /** Batal transfer di kasir RJ. */
-    public const ADMINISTRASI_BATAL_TRANSFER = ['Admin', 'Tu'];
+    public const ADMINISTRASI_BATAL_TRANSFER = ['Admin'];
 
     /* ──────────────────────────── ADMIN SAJA (pendaftaran) ──────────────────────────── */
 
@@ -143,4 +145,15 @@ class AksiRole
 
     /** Hapus pendaftaran RJ. */
     public const DAFTAR_HAPUS = ['Admin'];
+
+    /**
+     * Katalog aksi khusus dari berkas program (kunci 'aksiKhusus'): nama Gate => label, roles
+     * awal, program, kelompok. Dibaca AksesHalaman::bolehKhusus(), akses:sinkron, Role Control.
+     *
+     * @return array<string, array{label: string, roles: array<int, string>, program: string, kelompok: string, area: string}>
+     */
+    public static function khusus(): array
+    {
+        return array_map(fn (array $aksi) => $aksi + ['area' => $aksi['program']], ProgramAkses::aksiKhusus());
+    }
 }

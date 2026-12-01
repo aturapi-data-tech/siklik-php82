@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\TrackUserActivity::class,
         ]);
+
+        // Penjaga URL halaman per centang Role Control (App\Support\AksesHalaman).
+        $middleware->alias([
+            'akses.halaman' => \App\Http\Middleware\CekAksesHalaman::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
