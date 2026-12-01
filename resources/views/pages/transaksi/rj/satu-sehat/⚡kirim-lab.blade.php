@@ -25,6 +25,7 @@ use App\Http\Traits\SATUSEHAT\ObservationTrait;
 use App\Http\Traits\SATUSEHAT\DiagnosticReportTrait;
 use App\Http\Traits\SATUSEHAT\PenunjangKirimTrait;
 use App\Support\PenanggungJawabPenunjang;
+use App\Support\HasilLab;
 
 new class extends Component {
     use EmrRJTrait, ServiceRequestTrait, SpecimenTrait, ObservationTrait, DiagnosticReportTrait, PenunjangKirimTrait;
@@ -131,7 +132,7 @@ new class extends Component {
             ->whereRaw("nvl(d.hidden_status,'N') = 'N'")
             ->whereRaw("nvl(d.is_group,'N') <> 'Y'")
             ->orderBy('b.checkup_dtl')
-            ->get(['d.clabitem_desc', 'd.loinc_code', 'd.loinc_display', 'd.unit_desc', 'b.lab_result']);
+            ->get(['d.clabitem_desc', 'd.loinc_code', 'd.loinc_display', 'd.unit_desc', 'd.unit_convert', 'd.lowhigh_status', 'b.lab_result']);
     }
 
     public function kirimForCurrent(): void
@@ -367,7 +368,7 @@ new class extends Component {
         }
     }
 
-    /** Nilai numerik → valueQuantity (+UCUM dari unit_desc); selain itu valueString. */
+    /** Nilai numerik (× unit_convert) → valueQuantity (+UCUM dari unit_desc); selain itu valueString. */
     private function payloadObservation(object $item, string $hasil, string $patientId, string $encounterId, string $practitionerId, string $waktu): array
     {
         $payload = [
@@ -378,10 +379,12 @@ new class extends Component {
                 'display' => trim((string) ($item->loinc_display ?: $item->clabitem_desc))],
         ];
 
-        $angka = str_replace(',', '.', $hasil);
-        if (is_numeric($angka)) {
+        // Nilai yang dikirim = hasil × unit_convert (bila lowhigh_status = 'Y'), sama dengan
+        // yang dibaca dokter di layar Hasil Laboratorium — bukan angka mentah alat.
+        $nilaiKirim = HasilLab::nilaiKirim($hasil, $item->unit_convert ?? null, $item->lowhigh_status ?? null);
+        if ($nilaiKirim !== null) {
             $satuan = trim((string) ($item->unit_desc ?? '')) ?: '1';
-            $payload['valueQuantity'] = ['value' => (float) $angka, 'unit' => $satuan,
+            $payload['valueQuantity'] = ['value' => $nilaiKirim, 'unit' => $satuan,
                 'system' => 'http://unitsofmeasure.org', 'code' => $satuan];
         } else {
             $payload['valueString'] = $hasil;
@@ -408,9 +411,9 @@ new class extends Component {
 
     private function parseDate(string $teksTanggal): Carbon
     {
-        if (empty($teksTanggal)) return Carbon::now();
+        if (empty($teksTanggal)) throw new \RuntimeException('tanggal sumber kosong — lengkapi datanya di EMR dulu (tidak diisi jam sekarang).');
         try { return Carbon::createFromFormat('d/m/Y H:i:s', $teksTanggal); } catch (\Throwable) {
-            try { return Carbon::parse($teksTanggal); } catch (\Throwable) { return Carbon::now(); }
+            try { return Carbon::parse($teksTanggal); } catch (\Throwable) { throw new \RuntimeException("tanggal '{$teksTanggal}' tidak terbaca — betulkan datanya di EMR dulu (tidak diisi jam sekarang)."); }
         }
     }
 };

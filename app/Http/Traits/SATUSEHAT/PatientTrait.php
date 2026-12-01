@@ -110,6 +110,15 @@ trait PatientTrait
             ]],
         ];
 
+        // Create tak boleh membawa id (`'id' => null` tetap ikut terkirim), dan elemen tanpa isi
+        // jangan dikirim — validator SATUSEHAT menolak telecom bernilai kosong.
+        if ($id === null) {
+            unset($payload['id']);
+        }
+        if (trim((string) ($data['phone'] ?? '')) === '') {
+            unset($payload['telecom']);
+        }
+
         return $payload;
     }
 

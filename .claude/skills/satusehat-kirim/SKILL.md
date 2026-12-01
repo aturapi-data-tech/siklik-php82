@@ -5,7 +5,7 @@ description: Aturan mengirim resource ke SATUSEHAT (FHIR R4) di repo siklik — 
 
 # Kirim SATUSEHAT (siklik — klinik pratama, RAWAT JALAN)
 
-Rujukan lengkap: **`docs/satusehat-api.md`** (arsitektur, aturan payload 11 butir, backlog).
+Rujukan lengkap: **`docs/satusehat-api.md`** (arsitektur, aturan payload 14 butir, backlog).
 Skill ini isinya yang paling sering bikin salah.
 
 Ruang lingkup siklik = **rawat jalan saja**. Tidak ada RI/UGD, EpisodeOfCare, NutritionOrder,
@@ -44,13 +44,21 @@ Sekali saja, tapi wajib.
 - **`Encounter.statusHistory`**: tiap entri wajib `start` DAN `end` (Rule 10122). Entri bawaan
   `createNewEncounter()`/`startRoomEncounter()` hanya punya `start` →
   `EncounterTrait::siapkanFinishEncounter()` yang merapikan.
-- **`Encounter.diagnosis` wajib saat finish** (Rule 10457) → dari `conditionIds`, `use` = `DD`.
+- **`Encounter.diagnosis` wajib saat finish** (Rule 10457) → dari `conditionIds`, `use` = `DD`;
+  keluhan utama (`satusehat.chiefComplaintId`) ikut sebagai `use` = `CC` (Playbook bab 3/27).
   Tolak lebih dulu bila diagnosa belum dikirim, jangan kirim lalu pasti gagal.
+  `siapkanFinishEncounter()` juga menutup `location[]` (completed + `period.end`) dan mengisi
+  `classHistory` (satu entri dari `class`).
+- **`Observation.issued` WAJIB** (10296, ditegakkan sejak 2026-10-29). `createObservation()`
+  mengisinya dari `issued` bila dikirim (lab/radiologi), selain itu = `effectiveDateTime`.
+- **Hasil lab** dikirim `lab_result × unit_convert` (bila `lowhigh_status` = `Y`) lewat
+  `App\Support\HasilLab::nilaiKirim()` — sama dengan layar, bukan angka alat.
 - **`period.end` tak boleh mendahului `period.start`** — dibalas menyesatkan
   (`unparseable_resource` + fhirpath-constraint-violation). `period.start` DIBEKUKAN sejak
   Encounter dibuat; bandingkan sebagai **waktu**, bukan teks (offset zona bisa beda).
-- **Tanggal kunjungan kosong** → `parseDate('')` diam-diam jadi `now()` dan ikut dibekukan.
-  Tolak di hulu.
+- **Tanggal kosong/tak terbaca TIDAK PERNAH jadi `now()`**: `parseDate()` semua kartu dan
+  bawaan `?? …` di trait SATUSEHAT melempar `RuntimeException` (kartu → toast). Pemanggil
+  wajib mengirim tanggal dari data. Tanggal kunjungan kosong → tolak di hulu.
 - **`AllergyIntolerance.category` WAJIB** (Rule 10075), termasuk untuk "tidak ada alergi".
   `type`/`criticality` boleh dihilangkan di situ, `category` tidak.
 - **`prescriptionItemId` unik per item** — tanpa itu semua obat memakai identifier sama.
@@ -126,7 +134,10 @@ langsung di `SatuSehatTrait` — **jangan ikut memportnya**: `env()` jadi `null`
 ## 7. Waktu "selesai" di RJ
 
 `Encounter.period.end` = jam layanan berakhir, bukan `now()` (jam petugas mengklik):
-`taskIdPelayanan.taskId7` (obat diserahkan) → `taskId5` (keluar poli) → `now()`.
+`taskIdPelayanan.taskId7` (obat diserahkan) → `taskId5` (keluar poli) → tanggal kunjungan
+`rjDate`. sirus menolak finish bila task 5/7 kosong; siklik TIDAK, karena task 5/6/7 tak pernah
+terisi (0 dari 1.217 kunjungan, Des 2026) — menolak = tak ada Encounter yang bisa di-finish.
+MedicationDispense sama: `taskId7` → `taskId6` → `rjDate`.
 
 ## 8. Pola `kirim()` / `kirimInti()`
 

@@ -57,14 +57,16 @@ trait ProcedureTrait
             ],
             'subject'           => ['reference' => 'Patient/'    . $data['patientId']],
             'encounter'         => ['reference' => 'Encounter/' . $data['encounterId']],
-            'performedDateTime' => $data['performedDateTime'] ?? now()->toIso8601String(),
+            'performedDateTime' => $data['performedDateTime'] ?? throw new \RuntimeException('Procedure.performedDateTime: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
         ];
 
         if (!empty($data['performerId'])) {
-            $payload['performer'] = [[
-                'actor' => ['reference' => 'Practitioner/' . $data['performerId']],
-                'function'  => ['text'      => $data['performerRole'] ?? ''],
-            ]];
+            $performer = ['actor' => ['reference' => 'Practitioner/' . $data['performerId']]];
+            // function hanya bila ada isinya — {text: ''} = elemen kosong, rawan ditolak validator.
+            if (filled($data['performerRole'] ?? null)) {
+                $performer['function'] = ['text' => $data['performerRole']];
+            }
+            $payload['performer'] = [$performer];
         }
 
         return $this->makeRequest('post', '/Procedure', $payload);
