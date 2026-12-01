@@ -175,4 +175,52 @@ document.addEventListener("alpine:init", () => {
 document.addEventListener("alpine:init", () => {
     window.Alpine.plugin(collapse);
     window.Alpine.plugin(mask);
+
+    // x-anchor (dipakai bersama x-melayang) sudah dibundel Alpine milik Livewire 4.
+    // x-melayang="<elemen patokan>": pendamping x-anchor.fixed untuk dropdown yang melayang
+    // (LOV, menu titik-3). x-anchor mengurus POSISI & arah buka (flip ke atas bila ruang bawah
+    // kurang); directive ini mengurus UKURAN:
+    //   - tinggi maks = ruang terlega di atas/bawah patokan (min 120px), tak melebihi max-h
+    //     kelas aslinya (max-h-72/96 dst.) — sisanya di-scroll di dalam daftar;
+    //   - .lebar   → lebar dropdown = lebar patokan (LOV selebar input);
+    //   - .daftar  → tinggi maks dipasang di <ul> pertama (daftar LOV), bukan di elemen ini.
+    // Diukur ulang saat elemen tampil/berubah ukuran (ResizeObserver), resize & scroll halaman.
+    // Elemennya WAJIB wire:ignore.self di komponen Livewire — tanpa itu morph menghapus style.
+    window.Alpine.directive("melayang", (el, { expression, modifiers }, { evaluateLater, cleanup }) => {
+        const ambilPatokan = evaluateLater(expression || "$el.parentElement");
+        // <ul> dicari ULANG tiap ukur: di x-combobox daftarnya baru lahir saat dibuka (x-if).
+        // max-h kelas aslinya dibaca sekali per elemen sebelum ditimpa style inline.
+        const batasAsli = new WeakMap();
+        const ambilTarget = () => {
+            const target = modifiers.includes("daftar") ? el.querySelector("ul") || el : el;
+            if (!batasAsli.has(target)) {
+                batasAsli.set(target, parseFloat(getComputedStyle(target).maxHeight) || Infinity);
+                if (target === el) el.style.overflowY = "auto";
+            }
+            return target;
+        };
+
+        const ukur = () => {
+            ambilPatokan((patokan) => {
+                if (!patokan || !patokan.getBoundingClientRect) return;
+                const target = ambilTarget();
+                const r = patokan.getBoundingClientRect();
+                const ruang = Math.max(window.innerHeight - r.bottom, r.top) - 24;
+                if (modifiers.includes("lebar")) el.style.width = r.width + "px";
+                target.style.maxHeight = Math.max(120, Math.min(batasAsli.get(target), ruang)) + "px";
+            });
+        };
+
+        const pengamat = new ResizeObserver(() => requestAnimationFrame(ukur));
+        pengamat.observe(el);
+        window.addEventListener("resize", ukur);
+        window.addEventListener("scroll", ukur, true);
+        ukur();
+
+        cleanup(() => {
+            pengamat.disconnect();
+            window.removeEventListener("resize", ukur);
+            window.removeEventListener("scroll", ukur, true);
+        });
+    });
 });

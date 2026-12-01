@@ -59,15 +59,15 @@
 
             <div class="{{ $framed ? 'max-w-xl mx-auto' : '' }}">
                 @if ($label)
-                    <div class="mb-2 text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-400 {{ $framed ? 'text-center' : 'text-left' }}">
+                    <div class="mb-2 text-sm font-semibold tracking-wide text-center uppercase text-muted dark:text-gray-400">
                         {{ $label }}
                     </div>
                 @endif
 
                 <div class="space-y-2">
-                    {{-- Gambar TTD penanda-tangan (bila user punya myuser_ttd_image) --}}
+                    {{-- Gambar TTD penanda-tangan; bila user tak punya myuser_ttd_image kotak tetap tampil berisi teks (kolom tetangga tetap sejajar) --}}
                     @if ($signed)
-                        <x-signature.ttd-gambar :code="$code" :name="$ttd" class="mb-1" />
+                        <x-signature.ttd-gambar :code="$code" :name="$ttd" teksKosong="Gambar tanda tangan tidak tersedia" class="mb-1" />
                     @endif
 
                     {{-- Nama penanda-tangan: label + kotak input (readonly) --}}

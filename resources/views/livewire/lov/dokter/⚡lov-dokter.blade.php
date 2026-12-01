@@ -154,10 +154,11 @@ new class extends Component {
             })
             ->toArray();
 
-        $this->isOpen = count($this->options) > 0;
+        // Tetap terbuka walau kosong: pesan "tidak ditemukan" ada di dalam dropdown.
+        $this->isOpen = true;
         $this->selectedIndex = 0;
 
-        if ($this->isOpen) {
+        if (count($this->options) > 0) {
             $this->dispatch('lov-scroll', id: $this->getId(), index: $this->selectedIndex);
         }
     }
@@ -443,8 +444,8 @@ new class extends Component {
 
         {{-- dropdown hanya saat mode cari dan tidak disabled --}}
         @if ($isOpen && $selected === null && !$disabled)
-            <div
-                class="absolute z-50 w-full mt-2 overflow-hidden bg-white border border-gray-200 shadow-lg rounded-xl dark:bg-gray-900 dark:border-gray-700">
+            <div wire:ignore.self x-anchor.fixed.bottom-start.offset.8="$el.parentElement" x-melayang.lebar.daftar
+                class="z-50 overflow-hidden bg-white border border-gray-200 shadow-lg rounded-xl dark:bg-gray-900 dark:border-gray-700">
                 <ul class="overflow-y-auto divide-y divide-gray-100 max-h-72 dark:divide-gray-800">
                     @foreach ($options as $index => $option)
                         <li wire:key="lov-dr-{{ $option['dr_id'] ?? $index }}-{{ $index }}"
