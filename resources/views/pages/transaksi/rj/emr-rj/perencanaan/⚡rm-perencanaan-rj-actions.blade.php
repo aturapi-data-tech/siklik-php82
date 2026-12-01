@@ -350,11 +350,57 @@ new class extends Component {
                 $this->appendAdminLogRJ((int) $this->rjNo, 'TTD-E Dokter Pemeriksa (kunci EMR) — ' . $drDesc . ' @ ' . ($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['waktuPemeriksaan'] ?? '-'), 'MR');
             });
 
+            $this->isFormLocked = true;   // erm_status 'L' → EMR baca-saja
             $this->afterSave('TTD-E berhasil.');
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal TTD-E: ' . $e->getMessage());
+        }
+    }
+
+    /* ===============================
+     | BUKA KUNCI TTD-E DOKTER (port sirus)
+     =============================== */
+    /**
+     * Mencabut stempel TTD-E Dokter Pemeriksa dan mengembalikan erm_status ke 'A', supaya EMR yang terkunci bisa
+     * dikoreksi lalu ditandatangani ulang. Waktu pemeriksaan tetap; tindakan dicatat di log aktivitas.
+     */
+    #[Authorize('dokumen.bukaKunci')]
+    public function bukaKunciTtdPemeriksa(): void
+    {
+        if (blank($this->rjNo)) {
+            return;
+        }
+
+        if (blank($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] ?? '')) {
+            $this->dispatch('toast', type: 'error', message: 'Belum ada TTD-E yang perlu dibuka.');
+            return;
+        }
+
+        try {
+            DB::transaction(function () {
+                $this->lockRJRow($this->rjNo);
+
+                $drSebelumnya = $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'];
+                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] = '';
+                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['selesaiPemeriksaan'] = '';
+
+                $this->dataDaftarPoliRJ['ermStatus'] = 'A';
+                DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->update(['erm_status' => 'A']);
+
+                $this->syncPerencanaanJson();
+
+                $this->appendAdminLogRJ((int) $this->rjNo, 'Buka Kunci TTD-E Dokter Pemeriksa — stempel ' . $drSebelumnya
+                    . ' dicabut oleh ' . (auth()->user()->myuser_name ?? '-'), 'MR');
+            });
+
+            $this->isFormLocked = false;
+            $this->afterSave('Kunci TTD-E dibuka — EMR bisa diubah, dokter bisa TTD ulang.');
+        } catch (\RuntimeException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+        } catch (\Exception $e) {
+            $this->dispatch('toast', type: 'error', message: 'Gagal membuka kunci: ' . $e->getMessage());
         }
     }
 

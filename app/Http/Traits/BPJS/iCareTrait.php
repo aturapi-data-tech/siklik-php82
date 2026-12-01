@@ -12,7 +12,7 @@ use Exception;
 
 trait iCareTrait
 {
-    public static function sendResponse($message, $data, $code = 200, $url, $requestTransferTime)
+    public static function sendResponse($message, $data, $code, $url, $requestTransferTime)
     {
         $response = [
             'response' => $data,
@@ -34,7 +34,7 @@ trait iCareTrait
         return response()->json($response, $code);
     }
 
-    public static function sendError($error, $errorMessages = [], $code = 404, $url, $requestTransferTime)
+    public static function sendError($error, $errorMessages, $code, $url, $requestTransferTime)
     {
         $response = [
             'metadata' => [

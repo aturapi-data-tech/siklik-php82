@@ -304,8 +304,11 @@ trait EmrRJTrait
         if (! $row || empty($row->erm_status)) {
             return false;
         }
-        return false;
-        // return $row->erm_status !== 'A';
+
+        // Dinyalakan 1 Des 2026 (keputusan user): begitu dokter TTD-E (erm_status 'L'), EMR RJ, e-resep, modul
+        // dokumen & panel rujukan jadi baca-saja. Jalan pulang: Buka Kunci TTD-E di tab Perencanaan
+        // (hak dokumen.bukaKunci) mengembalikan erm_status ke 'A'.
+        return $row->erm_status !== 'A';
     }
 
     /**
