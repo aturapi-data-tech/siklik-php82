@@ -26,6 +26,16 @@ awal hanya Admin). Koneksi ke aplikasi luar diatur dari layar, bukan dengan meny
 - Hanya kunci di `App\Support\Integrasi\KatalogIntegrasi` yang bisa diatur. Menambah aplikasi luar = tambah grup di sana;
   `php artisan siklik:cek-invarian` K2 memastikan kuncinya memang dibaca `config/`.
 
+## Pindah dari .env (sekali)
+
+```bash
+php artisan integrasi:impor-env --kering   # pratinjau (rahasia tak dicetak)
+php artisan integrasi:impor-env            # salin variabel .env yang terisi ke tabel (rahasia dienkripsi)
+```
+
+Sesudahnya hapus variabel itu dari `.env` (perintah mencetak daftarnya). Dev lokal sudah dipindah 1 Des 2026:
+18 nilai di tabel, `.env` & `.env.example` tak lagi memuat variabel integrasi.
+
 ## Yang tetap di .env
 
 `APP_KEY` dan koneksi database siklik sendiri (dibutuhkan untuk membaca tabel ini), plus pengaturan Laravel umum
