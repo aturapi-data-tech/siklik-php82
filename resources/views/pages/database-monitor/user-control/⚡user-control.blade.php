@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -28,10 +27,9 @@ new class extends Component {
         $this->resetPage();
     }
 
-    #[Authorize('database-monitor.user-control.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('database-monitor.user-control.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('database-monitor.user-control.tambah');
         $this->dispatch('userControl.openCreate');
     }
 
@@ -40,10 +38,9 @@ new class extends Component {
         $this->dispatch('userControl.openEdit', userId: $userId);
     }
 
-    #[Authorize('database-monitor.user-control.hapus')]
     public function requestDelete(int $userId): void
     {
-        Gate::authorize('database-monitor.user-control.hapus'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('database-monitor.user-control.hapus');
         $this->dispatch('userControl.requestDelete', userId: $userId);
     }
 
@@ -103,10 +100,9 @@ new class extends Component {
         return $users;
     }
 
-    #[Authorize('database-monitor.user-control.ubah')]
     public function toggleRole(int $userId, string $roleName): void
     {
-        Gate::authorize('database-monitor.user-control.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('database-monitor.user-control.ubah');
         $user = \App\Models\User::find($userId);
         if (!$user) {
             $this->dispatch('toast', type: 'error', message: 'User tidak ditemukan.');

@@ -25,7 +25,6 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -170,10 +169,9 @@ new class extends Component {
 
     /* ── Toggle cek_bayar 0/NULL ↔ 1 ── */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function toggleCekBayar(int $rjNo): void
     {
-        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah');
         $row = DB::table('sktxn_rjhdrs')
             ->where('rj_no', $rjNo)
             ->where('reg_no', $this->regNo)
@@ -196,10 +194,9 @@ new class extends Component {
     }
 
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function toggleAllCekBayar(): void
     {
-        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah');
         if (!$this->regNo) return;
 
         $allChecked = $this->rjList->every(fn ($r) => $r->is_checked);
@@ -231,10 +228,9 @@ new class extends Component {
 
     /* ── Trigger ke modal actions ── */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function openGrouping(): void
     {
-        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah');
         if (!$this->regNo) {
             $this->dispatch('toast', type: 'error', message: 'Pilih pasien terlebih dahulu.');
             return;

@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -49,10 +48,9 @@ new class extends Component {
     }
 
     /* ── Child modal triggers ── */
-    #[Authorize('gudang.penerimaan-medis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('gudang.penerimaan-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('gudang.penerimaan-medis.tambah');
         $this->dispatch('penerimaan-medis.openCreate');
     }
 
@@ -61,17 +59,15 @@ new class extends Component {
         $this->dispatch('penerimaan-medis.openEdit', rcvNo: $rcvNo);
     }
 
-    #[Authorize('gudang.penerimaan-medis.hapus')]
     public function requestDelete(string $rcvNo): void
     {
-        Gate::authorize('gudang.penerimaan-medis.hapus'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('gudang.penerimaan-medis.hapus');
         $this->dispatch('penerimaan-medis.requestDelete', rcvNo: $rcvNo);
     }
 
-    #[Authorize('gudang.hapusPenerimaan')]
     public function requestBatal(string $rcvNo): void
     {
-        Gate::authorize('gudang.hapusPenerimaan'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('gudang.hapusPenerimaan');
         $this->dispatch('penerimaan-medis.requestBatal', rcvNo: $rcvNo);
     }
 

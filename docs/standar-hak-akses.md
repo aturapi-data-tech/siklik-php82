@@ -18,9 +18,9 @@
 >   `Gate::authorize('pintu.<event>')`). Uji: `Livewire::actingAs($u)->test(...)`, 403 = status respons (bukan exception).
 > - **Tanpa saklar mode** (keputusan user 1 Des 2026): `AKSES_HALAMAN_MODE` dihapus — akses di luar centang role
 >   SELALU ditolak 403 (URL halaman & pintu modal) dan dicatat ke `storage/logs/akses-halaman-*.log`.
-> - **Belum dikerjakan** (tahap berikut, urutan di bawah): `#[Authorize]`/`@can` Tambah/Ubah/Hapus di
->   komponen master & transaksi, `#[Locked]` ID record, katalog `pintu` + penjaga listener modal.
->   Beberapa view masih memakai `hasAnyRole([... 'Tu' ...])` literal — ikut dibereskan di tahap itu.
+> - **Penjaga komponen SELESAI** (1 Des 2026): `@can` + `Gate::authorize()` Tambah/Ubah/Hapus di semua komponen,
+>   `#[Locked]` ID record, katalog `pintu`. Atribut `#[Authorize]` sisa porting sudah dibuang (tak berfungsi).
+>   Penjagaan diperiksa otomatis: `php artisan siklik:cek-invarian --statis` (A1–A4, lihat docs/invarian.md).
 
 
 ## Konsep
@@ -34,7 +34,7 @@ User ──(model_has_roles)──> Role ──(role_has_permissions)──> Per
   per **kelompok → program** (sama dengan berkas definisi di bawah).
 - **Siapa boleh apa** tersimpan di DB (tabel Spatie, diatur lewat Role Control). **Daftar hak yang
   ada** (menu, aksi, tombol, pintu modal) ditulis di kode, karena penjaganya (`@can`,
-  `#[Authorize]`) memang di kode program.
+  `Gate::authorize()`) memang di kode program.
 - Dua jenis permission:
 
 | Jenis | Nama | Contoh |
@@ -232,7 +232,7 @@ public function save(): void
 @can('master.poli.hapus')  <x-action-delete … />                                            @endcan
 ```
 
-Wajib dua lapis: `@can` hanya menyembunyikan tombol; `#[Authorize]` / `Gate::authorize()`
+Wajib dua lapis: `@can` hanya menyembunyikan tombol; `Gate::authorize()` (baris pertama method)
 yang benar-benar menolak (403).
 
 **Jebakan:** di dalam aksi Livewire `request()->route()` = `/livewire/update`, bukan halaman.
@@ -298,7 +298,6 @@ $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLoc
 | `dokumen.hapus` | Modul Dokumen: hapus entri | Admin, Mr | Modul Dokumen Rawat Jalan |
 | `dokumen.bukaKunci` | Modul Dokumen: buka kunci TTD | Admin, Mr, Perawat | Modul Dokumen Rawat Jalan |
 | `administrasi.buka` | Administrasi RJ: buka | Admin, Perawat | Administrasi & Kasir Rawat Jalan |
-| `administrasi.batalTransfer` | Administrasi RJ: batal transfer | Admin | Administrasi & Kasir Rawat Jalan |
 | `administrasi.batalTransaksi` | Administrasi RJ: batal transaksi kasir | Admin | Administrasi & Kasir Rawat Jalan |
 | `administrasi.posting` | Administrasi RJ: post transaksi kasir (bayar) | Admin, Perawat, Apoteker | Administrasi & Kasir Rawat Jalan |
 | `rujukan.kirim` | Rujukan RBKP: kirim | Dokter, Admin | Rujukan & Bridging PCare |

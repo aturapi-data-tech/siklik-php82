@@ -293,6 +293,8 @@ new class extends Component {
      =============================== */
     public function setDrPemeriksa(): void
     {
+        // invarian:bebas-penjaga — dijaga identitas, bukan centang role: hanya user ber-role Dokter yang menjadi
+        // dokter kunjungan ini (cek hasRole + drId di bawah) yang boleh TTD-E.
         if ($this->isFormLocked) {
             return;
         }

@@ -224,8 +224,8 @@ Markup modal (3 bagian — header/body/footer):
 LOV yang tersedia (31):
 
 ```
-akun · asuhan-keperawatan · cara-bayar · cat-product · clabitem-group · desa · diag-kep ·
-diagnosa · dokter · group-akun · group-product · jasa-dokter · jasa-karyawan · jasa-medis ·
+akun · cara-bayar · clabitem-group · desa ·
+diagnosa · dokter · group-akun · jasa-dokter · jasa-karyawan · jasa-medis ·
 kabupaten · kasir · lain-lain · loinc · outs · pasien · poli · procedure · product ·
 product-non · propinsi · radiologi · room · snomed · supplier · tucico · uom
 ```

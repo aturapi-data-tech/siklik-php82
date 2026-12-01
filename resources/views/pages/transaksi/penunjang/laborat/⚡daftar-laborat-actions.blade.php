@@ -261,7 +261,7 @@ new class extends Component {
 
                     $labDesc = 'CHECKUP PERTANGGAL ' . $checkupDate . ' /NO CHECKUP ' . $this->checkupNo;
 
-                    // Insert biaya lab ke tabel transaksi sesuai layanan (RJ/UGD/RI)
+                    // Insert biaya lab ke RJ (klinik pratama hanya RJ; cabang UGD/RI warisan sirus dihapus — tabelnya tak ada)
                     if ($statusRjri === 'RJ' && $refNo) {
                         $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_rjlabs');
                         DB::table('sktxn_rjlabs')->insert([
@@ -270,25 +270,6 @@ new class extends Component {
                             'lab_price' => $totalLabPrice,
                             'rj_no' => $refNo,
                             'checkup_no' => $this->checkupNo,
-                        ]);
-                    } elseif ($statusRjri === 'UGD' && $refNo) {
-                        $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_ugdlabs');
-                        DB::table('sktxn_ugdlabs')->insert([
-                            'lab_desc' => $labDesc,
-                            'lab_dtl' => $dtlNo,
-                            'lab_price' => $totalLabPrice,
-                            'rj_no' => $refNo,
-                            'checkup_no' => $this->checkupNo,
-                        ]);
-                    } elseif ($statusRjri === 'RI' && $refNo) {
-                        $dtlNo = DB::scalar('SELECT NVL(MAX(lab_dtl) + 1, 1) FROM sktxn_rilabs');
-                        DB::table('sktxn_rilabs')->insert([
-                            'lab_desc' => $labDesc,
-                            'lab_dtl' => $dtlNo,
-                            'lab_price' => $totalLabPrice,
-                            'rihdr_no' => $refNo,
-                            'checkup_no' => $this->checkupNo,
-                            'lab_date' => $checkupDate,
                         ]);
                     }
 
@@ -477,26 +458,6 @@ new class extends Component {
                     }
                     // Hapus biaya lab dari RJ
                     DB::table('sktxn_rjlabs')->where('checkup_no', $this->checkupNo)->delete();
-                } elseif ($statusRjri === 'UGD' && $refNo) {
-                    $ugdStatus = DB::table('sktxn_ugdhdrs')->where('rj_no', $refNo)->value('rj_status');
-                    if ($ugdStatus === 'L') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD sudah ditutup.');
-                    }
-                    if ($ugdStatus === 'F') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD sudah dibatalkan.');
-                    }
-                    if ($ugdStatus === 'I') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi UGD ditransfer ke rawat inap.');
-                    }
-                    // Hapus biaya lab dari UGD
-                    DB::table('sktxn_ugdlabs')->where('checkup_no', $this->checkupNo)->delete();
-                } elseif ($statusRjri === 'RI' && $refNo) {
-                    $riStatus = DB::table('sktxn_rihdrs')->where('rihdr_no', $refNo)->value('ri_status');
-                    if ($riStatus === 'P') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi RI sudah ditutup.');
-                    }
-                    // Hapus biaya lab dari RI
-                    DB::table('sktxn_rilabs')->where('checkup_no', $this->checkupNo)->delete();
                 }
 
                 // Reset status lab ke P, hapus waktu pelayanan

@@ -23,7 +23,6 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 
 new class extends Component {
@@ -150,6 +149,8 @@ new class extends Component {
         });
 
         // Auto-finalize: nota dgn sisa ≤ 0 di-promote ke 'L' & dikeluarkan dari list
+        // invarian:bebas-penjaga — efek samping baca warisan Oracle Forms: hanya merapikan status nota yang sudah
+        // lunas oleh titipan (tak mengubah nilai). Siapa pun yang boleh melihat halaman memicunya.
         if (!empty($autoFinalize)) {
             DB::table('sktxn_rcvhdrnons')
                 ->whereIn('rcv_no', $autoFinalize)
@@ -170,10 +171,9 @@ new class extends Component {
      * vcount = urutan klik user, jadi user bisa pilih NOTA MANA YG DILUNASI DULUAN.
      */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-hutang-non-medis.tambah')]
     public function toggleCheckBox(int $rcvNo): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah');
         $row = DB::table('sktxn_rcvhdrnons')
             ->where('rcv_no', $rcvNo)
             ->where('supp_id', $this->suppId)
@@ -214,10 +214,9 @@ new class extends Component {
      * vcount auto-increment 1..N, supaya alokasi tetap jalan saat user nggak peduli urutan.
      */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-hutang-non-medis.tambah')]
     public function toggleCheckBoxAll(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah');
         if (!$this->suppId) return;
 
         $allChecked = $this->rcvList->isNotEmpty() && $this->rcvList->every(fn ($r) => $r->is_checked);
@@ -268,10 +267,9 @@ new class extends Component {
 
     /* ── Trigger ke modal ── */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
-    #[Authorize('keuangan.pembayaran-hutang-non-medis.tambah')]
     public function openProsesBayar(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pembayaran-hutang-non-medis.tambah');
         if (!$this->suppId) {
             $this->dispatch('toast', type: 'error', message: 'Pilih supplier terlebih dahulu.');
             return;

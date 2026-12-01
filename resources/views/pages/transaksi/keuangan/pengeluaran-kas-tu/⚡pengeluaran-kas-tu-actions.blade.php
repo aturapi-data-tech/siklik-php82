@@ -12,7 +12,6 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -43,10 +42,9 @@ new class extends Component {
 
     /* ── Open Create ── */
     #[On('pengeluaran-kas.openCreate')]
-    #[Authorize('keuangan.pengeluaran-kas-tu.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('keuangan.pengeluaran-kas-tu.tambah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pengeluaran-kas-tu.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->editNo = null;
@@ -58,10 +56,9 @@ new class extends Component {
 
     /* ── Open Edit ── */
     #[On('pengeluaran-kas.openEdit')]
-    #[Authorize('keuangan.pengeluaran-kas-tu.ubah')]
     public function openEdit(string $coNo): void
     {
-        Gate::authorize('keuangan.pengeluaran-kas-tu.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.pengeluaran-kas-tu.ubah');
         $row = DB::table('sktxn_tucashouts')->where('co_no', $coNo)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Data tidak ditemukan.');

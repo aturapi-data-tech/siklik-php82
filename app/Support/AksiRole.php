@@ -132,9 +132,6 @@ class AksiRole
     /** Laporan pendapatan klinik. */
     public const LAPORAN_PENDAPATAN = ['Admin'];
 
-    /** Batal transfer di kasir RJ. */
-    public const ADMINISTRASI_BATAL_TRANSFER = ['Admin'];
-
     /* ──────────────────────────── ADMIN SAJA (pendaftaran) ──────────────────────────── */
 
     /** Kirim/lihat data kunjungan ke SATUSEHAT dari titik-3 Daftar RJ. */

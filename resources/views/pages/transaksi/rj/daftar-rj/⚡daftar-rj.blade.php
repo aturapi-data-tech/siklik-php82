@@ -462,12 +462,6 @@ new class extends Component {
         return $query->groupBy('sktxn_rjhdrs.dr_id', 'sktxn_rjhdrs.poli_id')->orderBy('poli_desc')->orderBy('dr_name')->get();
     }
 
-    #[Computed]
-    public function klaimList()
-    {
-        return DB::table('skmst_klaims')->select('klaim_id', 'klaim_name')->where('active_status', '1')->orderBy('klaim_name')->get();
-    }
-
     public function cetakEtiket(string $regNo): void
     {
         $this->dispatch('cetak-etiket.open', regNo: $regNo);

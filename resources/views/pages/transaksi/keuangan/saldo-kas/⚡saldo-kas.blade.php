@@ -8,7 +8,6 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 use App\Support\Keuangan\SaldoKas;
 
@@ -38,10 +37,9 @@ new class extends Component {
         $this->searchKeyword = '';
     }
 
-    #[Authorize('keuangan.saldo-kas.ubah')]
     public function openEdit(string $cbId): void
     {
-        Gate::authorize('keuangan.saldo-kas.ubah'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('keuangan.saldo-kas.ubah');
         $this->dispatch('keuangan.saldo-kas.openEdit', cbId: $cbId, tanggal: $this->tanggal, shift: $this->shift);
     }
 

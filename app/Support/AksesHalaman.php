@@ -60,7 +60,7 @@ class AksesHalaman
     /**
      * PINTU MODAL — siapa yang sah membuka sebuah modal lewat event-nya.
      *
-     * Masalahnya: tombol pembuka sudah dijaga (`@can` + `#[Authorize]` di method `open*`), tapi
+     * Masalahnya: tombol pembuka sudah dijaga (`@can` + `Gate::authorize()` di method `open*`), tapi
      * komponen modal mendengar event (`#[On('emr-rj.administrasi.open')]`) yang bisa dipicu
      * langsung dari console browser. Satu modal dibuka dari BANYAK halaman dengan hak berbeda,
      * jadi listener-nya dijaga dengan GABUNGAN: lolos bila punya SALAH SATU entri di bawah.
@@ -70,7 +70,7 @@ class AksesHalaman
      *  - `pintu:<event lain>` — rujukan: siapa pun yang lolos pintu itu (modal yang dibuka
      *    dari DALAM modal lain, mis. E-Resep RI dari dalam EMR RI).
      *
-     * Listener: `#[Authorize('pintu.<event>')]` (Gate didaftarkan otomatis dari katalog ini).
+     * Listener: `Gate::authorize('pintu.<event>')` di baris pertama (Gate didaftarkan otomatis dari katalog ini).
      * Pembuka di luar daftar DITOLAK dan dicatat ke storage/logs/akses-halaman-*.log. Menambah pembuka baru = tambah entrinya di sini.
      *
      * Definisinya di berkas program app/Akses/Program/<Kelompok>/*.php (kunci 'pintu').

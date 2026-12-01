@@ -287,7 +287,7 @@ lihat `docs/modul-dokumen-rj-pattern.md` §2. DDL: `database/sql/2026_09_21_crea
 
 ## 7. Komponen layout PDF & Tailwind compile
 
-Layout PDF yang dipakai: `resources/views/components/pdf/layout-a4-with-out-background.blade.php` (atau `layout-a4`, `layout-sep` untuk BPJS).
+Layout PDF yang dipakai: `resources/views/components/pdf/layout-a4-with-out-background.blade.php` (atau `layout-a4`).
 
 Layout inline build CSS Tailwind:
 ```php

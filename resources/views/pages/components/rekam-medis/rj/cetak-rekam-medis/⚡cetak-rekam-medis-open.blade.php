@@ -3,7 +3,6 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Authorize;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,10 +26,10 @@ new class extends Component {
      | OPEN → load ke property, buka modal preview
      ===================================================== */
     #[On('cetak-rekam-medis.open')]
-    #[Authorize('pintu.cetak-rekam-medis.open')] // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
     public function open(int $rjNo, int $navPos = 0, int $navTotal = 0): void
     {
-        Gate::authorize('pintu.cetak-rekam-medis.open'); // Livewire 4.1 tak punya #[Authorize] — panggilan ini yang menjaga
+        Gate::authorize('pintu.cetak-rekam-medis.open');
         $this->rjNo = $rjNo;
         $this->navPos = $navPos;
         $this->navTotal = $navTotal;

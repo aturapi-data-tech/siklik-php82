@@ -16,7 +16,6 @@ return [
     ],
     'aksiKhusus' => [
         'administrasi.buka' => ['label' => 'Administrasi RJ: buka', 'roles' => AksiRole::ADMINISTRASI_BUKA],
-        'administrasi.batalTransfer' => ['label' => 'Administrasi RJ: batal transfer', 'roles' => AksiRole::ADMINISTRASI_BATAL_TRANSFER],
         // Dulu literal Admin|Tu (Tu tidak ada → Admin).
         'administrasi.batalTransaksi' => ['label' => 'Administrasi RJ: batal transaksi kasir', 'roles' => ['Admin']],
         // Dulu tanpa cek: siapa pun yang bisa membuka Administrasi (Pelayanan, Kasir, Antrian Apotek).
