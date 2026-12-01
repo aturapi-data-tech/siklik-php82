@@ -271,3 +271,77 @@ role, jadi bukan centang. Yang jadi centang hanya **pengecualiannya**:
 ```php
 $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLocked;
 ```
+
+## Katalog siklik (dihasilkan dari app/Akses/Program, 1 Des 2026)
+
+### Aksi khusus
+
+| Gate | Label | Centang awal | Program |
+|---|---|---|---|
+| `laporan.pendapatan` | Laporan: pendapatan klinik | Admin | Laporan Manajemen |
+| `daftar.edit` | Daftar RJ: ubah pendaftaran | Mr, Admin | Pendaftaran Rawat Jalan |
+| `daftar.hapus` | Daftar RJ: hapus/batal pendaftaran | Admin | Pendaftaran Rawat Jalan |
+| `antrean.taskId` | Antrean FKTP: kirim task ID | Perawat, Admin | Pendaftaran Rawat Jalan |
+| `antrean.batal` | Antrean FKTP: batal antrean | Admin | Pendaftaran Rawat Jalan |
+| `pcare.kirimPendaftaran` | PCare: kirim pendaftaran | Admin, Mr, Perawat | Pendaftaran Rawat Jalan |
+| `antrean.taskIdPenunjang` | Antrean FKTP: kirim task ID (kunjungan ber-order lab/rad saja) | Mr | Pendaftaran Rawat Jalan |
+| `emr.buka` | EMR: buka EMR pasien | Perawat, Dokter, Admin, Mr | EMR Rawat Jalan |
+| `emr.logAktivitas` | EMR: lihat log aktivitas | Admin, Mr | EMR Rawat Jalan |
+| `emr.cetakEresep` | EMR: cetak e-resep | Perawat, Dokter, Admin, Mr | EMR Rawat Jalan |
+| `emr.icare` | EMR: i-Care BPJS | Dokter, Admin | EMR Rawat Jalan |
+| `eresep.tulis` | E-Resep: tambah/hapus obat | Dokter, Admin | EMR Rawat Jalan |
+| `rm.salinResep` | Rekam Medis: copy resep ke kunjungan ini | Dokter, Admin, Perawat | EMR Rawat Jalan |
+| `satusehat.kirim` | SATUSEHAT: kirim data kunjungan | Admin | EMR Rawat Jalan |
+| `pcare.kelolaKunjungan` | PCare: kirim/edit/hapus kunjungan | Admin, Dokter | EMR Rawat Jalan |
+| `pcare.lihatRiwayat` | PCare: lihat riwayat kunjungan peserta | Admin, Dokter, Mr, Perawat | EMR Rawat Jalan |
+| `dokumen.buka` | Modul Dokumen: buka | Admin, Perawat, Dokter, Mr | Modul Dokumen Rawat Jalan |
+| `dokumen.hapus` | Modul Dokumen: hapus entri | Admin, Mr | Modul Dokumen Rawat Jalan |
+| `dokumen.bukaKunci` | Modul Dokumen: buka kunci TTD | Admin, Mr, Perawat | Modul Dokumen Rawat Jalan |
+| `administrasi.buka` | Administrasi RJ: buka | Admin, Perawat | Administrasi & Kasir Rawat Jalan |
+| `administrasi.batalTransfer` | Administrasi RJ: batal transfer | Admin | Administrasi & Kasir Rawat Jalan |
+| `administrasi.batalTransaksi` | Administrasi RJ: batal transaksi kasir | Admin | Administrasi & Kasir Rawat Jalan |
+| `administrasi.posting` | Administrasi RJ: post transaksi kasir (bayar) | Admin, Perawat, Apoteker | Administrasi & Kasir Rawat Jalan |
+| `rujukan.kirim` | Rujukan RBKP: kirim | Dokter, Admin | Rujukan & Bridging PCare |
+| `rujukan.batal` | Rujukan RBKP: batalkan | Admin, Mr | Rujukan & Bridging PCare |
+| `penunjang.lihatBerkas` | Penunjang: lihat berkas upload | Perawat, Admin, Dokter | Laboratorium & Penunjang |
+| `penunjang.unggah` | Penunjang: upload/hapus berkas | Perawat, Admin | Laboratorium & Penunjang |
+| `radiologi.lihatHasil` | Radiologi: lihat hasil | Dokter, Admin, Perawat | Laboratorium & Penunjang |
+| `lab.lihatHasil` | Laboratorium: lihat hasil | Dokter, Admin, Perawat | Laboratorium & Penunjang |
+| `lab.cetak` | Laboratorium: cetak hasil | Dokter, Admin | Laboratorium & Penunjang |
+| `gudang.medis` | Kartu Stock: simpan stock opname | Admin, Apoteker | Gudang |
+| `gudang.nonMedis` | Kartu Stock Non-Medis: simpan stock opname | Admin | Gudang |
+| `gudang.hapusPenerimaan` | Penerimaan PBF/Non-Medis: batalkan transaksi (rollback pembayaran) | Admin | Gudang |
+| `kas.hapusTransaksi` | Kas TU: hapus transaksi penerimaan/pengeluaran | Admin | Keuangan |
+
+### Tombol khusus halaman
+
+| Permission | Label | Centang awal |
+|---|---|---|
+| `transaksi.rj.antrian-kasir-rj.bukaAdministrasi` | Buka Administrasi | admin |
+| `transaksi.rj.antrian-apotek-rj.bukaAdministrasi` | Buka Administrasi | admin, perawat, apoteker |
+| `transaksi.rj.antrian-apotek-rj.taskIdApotek` | Task ID Apotek (6/7/Antrean) | admin, apoteker |
+| `transaksi.rj.antrian-apotek-rj.bukaTelaah` | Buka & simpan Telaah Resep/Obat | admin, apoteker |
+| `bridging.pcare.kirim` | Kirim / ubah / hapus data PCare (pendaftaran, kunjungan, tindakan, MCU, Prolanis) | admin, mr, perawat, dokter |
+| `transaksi.penunjang.laborat.batal` | Batalkan Transaksi | admin |
+| `database-monitor.monitoring-dashboard.killSession` | Kill Session Oracle | admin |
+
+### Pintu modal
+
+| Event | Pembuka sah |
+|---|---|
+| `task-id-poli-proses-rj` | `antrean.taskId`, `antrean.taskIdPenunjang` |
+| `emr-rj.rekam-medis.open` | `emr.buka` |
+| `emr-rj.eresep.open` | `eresep.tulis`, `rm.salinResep` |
+| `emr-rj.modul-dokumen.open` | `dokumen.buka` |
+| `emr-rj.administrasi.open` | `administrasi.buka`, `transaksi.rj.antrian-kasir-rj.bukaAdministrasi`, `transaksi.rj.antrian-apotek-rj.bukaAdministrasi` |
+| `cetak-rekam-medis.open` | `pintu:emr-rj.rekam-medis.open`, `pintu:emr-rj.eresep.open` |
+| `cetak-eresep-rj.open` | `emr.cetakEresep`, `transaksi.rj.antrian-apotek-rj.lihat` |
+| `cetak-etiket.open` | `rawat-jalan.daftar.lihat`, `rawat-jalan.pelayanan.lihat` |
+| `cetak-kwitansi.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-kwitansi-obat.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-etiket-obat.open` | `pintu:emr-rj.administrasi.open` |
+| `cetak-suket-sakit.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-suket-sehat.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-general-consent-rj.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-inform-consent-rj.open` | `pintu:emr-rj.modul-dokumen.open` |
+| `cetak-surat-rujukan-rj.open` | `rujukan.keluar.lihat`, `pintu:emr-rj.rekam-medis.open` |
