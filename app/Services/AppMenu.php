@@ -154,6 +154,7 @@ class AppMenu
             $entry(['group' => 'Laporan', 'groupOrder' => 12, 'order' => 2, 'route' => 'manajemen.pendapatan-klinik',    'title' => 'Pendapatan Klinik',    'desc' => 'Rekap pendapatan RJ (jasa, obat, lab, dll) + penjualan bebas apotek — bulanan & tahunan', 'roles' => ['admin', 'tu'], 'badge' => 'LAP-KEU']),
 
             // ── Rujukan (SRBK FKTP) ───────────────────────────────────
+            $entry(['group' => 'Rujukan', 'groupOrder' => 13, 'order' => 2, 'route' => 'bridging.pcare', 'title' => 'Bridging PCare', 'desc' => 'Monitoring kirim pendaftaran/kunjungan PCare, tindakan, MCU, Prolanis & cek peserta BPJS', 'roles' => ['admin', 'mr', 'perawat', 'dokter'], 'badge' => 'PCR']),
             $entry(['group' => 'Rujukan', 'groupOrder' => 13, 'order' => 1, 'route' => 'rujukan.keluar', 'title' => 'Rujukan Keluar', 'desc' => 'Pemantauan rujukan berbasis kompetensi yang dikirim dari EMR Rawat Jalan (PCare-SISRUTE)', 'roles' => ['admin', 'dokter', 'mr'], 'badge' => 'RJK']),
 
             // ── Sistem ────────────────────────────────────────────────

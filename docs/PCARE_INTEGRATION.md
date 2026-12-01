@@ -227,3 +227,43 @@ Kolom utama:
 - **kdDokter BPJS** di `skmst_doctors.kd_dr_bpjs` harus terisi.
 - Method PcareTrait lain yg belum di-wire: `getRiwayatKunjungan` (riwayat pasien), `getDiagnosa` (cari ICD-10 dari BPJS), `editKunjungan/deleteKunjungan` (revisi).
 - TaskID 1-7 + 99 internal state tracking masih ada (di `task-id-pelayanan/`), tapi **TIDAK dipush ke BPJS Antrol** (klinik pratama tidak pakai Antrol).
+
+## Layar Bridging PCare (`/bridging/pcare`, sejak 1 Des 2026)
+
+Menu **Rujukan → Bridging PCare** (Admin, Mr, Perawat, Dokter). Berkas: `resources/views/pages/transaksi/bridging-pcare/`.
+
+| Tab / modal | Isi | Kode |
+|---|---|---|
+| Monitoring Kunjungan | kunjungan BPJS per tanggal: status pendaftaran (+noUrut), kunjungan (+noKunjungan, jalur `kunjungan`/`sisrute`), status pulang, TTV kurang, jumlah tindakan, MCU. Aksi Daftar / Kunjungan / Edit / Hapus / **Kirim Semua Tertunda** | `PcareKirimRJTrait` (sama dengan menu Daftar RJ) |
+| Modal Tindakan & MCU | tindakan dari **referensi tindakan BPJS** (tambah/edit/hapus, cek tarif maks), MCU per kunjungan (pra-isi tensi & GDS dari EMR) | `PcareLayananTrait`, `McuPcare` |
+| Prolanis / Kelompok | club per program (01 DM, 02 HT), kegiatan per bulan, peserta per kegiatan | `PcareLayananTrait` |
+| Cek Peserta | No. Kartu 13 digit / NIK 16 digit + riwayat kunjungan | `PcareTrait::getPesertabyJenisKartu`, `getRiwayatKunjungan` |
+
+Pasien dirujuk vertikal (RBKP) **tidak** dikirim dari layar ini — jalurnya panel Rujukan Kompetensi di EMR.
+
+### Endpoint layanan tambahan (`PcareLayananTrait::ENDPOINT`)
+
+| Layanan | Metode & path |
+|---|---|
+| Referensi tindakan | `GET tindakan/kdTkp/{kdTkp}/{start}/{limit}` |
+| Tindakan kunjungan | `GET tindakan/kunjungan/{noKunjungan}` · `POST/PUT tindakan` · `DELETE tindakan/{kdTindakanSK}/kunjungan/{noKunjungan}` |
+| MCU | `GET MCU/kunjungan/{noKunjungan}` · `POST/PUT MCU` · `DELETE MCU/{kdMCU}/kunjungan/{noKunjungan}` |
+| Club Prolanis | `GET kelompok/club/{kdProgram}` |
+| Kegiatan | `GET kelompok/kegiatan/{dd-mm-yyyy}` · `POST kelompok/kegiatan` · `DELETE kelompok/kegiatan/{eduId}` |
+| Peserta kegiatan | `GET kelompok/peserta/{eduId}` · `POST kelompok/peserta` · `DELETE kelompok/peserta/{eduId}/{noKartu}` |
+
+> **Belum diuji ke server BPJS.** Path & bentuk body disusun dari katalog PCare REST; cocokkan saat uji
+> UAT di `pcare-rest-dev` (checklist "WS PCare 4.0" bagian 11–14) dan koreksi cukup di konstanta
+> `ENDPOINT` / `McuPcare` / kode kegiatan (`01` Senam, `10` Penyuluhan, `11` Penyuluhan & Senam).
+
+### Mode simulasi
+
+`PCARE_SIMULASI=true` → tindakan, MCU, Prolanis dijawab `App\Support\Pcare\PcareSimulasi` (state di cache
+1 hari, log `[SIMULASI]` di web_log_status). **Pendaftaran & kunjungan tidak ikut disimulasikan** — tetap
+ke `PCARE_URL`. Jangan menekan "Kirim Semua Tertunda" bila `.env` menunjuk produksi kecuali memang mau mengirim.
+
+### Perbaikan yang ikut (1 Des 2026)
+
+- `getMasterPasien()` tidak pernah ada → semua aksi PCare dari menu Daftar RJ error; diganti `findDataMasterPasien()`.
+- No. Kartu dibaca dari `identitas.idbpjs` → `nokartuBpjs` → kolom `nokartu_bpjs` (`noKartuBpjsKunjungan()`); dulu
+  hanya `nokartuBpjs` yang 0/300 pasien berisi.

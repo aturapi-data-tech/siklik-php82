@@ -44,6 +44,12 @@ return [
         // Keterangan faskes & kode provider (8 digit, mis. 0184B007) untuk payload PCare.
         'desc'       => env('PCARE_DESC'),
         'provider'   => env('PCARE_PROVIDER'),
+
+        // Mode simulasi layanan PCare TAMBAHAN (tindakan, MCU, kelompok/Prolanis) — dipakai
+        // App\Http\Traits\BPJS\PcareLayananTrait. true = jawaban dari
+        // App\Support\Pcare\PcareSimulasi tanpa jaringan, dicatat [SIMULASI] di web_log_status.
+        // Pendaftaran & kunjungan TIDAK ikut disimulasikan.
+        'simulasi'   => filter_var(env('PCARE_SIMULASI', false), FILTER_VALIDATE_BOOL),
     ],
 
     /*

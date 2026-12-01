@@ -29,7 +29,7 @@ trait KunjunganPcarePayloadTrait
     /**
      * @param  string      $rjNo        nomor kunjungan RJ
      * @param  array|null  $dataRJ      isi node JSON kunjungan; null = baca sendiri
-     * @param  array|null  $dataPasien  hasil MasterPasienTrait::getMasterPasien; null = baca sendiri
+     * @param  array|null  $dataPasien  hasil MasterPasienTrait::findDataMasterPasien; null = baca sendiri
      * @param  string|null $kdStatusPulang  paksa status pulang (panel RBKP: '4'); null = dari Tindak Lanjut EMR
      * @return array|null  null bila prasyarat kurang (sudah diberi toast)
      */
@@ -109,22 +109,25 @@ trait KunjunganPcarePayloadTrait
     }
 
     /**
-     * Nomor kartu BPJS 13 digit. Diambil dari data pasien yang sudah dipegang
-     * pemanggil; kalau tidak ada, dibaca langsung dari master supaya panel
-     * rujukan tidak perlu ikut memuat MasterPasienTrait.
+     * Nomor kartu BPJS 13 digit, dipakai SEMUA payload PCare (pendaftaran, kunjungan, riwayat).
+     *
+     * Urutan: JSON master `identitas.idbpjs` (key yang ditulis MasterPasienTrait) → `nokartuBpjs`
+     * (key lama — 0 dari 300 pasien berisi, 1 Des 2026) → kolom skmst_pasiens.nokartu_bpjs
+     * (selalu terisi untuk pasien BPJS). Dulu hanya `nokartuBpjs` yang dibaca → noKartu kosong.
      */
-    private function noKartuBpjsKunjungan(array $dataRJ, ?array $dataPasien): string
+    protected function noKartuBpjsKunjungan(array $dataRJ, ?array $dataPasien = null): string
     {
         $dataPasien = $dataPasien ?? ($this->dataPasien ?? []);
-        $noKartu = $dataPasien['pasien']['identitas']['nokartuBpjs'] ?? '';
+        $identitas = $dataPasien['pasien']['identitas'] ?? [];
+        $noKartu = (string) (($identitas['idbpjs'] ?? '') ?: ($identitas['nokartuBpjs'] ?? ''));
 
-        if ($noKartu === '') {
-            $regNo = (string) ($dataRJ['regNo'] ?? '');
+        if (preg_replace('/\D/', '', $noKartu) === '') {
+            $regNo = (string) ($dataRJ['regNo'] ?? ($dataPasien['pasien']['regNo'] ?? ''));
             if ($regNo !== '') {
                 $noKartu = (string) (DB::table('skmst_pasiens')->where('reg_no', $regNo)->value('nokartu_bpjs') ?? '');
             }
         }
 
-        return (string) preg_replace('/\D/', '', (string) $noKartu);
+        return (string) preg_replace('/\D/', '', $noKartu);
     }
 }
