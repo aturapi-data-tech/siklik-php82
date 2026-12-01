@@ -56,6 +56,7 @@ class SiklikCekInvarian extends Command
             'A4' => ['Method publik komponen yang menulis DB dijaga hak akses', 'cekPenulisDijaga', false],
             'A5' => ['Method ber-#[Authorize] tidak dipanggil dari dalam ($this->x() melewati atribut)', 'cekAtributTakDipanggilDalam', false],
             'K1' => ['Setiap tabel literal DB::table() ada di skema Oracle', 'cekTabelAda', false],
+            'K2' => ['Setiap kunci Pengaturan Integrasi ada di config/ (salah ketik = pengaturan tak berpengaruh)', 'cekKatalogIntegrasi', false],
             'J1' => ['Jurnal berpasangan: Σ debit = Σ kredit per bulan (semua akun)', 'cekJurnalSeimbang', true],
             'J2' => ['Jurnal stabil: arus banyak-akun = arus akun satu per satu (wrong result 10g)', 'cekJurnalStabil', true],
             'R1' => ['JSON EMR RJ menunjuk kunjungannya sendiri (rjNo/regNo = kolom)', 'cekJsonRj', true],
@@ -307,6 +308,22 @@ class SiklikCekInvarian extends Command
         }
 
         return array_values(array_unique($langgar));
+    }
+
+    /** Kunci katalog harus ada di file config/ ASLI (dibaca langsung, bukan config() yang mungkin sudah ditimpa DB). */
+    private function cekKatalogIntegrasi(): array
+    {
+        $langgar = [];
+        $berkas = [];
+        foreach (array_keys(\App\Support\Integrasi\KatalogIntegrasi::kolom()) as $kunci) {
+            [$file, $sisa] = explode('.', $kunci, 2);
+            $berkas[$file] ??= is_file(config_path("{$file}.php")) ? require config_path("{$file}.php") : null;
+            if (!is_array($berkas[$file]) || !\Illuminate\Support\Arr::has($berkas[$file], $sisa)) {
+                $langgar[] = "'{$kunci}' tidak ada di config/{$file}.php — nilai dari layar tak dibaca kode mana pun";
+            }
+        }
+
+        return $langgar;
     }
 
     // ───────────────────────────── J: jurnal ─────────────────────────────

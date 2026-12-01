@@ -28,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pengaturan aplikasi luar dari tabel SKMST_INTEGRASIS menimpa .env (Sistem → Pengaturan Integrasi).
+        // PALING AWAL: rute API SIKEU, koneksi Mindray & trait BPJS/SATUSEHAT membaca config() sesudah ini.
+        \App\Support\Integrasi\PengaturanIntegrasi::terapkan();
+
         // Penjaga URL halaman ikut berjalan di setiap aksi Livewire (/livewire/update), bukan cuma
         // saat halaman dibuka. Hanya berlaku untuk route ber-middleware akses.halaman (routes/web.php).
         Livewire::addPersistentMiddleware([\App\Http\Middleware\CekAksesHalaman::class]);
