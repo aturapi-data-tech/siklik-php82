@@ -830,11 +830,22 @@ new class extends Component {
                                                 $isHigh = in_array($flagStatus, ['H', 'HH', 'HIGH']);
                                                 $isLow = in_array($flagStatus, ['L', 'LL', 'LOW']);
 
-                                                $rowClass = $isHigh
+                                                // Semikuantitatif (lowhigh_status 'K'): kritis dari centang kategori yang cocok,
+                                                // label status = label kategori (NEGATIF / BORDERLINE / POSITIF).
+                                                $isKritis = false;
+                                                $labelKategori = '';
+                                                if (($item->lowhigh_status ?? '') === \App\Support\KategoriNilaiRujukanLab::JENIS) {
+                                                    $isKritis = \App\Support\KategoriNilaiRujukanLab::kritis((string) ($item->clabitem_id ?? ''), (string) ($item->lab_result ?? ''));
+                                                    $labelKategori = \App\Support\KategoriNilaiRujukanLab::labelHasil((string) ($item->clabitem_id ?? ''), (string) ($item->lab_result ?? ''));
+                                                }
+
+                                                $rowClass = $isKritis
+                                                    ? 'bg-rose-100 dark:bg-rose-900/30 ring-1 ring-rose-300 dark:ring-rose-700'
+                                                    : ($isHigh
                                                     ? 'bg-red-50 dark:bg-red-900/10'
                                                     : ($isLow
                                                         ? 'bg-blue-50 dark:bg-blue-900/10'
-                                                        : 'bg-white dark:bg-gray-800');
+                                                        : 'bg-white dark:bg-gray-800'));
 
                                                 $hasilClass = $isHigh
                                                     ? 'font-bold text-red-600'
@@ -882,7 +893,7 @@ new class extends Component {
                                                 }
 
                                                 // Status label
-                                                $statusLabel = $isHigh ? 'Tinggi' : ($isLow ? 'Rendah' : ($flagStatus === 'R' ? 'Abnormal' : ''));
+                                                $statusLabel = $isHigh ? 'Tinggi' : ($isLow ? 'Rendah' : ($labelKategori !== '' ? $labelKategori : ($flagStatus === 'R' ? 'Abnormal' : ($flagStatus === 'B' ? 'Borderline' : ''))));
                                             @endphp
                                             @php
                                                 $itemId = trim($item->clabitem_id ?? '');
@@ -915,8 +926,20 @@ new class extends Component {
                                                             <span class="font-bold text-red-600">Tinggi</span>
                                                         @elseif ($isLow)
                                                             <span class="font-bold text-blue-600">Rendah</span>
+                                                        @elseif ($labelKategori !== '')
+                                                            <span @class([
+                                                                'font-bold',
+                                                                'text-orange-600' => $flagStatus === 'R',
+                                                                'text-amber-700 dark:text-amber-400' => $flagStatus === 'B',
+                                                                'text-green-700 dark:text-green-400' => $flagStatus === '',
+                                                            ])>{{ $labelKategori }}</span>
                                                         @elseif ($flagStatus === 'R')
                                                             <span class="font-bold text-orange-600">Abnormal</span>
+                                                        @elseif ($flagStatus === 'B')
+                                                            <span class="font-bold text-amber-700 dark:text-amber-400">Borderline</span>
+                                                        @endif
+                                                        @if ($isKritis)
+                                                            <div class="mt-1"><x-badge variant="danger">KRITIS</x-badge></div>
                                                         @endif
                                                     </td>
                                                 </tr>

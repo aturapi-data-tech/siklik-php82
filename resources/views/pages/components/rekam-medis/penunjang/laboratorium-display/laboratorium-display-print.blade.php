@@ -98,15 +98,23 @@
                                 $unitConvert = $useConvert ? (floatval($item->unit_convert ?? 1) ?: 1) : 1;
                                 $unitDesc = $item->unit_desc ?? '';
 
-                                $labResult = $useConvert
-                                    ? (fmod(floatval($item->lab_result ?? 0) * $unitConvert, 1) !== 0.0
-                                        ? floatval($item->lab_result) * $unitConvert
-                                        : number_format(floatval($item->lab_result ?? 0) * $unitConvert))
-                                    : $item->lab_result ?? '-';
+                                // Sama dengan layar (HasilLab): hasil bukan angka ("-", "<0.5") dicetak apa adanya,
+                                // tidak jadi 0 karena floatval.
+                                $labResult = \App\Support\HasilLab::teksTampil($item->lab_result ?? '', $item->unit_convert ?? null, $item->lowhigh_status ?? null);
+                                $labResult = $labResult !== '' ? $labResult : '-';
 
                                 $flagStatus = strtoupper(trim($item->lab_result_status ?? ''));
                                 $isHigh = in_array($flagStatus, ['H', 'HH', 'HIGH']);
                                 $isLow = in_array($flagStatus, ['L', 'LL', 'LOW']);
+
+                                // Semikuantitatif (lowhigh_status 'K'): kritis dari centang kategori yang cocok,
+                                // label status = label kategori (NEGATIF / BORDERLINE / POSITIF).
+                                $isKritis = false;
+                                $labelKategori = '';
+                                if (($item->lowhigh_status ?? '') === \App\Support\KategoriNilaiRujukanLab::JENIS) {
+                                    $isKritis = \App\Support\KategoriNilaiRujukanLab::kritis((string) ($item->clabitem_id ?? ''), (string) ($item->lab_result ?? ''));
+                                    $labelKategori = \App\Support\KategoriNilaiRujukanLab::labelHasil((string) ($item->clabitem_id ?? ''), (string) ($item->lab_result ?? ''));
+                                }
 
                                 $normalLow = $sex === 'P' ? $item->low_limit_f ?? '' : $item->low_limit_m ?? '';
                                 $normalHigh = $sex === 'P' ? $item->high_limit_f ?? '' : $item->high_limit_m ?? '';
@@ -122,8 +130,13 @@
                                             : number_format(floatval($normalHigh) * $unitConvert);
                                 }
 
-                                // Nilai Normal + Satuan digabung
-                                if ($normalLow !== '' && $normalHigh !== '') {
+                                // Nilai Normal + Satuan digabung. Rentang angka HANYA untuk Kuantitatif (lowhigh_status Y), sama
+                                // dengan tampilan layar — item teks/kategori lama bisa menyimpan batas 0-0 yang dulu tercetak
+                                // "0–0" alih-alih teks normal (NEGATIF, 0-3, NON-REACTIVE).
+                                if (!$useConvert) {
+                                    $normalVal = $sex === 'P' ? $item->normal_f ?? '' : $item->normal_m ?? '';
+                                    $normalText = $normalVal !== '' ? "{$normalVal}  {$unitDesc}" : '-';
+                                } elseif ($normalLow !== '' && $normalHigh !== '') {
                                     $normalText = "{$normalLow} – {$normalHigh}  {$unitDesc}";
                                 } elseif ($normalLow !== '' && $normalHigh === '') {
                                     $normalText = "< {$normalLow}  {$unitDesc}";
@@ -136,11 +149,13 @@
 
                                 $rowBg = $isHeader
                                     ? 'bg-gray-50 font-semibold'
-                                    : ($isHigh
+                                    : ($isKritis
+                                        ? 'bg-rose-100'
+                                        : ($isHigh
                                         ? 'bg-red-50'
                                         : ($isLow
                                             ? 'bg-blue-50'
-                                            : ''));
+                                            : '')));
 
                                 $hasilClass = $isHigh
                                     ? 'font-bold text-red-700'
@@ -167,8 +182,15 @@
                                             <span class="font-bold text-red-700">Tinggi</span>
                                         @elseif ($isLow)
                                             <span class="font-bold text-blue-700">Rendah</span>
+                                        @elseif ($labelKategori !== '')
+                                            <span class="font-bold {{ $flagStatus === 'R' ? 'text-orange-600' : ($flagStatus === 'B' ? 'text-amber-700' : 'text-green-700') }}">{{ $labelKategori }}</span>
                                         @elseif ($flagStatus === 'R')
                                             <span class="font-bold text-orange-600">Abnormal</span>
+                                        @elseif ($flagStatus === 'B')
+                                            <span class="font-bold text-amber-700">Borderline</span>
+                                        @endif
+                                        @if ($isKritis)
+                                            <div class="mt-0.5 text-[9px] font-bold text-rose-700">KRITIS</div>
                                         @endif
                                     </td>
                                 @endif
