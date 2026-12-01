@@ -6,7 +6,8 @@
 // dari peta item resep yang sudah dikirim:
 //   - authorizingPrescription → MedicationRequest dari satusehat.medicationRequestItems
 //   - performer               → IHS dokter (belum ada IHS apoteker di skmst_doctors)
-//   - whenPrepared/HandedOver → jam obat diserahkan (taskIdPelayanan.taskId7) → now()
+//   - whenPrepared/HandedOver → jam obat diserahkan (taskIdPelayanan.taskId7 → taskId6) →
+//                               tanggal kunjungan (rjDate); semuanya kosong → batal + notifikasi
 //   - quantity                → qty e-resep
 
 use Livewire\Component;
@@ -226,13 +227,20 @@ new class extends Component {
 
     /**
      * Jam obat benar-benar diserahkan, bukan jam petugas mengklik tombol.
-     * taskIdPelayanan.taskId7 = "obat diserahkan"; belum terisi → now().
+     * taskIdPelayanan.taskId7 = "obat diserahkan", taskId6 = "resep disiapkan".
+     *
+     * BEDA DENGAN SIRUS (af6bdced4 membatalkan bila task 6/7 kosong): di siklik taskId6/7 tak
+     * pernah terisi (0 dari 1.217 kunjungan terakhir), jadi jatuh ke tanggal kunjungan (rjDate) —
+     * tetap dari data, bukan now(). Semuanya kosong → parseDate() melempar → toast error.
      */
     private function waktuPenyerahan(array $dataRJ): Carbon
     {
-        $teksWaktu = trim((string) ($dataRJ['taskIdPelayanan']['taskId7'] ?? ''));
+        $task = $dataRJ['taskIdPelayanan'] ?? [];
+        $teksWaktu = trim((string) ($task['taskId7'] ?? ''))
+            ?: trim((string) ($task['taskId6'] ?? ''))
+            ?: trim((string) ($dataRJ['rjDate'] ?? ''));
 
-        return $teksWaktu !== '' ? $this->parseDate($teksWaktu) : Carbon::now();
+        return $this->parseDate($teksWaktu);
     }
 
     private function getPatientIHS(string $regNo): string
@@ -253,9 +261,9 @@ new class extends Component {
 
     private function parseDate(string $teksTanggal): Carbon
     {
-        if (empty($teksTanggal)) return Carbon::now();
+        if (empty($teksTanggal)) throw new \RuntimeException('tanggal sumber kosong — lengkapi datanya di EMR dulu (tidak diisi jam sekarang).');
         try { return Carbon::createFromFormat('d/m/Y H:i:s', $teksTanggal); } catch (\Throwable) {
-            try { return Carbon::parse($teksTanggal); } catch (\Throwable) { return Carbon::now(); }
+            try { return Carbon::parse($teksTanggal); } catch (\Throwable) { throw new \RuntimeException("tanggal '{$teksTanggal}' tidak terbaca — betulkan datanya di EMR dulu (tidak diisi jam sekarang)."); }
         }
     }
 };

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Support\HasilLab;
 
 new class extends Component {
     use WithPagination, WithRenderVersioningTrait;
@@ -195,8 +196,10 @@ new class extends Component {
         $header = collect(
             DB::select(
                 "
-            SELECT DISTINCT a.kasir_id, a.checkup_no, checkup_date, a.reg_no, reg_name,
-                   a.dr_id, dr_name, sex, birth_date, c.address, kasir_name,
+            SELECT DISTINCT a.kasir_id, a.checkup_no,
+                   to_char(checkup_date,'dd/mm/yyyy hh24:mi:ss') AS checkup_date,
+                   a.reg_no, reg_name,
+                   a.dr_id, dr_name, sex, to_char(birth_date,'dd/mm/yyyy') AS birth_date, c.address, kasir_name,
                    waktu_selesai_pelayanan, checkup_kesimpulan
             FROM sktxn_checkuphdrs a
             JOIN skmst_pasiens c ON a.reg_no = c.reg_no
@@ -285,7 +288,7 @@ new class extends Component {
                 $this->selectedRows[] = [
                     'id' => $id,
                     'desc' => trim($item->clabitem_desc ?? ''),
-                    'hasil' => $item->lab_result ?? '',
+                    'hasil' => HasilLab::teksTampil($item->lab_result ?? '', $item->unit_convert ?? null, $item->lowhigh_status ?? null),
                     'unit' => $item->unit_desc ?? '',
                 ];
             }
@@ -307,8 +310,9 @@ new class extends Component {
             return;
         }
 
-        // Format teks: "HAEMOGLOBIN (11.7 g/dL)\nERITROSIT (4,900,000 /uL)"
-        $text = collect($this->selectedRows)
+        // Format teks: tanggal sekali di baris pertama, item terpilih di bawahnya:
+        // "Hasil Lab 09/11/2026 09:17:21\nHAEMOGLOBIN (11.7 g/dL)\nERITROSIT (4,900,000 /uL)"
+        $daftarItem = collect($this->selectedRows)
             ->map(function ($r) {
                 $desc = trim($r['desc']);
                 $hasil = $r['hasil'];
@@ -317,6 +321,9 @@ new class extends Component {
                 return $hasil !== '' && $hasil !== null ? "{$desc} ({$hasil} {$unit})" : "{$desc} ( )";
             })
             ->implode("\n");
+
+        // checkup_date sudah dd/mm/yyyy hh24:mi:ss dari query openDetail()
+        $text = 'Hasil Lab ' . ($this->detailHeader['checkup_date'] ?? '-') . "\n" . $daftarItem;
 
         // Kirim event ke parent saja (->up() agar tidak broadcast global dan tidak double)
         $this->dispatch('laborat-kirim-penunjang', text: $text);

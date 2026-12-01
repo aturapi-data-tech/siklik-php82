@@ -123,7 +123,7 @@ new class extends Component {
             [
                 'formEntryJasaMedis.jasaMedisId' => 'bail|required|exists:skmst_actparamedics,pact_id',
                 'formEntryJasaMedis.jasaMedisDesc' => 'bail|required',
-                'formEntryJasaMedis.jasaMedisPrice' => 'bail|required|numeric',
+                'formEntryJasaMedis.jasaMedisPrice' => 'bail|required|numeric|min:0',
             ],
             [
                 'formEntryJasaMedis.jasaMedisId.required' => 'ID jasa medis harus diisi.',
@@ -131,6 +131,7 @@ new class extends Component {
                 'formEntryJasaMedis.jasaMedisDesc.required' => 'Deskripsi jasa medis harus diisi.',
                 'formEntryJasaMedis.jasaMedisPrice.required' => 'Harga jasa medis harus diisi.',
                 'formEntryJasaMedis.jasaMedisPrice.numeric' => 'Harga jasa medis harus berupa angka.',
+                'formEntryJasaMedis.jasaMedisPrice.min' => 'Harga jasa medis tidak boleh negatif.',
             ],
         );
 

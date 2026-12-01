@@ -81,7 +81,7 @@ class NyeriKesadaranObservationMap
      * Padanan SNOMED tiap nilai kesadaran.
      *
      * HANYA "Berespon Dengan Kata-Kata / Voice" yang punya padanan dari contoh
-     * resmi (300202002 Response to voice = pasien merespons saat dipanggil) — dan
+     * resmi (300202002 Responds to voice = pasien merespons saat dipanggil) — dan
      * itu pun opsi TEKS lama; keempat kode BPJS belum satu pun punya padanan resmi.
      * Sisanya dikirim sebagai teks saja: CodeableConcept dengan `text` tanpa
      * `coding` itu sah di FHIR dan jujur. Begitu kodenya didapat dari Lampiran
@@ -97,7 +97,7 @@ class NyeriKesadaranObservationMap
 
         // Opsi teks AVPU yang masih terdaftar di form perawat (record lama).
         'Sadar Baik / Alert'                          => ['code' => null, 'display' => null],
-        'Berespon Dengan Kata-Kata / Voice'           => ['code' => '300202002', 'display' => 'Response to voice'],
+        'Berespon Dengan Kata-Kata / Voice'           => ['code' => '300202002', 'display' => 'Responds to voice'],
         'Hanya Beresponse Jika Dirangsang Nyeri / Pain' => ['code' => null, 'display' => null],
         'Pasien Tidak Sadar / Unresponsive'           => ['code' => null, 'display' => null],
         'Gelisah Atau Bingung'                        => ['code' => null, 'display' => null],

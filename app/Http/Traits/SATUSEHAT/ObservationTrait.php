@@ -53,8 +53,14 @@ trait ObservationTrait
             ],
             'subject'           => ['reference' => 'Patient/' . $data['patientId']],
             'encounter'         => ['reference' => 'Encounter/' . $data['encounterId']],
-            'effectiveDateTime' => $data['effectiveDate'] ?? now()->toIso8601String(),
+            'effectiveDateTime' => $data['effectiveDate'] ?? throw new \RuntimeException('Observation.effectiveDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
         ];
+
+        // issued WAJIB (RuleNumber 10296 — "Element not found: Observation.issued", ditegakkan
+        // sejak 2026-10-29). Lab/radiologi boleh mengirim jam hasil terbit lewat `issued`; tanda
+        // vital dkk. tak punya jam terbit terpisah → disamakan dengan effectiveDateTime (tetap
+        // dari data, bukan now()).
+        $payload['issued'] = !empty($data['issued']) ? $data['issued'] : $payload['effectiveDateTime'];
 
         // Optional performer
         if (!empty($data['performerId'])) {

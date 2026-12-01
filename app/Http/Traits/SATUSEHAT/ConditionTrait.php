@@ -90,7 +90,7 @@ trait ConditionTrait
             ],
             'subject'            => ['reference' => 'Patient/' . $data['patientId']],
             'encounter'          => ['reference' => 'Encounter/' . $data['encounterId']],
-            'recordedDate'       => $data['recordedDate'] ?? now()->toIso8601String(),
+            'recordedDate'       => $data['recordedDate'] ?? throw new \RuntimeException('Condition.recordedDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
         ];
 
         if (!empty($data['onsetDate'])) {
@@ -182,7 +182,7 @@ trait ConditionTrait
             'encounter'          => [
                 'reference' => 'Encounter/' . $data['encounterId'],
             ],
-            'recordedDate'       => $data['recordedDate'] ?? Carbon::now()->toIso8601String(),
+            'recordedDate'       => $data['recordedDate'] ?? throw new \RuntimeException('Condition.recordedDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
         ];
 
         // Optional: onsetDateTime
@@ -272,7 +272,7 @@ trait ConditionTrait
             'encounter'          => [
                 'reference' => 'Encounter/' . $data['encounterId'],
             ],
-            'recordedDate'       => $data['recordedDate'] ?? Carbon::now()->toIso8601String(),
+            'recordedDate'       => $data['recordedDate'] ?? throw new \RuntimeException('Condition.recordedDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
         ];
 
         // Optional: onsetDateTime
@@ -331,8 +331,8 @@ trait ConditionTrait
             'code'               => $data['codePayload'],
             'subject'            => ['reference' => 'Patient/' . $data['patientId']],
             'encounter'          => ['reference' => 'Encounter/' . $data['encounterId']],
-            'onsetDateTime'      => $data['onsetDate'] ?? Carbon::now()->toIso8601String(),
-            'recordedDate'       => Carbon::now()->toIso8601String(),
+            'onsetDateTime'      => $data['onsetDate'] ?? throw new \RuntimeException('Condition.onsetDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
+            'recordedDate'       => $data['recordedDate'] ?? throw new \RuntimeException('Condition.recordedDate: tanggal tidak dikirim dari data — tidak diisi jam sekarang.'),
             'severity'           => $data['severityPayload'] ?? [],
             'extension'          => [[
                 'url'                => 'http://hl7.org/fhir/StructureDefinition/condition-related',

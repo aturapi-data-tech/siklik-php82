@@ -119,7 +119,7 @@ di-lookup tiap kirim:
 
 | Entitas | IHS disimpan di | Cara isi |
 |---|---|---|
-| **Pasien** | `skmst_pasiens.patient_uuid` | Master Pasien — tombol "Update patientUuid" (`searchPatient` by NIK → `createPatient` bila kosong) |
+| **Pasien** | `skmst_pasiens.patient_uuid` | Master Pasien — tombol "Update patientUuid" → `App\Support\IhsPasienSatuSehat::cari()`: cari NIK + nama + tanggal lahir (dicocokkan server; BUKAN hasil NIK pertama) → NIK terdaftar tapi tak cocok = tolak + pesan → NIK belum terdaftar = `createPatient` (butuh kode desa Kemendagri 10 digit; kode lama 8 digit ditolak "wilayah lama"). Pasien bayi (`BY`/`BAYI …`) ditolak — alur nik-ibu belum diport |
 | **Dokter** | `skmst_doctors.dr_uuid` | manual (trait `searchPractitioner` tersedia, tak dipakai runtime) |
 | **Poli / Location** | `skmst_polis.poli_uuid` | manual (trait `searchLocation`/`createLocation` tersedia) |
 | **Organization** | `config('satusehat.organization_id')` | tetap |
@@ -382,8 +382,8 @@ urutan daftar — geser satu item, obat tertaut ke resep yang salah.
 urutan pengiriman (non-racikan dulu, lalu racikan yang siap) dan **menolak** bila
 jumlahnya tak cocok; dispense lalu membatalkan diri, bukan memasangkan sembarangan.
 
-`whenPrepared`/`whenHandedOver` = `taskIdPelayanan.taskId7` (obat diserahkan), jatuh ke
-`now()` bila kosong — sama seperti waktu selesai Encounter (§8). `performer` memakai IHS
+`whenPrepared`/`whenHandedOver` = `taskIdPelayanan.taskId7` (obat diserahkan) → `taskId6` →
+tanggal kunjungan (`rjDate`), **bukan `now()`** — sama seperti waktu selesai Encounter (§8). `performer` memakai IHS
 dokter karena apoteker belum punya pemetaan ke `Practitioner`. Satuan quantity memakai
 `v3-orderableDrugForm`; CodeSystem `kfa-satuan` DITOLAK (RuleNumber 10050).
 
@@ -447,7 +447,7 @@ saja yang belum akurat.
 
 ---
 
-## 6. Aturan payload universal — 11 butir
+## 6. Aturan payload universal — 14 butir
 
 Semuanya pernah **ditolak sungguhan** oleh validator Kemkes (OperationOutcome +
 `RuleNumber`), bukan dugaan.
@@ -463,16 +463,37 @@ Semuanya pernah **ditolak sungguhan** oleh validator Kemkes (OperationOutcome +
    BERIKUTNYA (entri terakhir memakai waktu selesai).
 3. **`Encounter.diagnosis` wajib saat finish** (Rule 10457), merujuk Condition yang sudah
    dikirim, `use` = `DD` (Discharge diagnosis), `rank` berurutan. Tombol Finish **menolak
-   lebih dulu** bila `conditionIds` kosong — jangan kirim lalu pasti ditolak.
+   lebih dulu** bila `conditionIds` kosong — jangan kirim lalu pasti ditolak. Keluhan utama
+   (`satusehat.chiefComplaintId`) ikut sebagai entri `use` = `CC` (Chief complaint) agar
+   Condition chief-complaint tertaut balik ke Encounter (Playbook RJ bab 3 & 27).
+   Saat finish `siapkanFinishEncounter()` juga: menutup `location[]` yang masih terbuka
+   (`status` = `completed` + `period.end` = start lokasi berikutnya / waktu selesai), dan
+   mengisi `classHistory` (WAJIB di Pemetaan Nilai Encounter) — satu entri dari
+   `Encounter.class` sepanjang `period`.
 4. **`period.end` tidak boleh mendahului `period.start`.** Dibalas menyesatkan:
    `unparseable_resource` + `fhirpath-constraint-violation-Encounter.period`, seolah
    resource kita rusak. `period.start` **DIBEKUKAN** di SATUSEHAT sejak Encounter dibuat,
    sedangkan waktu selesai datang dari `taskIdPelayanan` yang bisa lebih awal.
    Perbandingannya harus **sebagai waktu**, bukan teks: `08:00+07:00` vs `05:30+00:00` itu
    sah (end = 12:30 WIB) tapi sebagai teks urutannya terbalik.
-5. **Tanggal kunjungan kosong = tolak di hulu.** `parseDate('')` diam-diam jatuh ke `now()`,
+5. **Tanggal kunjungan kosong = tolak di hulu.** `parseDate('')` dulu diam-diam jatuh ke `now()`,
    sehingga `period.start` terisi jam petugas mengklik dan ikut dibekukan. Kartu Encounter
    menolak bila `rjDate` kosong dan menyuruh membetulkannya di pendaftaran.
+   **Sejak port sirus af6bdced4 (Des 2026) tidak ada lagi jatuh ke `now()` di mana pun:**
+   `parseDate()` semua kartu melempar ("tanggal sumber kosong / tidak terbaca — tidak diisi
+   jam sekarang") dan bawaan `?? now()` di trait SATUSEHAT (Observation, Condition,
+   AllergyIntolerance, Procedure, DiagnosticReport, ServiceRequest, Encounter,
+   QuestionnaireResponse, Specimen) diganti `?? throw` — kartu menangkapnya jadi toast.
+   Pemanggil baru WAJIB mengirim tanggalnya dari data.
+12. **`Observation.issued` WAJIB** (RuleNumber 10296, ditegakkan sejak 2026-10-29).
+    `createObservation()` memakai `issued` dari pemanggil (lab/radiologi) atau, bila tak ada,
+    `effectiveDateTime` — tetap dari data, bukan `now()`.
+13. **Hasil lab = `lab_result × unit_convert`** (bila `skmst_clabitems.lowhigh_status` = `Y`),
+    sama dengan yang dibaca dokter di layar Hasil Laboratorium — bukan angka mentah alat
+    (ERITROSIT 4400000 /uL, bukan 4.4 /uL). Rumus tunggal: `App\Support\HasilLab`.
+14. **Elemen tanpa isi jangan dikirim**: `Procedure.performer.function` hanya bila
+    `performerRole` terisi; `Patient` create tanpa `id` dan tanpa `telecom` bila telepon kosong.
+    Display SNOMED `300202002` = **"Responds to voice"** (bukan "Response to voice").
 6. **`AllergyIntolerance.category` WAJIB** (Rule 10075), termasuk untuk pernyataan
    "tidak ada alergi". `type` dan `criticality` boleh dihilangkan di kasus itu (ketiganya
    atribut alergi yang ADA), `category` tidak boleh.
@@ -572,7 +593,10 @@ Sebelum menulis sender baru: `findDataRJ('<rjNo>')` lalu `array_keys()` node yan
 Sekali saja, tapi wajib.
 
 **Waktu "selesai" Encounter di RJ**: `taskIdPelayanan.taskId7` (obat diserahkan) →
-`taskId5` (keluar poli) → `now()`. Keduanya ditulis
+`taskId5` (keluar poli) → **tanggal kunjungan `rjDate`** (bukan `now()`; toast memberi tahu
+bila ini yang dipakai). Berbeda dari sirus yang menolak finish bila task 5/7 kosong — di
+siklik task itu tak pernah terisi (lihat §9 butir 9), jadi menolak = tak satu pun Encounter
+bisa di-finish. Keduanya ditulis
 `⚡task-id-apotek-actions` / `⚡task-id-poli-actions`.
 
 ---
@@ -607,9 +631,9 @@ Sekali saja, tapi wajib.
 8. **`procedure[]` selalu kosong di data nyata** (probe 1.500 kunjungan terakhir: node-nya
    ada di 1.401 record, isinya 0). Kartu Procedure benar, tapi belum ada data untuk
    dikirim — periksa apakah tindakan ICD-9-CM memang belum diisi di EMR.
-9. **`taskId5`/`taskId7` belum pernah terisi** pada 1.500 kunjungan terakhir (hanya
-   `taskId3` dan `taskId99`) — kartu Finish akan jatuh ke `now()` sampai alur task antrean
-   poli/apotek benar-benar dipakai.
+9. **`taskId5`/`taskId6`/`taskId7` belum pernah terisi** (1.500 kunjungan terakhir per Sep
+   2026; dicek ulang Des 2026: 0 dari 1.217) — Finish Encounter & MedicationDispense memakai
+   tanggal kunjungan `rjDate` sampai alur task antrean poli/apotek benar-benar dipakai.
 10. **`snomedCode` masih kosong di SELURUH basis data** (0 dari 24.001 kunjungan, per
     11/09/2026) — LOV SNOMED keluhan utama & alergi baru dipasang. Kartu Chief Complaint
     akan selalu menolak sampai petugas mulai memilih kodenya. **Alergi sudah tidak lagi:**

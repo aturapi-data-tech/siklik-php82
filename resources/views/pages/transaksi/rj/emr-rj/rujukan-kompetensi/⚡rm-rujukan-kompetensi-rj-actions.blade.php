@@ -651,7 +651,7 @@ new class extends Component {
 
     {{-- ══ MODAL FORMULIR ══ --}}
     <x-modal name="rujukan-kompetensi-rj-{{ $rjNo }}" size="full" height="full" focusable>
-        <div class="flex flex-col min-h-[calc(100vh-8rem)]">
+        <div class="flex flex-col min-h-full">
 
             {{-- HEADER --}}
             <div class="px-6 py-5 border-b border-hairline dark:border-gray-700">

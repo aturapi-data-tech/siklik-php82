@@ -17,7 +17,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // });
 
 
-Route::middleware(['auth'])->group(function () {
+// akses.halaman: URL dijaga sesuai centang Lihat di Role Control (App\Support\AksesHalaman).
+// Mode awal 'log' (config akses.mode / AKSES_HALAMAN_MODE) — dicatat, belum ditolak.
+Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/master/identitas-klinik', 'pages::master.master-klinik.master-identitas.master-identitas')
         ->name('master.identitas-klinik');
 

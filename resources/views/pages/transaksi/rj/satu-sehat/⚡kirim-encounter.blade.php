@@ -199,7 +199,7 @@ new class extends Component {
                 return;
             }
 
-            // Tanggal kunjungan kosong = parseDate() diam-diam memakai now(), sehingga
+            // Tanggal kunjungan kosong = dulu parseDate() diam-diam memakai now() (kini melempar), sehingga
             // period.start terisi JAM PETUGAS MENEKAN TOMBOL, bukan jam kunjungan. Waktu
             // itu lalu DIBEKUKAN di SATUSEHAT begitu Encounter terbentuk dan tak bisa
             // dikoreksi belakangan. Akibatnya berantai: Finish memakai jam layanan
@@ -279,11 +279,25 @@ new class extends Component {
 
             // Waktu selesai = jam layanan berakhir, bukan now() (jam petugas mengklik):
             // task 7 (obat diserahkan), atau task 5 (keluar poli) bila tak ada obat.
+            //
+            // BEDA DENGAN SIRUS (af6bdced4 menolak finish bila task 5/7 kosong): di siklik
+            // taskId5/6/7 TIDAK PERNAH terisi (dicek 1.217 kunjungan terakhir, 0 terisi) — menolak
+            // berarti tak satu pun Encounter bisa di-finish. Jadi jatuh ke TANGGAL KUNJUNGAN
+            // (rjDate) — tetap dari data, bukan jam klik; period.end = period.start bila
+            // jam layanan berakhir memang tak tercatat. Keduanya kosong → tolak.
             $taskIdPelayanan = $dataRJ['taskIdPelayanan'] ?? [];
             $waktuSelesai = trim((string) ($taskIdPelayanan['taskId7'] ?? '')) ?: trim((string) ($taskIdPelayanan['taskId5'] ?? ''));
-            $akhirIso = $waktuSelesai !== ''
-                ? $this->parseDate($waktuSelesai)->toIso8601String()
-                : now()->toIso8601String();
+            $waktuSelesaiDariKunjungan = false;
+            if ($waktuSelesai === '') {
+                $waktuSelesai = trim((string) ($dataRJ['rjDate'] ?? ''));
+                $waktuSelesaiDariKunjungan = true;
+            }
+            if ($waktuSelesai === '') {
+                $this->dispatch('toast', type: 'error',
+                    message: 'Jam selesai layanan (task 7 / task 5) dan tanggal kunjungan kosong — Encounter tidak di-finish (jam sekarang tidak relevan).');
+                return;
+            }
+            $akhirIso = $this->parseDate($waktuSelesai)->toIso8601String();
 
             // RBKP: GetKriteriaRujukan/GetFaskesRujukan/postKunjungan merujuk Encounter ini, dan BPJS
             // membuat ServiceRequest rujukan atas Encounter ini. Jangan tutup Encounter sebelum
@@ -306,7 +320,9 @@ new class extends Component {
             // statusHistory tiap entri wajib start+end (Rule 10122), dan period.end tak
             // boleh mendahului period.start yang dibekukan SATUSEHAT — dirapikan di trait.
             $encounterTersimpan = $this->siapkanFinishEncounter(
-                $this->getEncounter($satuSehat['encounterId']), $akhirIso, $conditionIdList
+                $this->getEncounter($satuSehat['encounterId']), $akhirIso, $conditionIdList,
+                // Keluhan utama ikut Encounter.diagnosis use=CC (Playbook RJ bab 3 & 27).
+                $satuSehat['chiefComplaintId'] ?? null
             );
 
             // Cara keluar dari Tindak Lanjut (kode BPJS) → HL7 discharge-disposition. Rujukan RBKP
@@ -323,7 +339,9 @@ new class extends Component {
             $satuSehat['encounterFinished'] = true;
 
             $this->saveResult($rjNo, $satuSehat);
-            $this->dispatch('toast', type: 'success', message: 'Encounter finished.');
+            $this->dispatch('toast', type: 'success', message: $waktuSelesaiDariKunjungan
+                ? 'Encounter finished (jam selesai layanan tak tercatat — period.end = tanggal kunjungan).'
+                : 'Encounter finished.');
             $this->dispatch('rj-satu-sehat.refresh', rjNo: $rjNo);
         } catch (\Throwable $e) {
             $this->dispatch('toast', type: 'error', message: 'Finish Encounter gagal: ' . $this->ringkasErrorSatuSehat($e));
@@ -354,7 +372,7 @@ new class extends Component {
     private function parseDate(string $teksTanggal): Carbon
     {
         if (empty($teksTanggal)) {
-            return Carbon::now();
+            throw new \RuntimeException('tanggal sumber kosong — lengkapi datanya di EMR dulu (tidak diisi jam sekarang).');
         }
         try {
             return Carbon::createFromFormat('d/m/Y H:i:s', $teksTanggal);
@@ -362,7 +380,7 @@ new class extends Component {
             try {
                 return Carbon::parse($teksTanggal);
             } catch (\Throwable) {
-                return Carbon::now();
+                throw new \RuntimeException("tanggal '{$teksTanggal}' tidak terbaca — betulkan datanya di EMR dulu (tidak diisi jam sekarang).");
             }
         }
     }

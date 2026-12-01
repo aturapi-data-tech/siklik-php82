@@ -41,10 +41,12 @@ new class extends Component {
         'status'         => '',
     ];
 
-    /* --- Composite PK lama (untuk edit) --- */
-    private string $oldClabitemId = '';
-    private string $oldClabId     = '';
-    private string $oldProductId  = '';
+    /* --- Kunci baris lama (untuk edit). HARUS public: properti private tidak dibawa
+       Livewire antar-request, jadi Simpan mode edit dulu meng-UPDATE where clabitem_id = ''
+       (0 baris, diam saja). PK SKMST_CLABITEMS hanya clabitem_id (CLABITEMS_PK). --- */
+    public string $oldClabitemId = '';
+    public string $oldClabId     = '';
+    public string $oldProductId  = '';
 
     public function mount(): void
     {
@@ -146,12 +148,21 @@ new class extends Component {
 
     public function save(): void
     {
+        // Produk/Reagen opsional. Kode yang sudah tersimpan dibiarkan walau tidak ada di
+        // master obat & barang (semua product_id selain '0' di data lama memang tidak ada
+        // di skmst_products); hanya kode BARU yang dicek ke master.
+        $produkBaru = trim($this->formClabitem['product_id'] ?? '');
+        $aturanProduk = 'nullable|string|max:10';
+        if ($produkBaru !== '' && $produkBaru !== '0' && $produkBaru !== $this->oldProductId) {
+            $aturanProduk .= '|exists:skmst_products,product_id';
+        }
+
         $this->validate(
             [
                 'formClabitem.clabitem_id'    => 'required|string|max:10',
                 'formClabitem.clabitem_desc'  => 'required|string|max:100',
                 'formClabitem.clab_id'        => 'required|string|max:5',
-                'formClabitem.product_id'     => 'required|string|max:10',
+                'formClabitem.product_id'     => $aturanProduk,
                 'formClabitem.is_group'       => 'nullable|string|max:10',
                 'formClabitem.clabitem_group' => 'nullable|string|max:10',
                 'formClabitem.price'          => 'nullable|integer|min:0',
@@ -174,19 +185,24 @@ new class extends Component {
                 'formClabitem.loinc_display'  => 'nullable|string|max:200',
                 'formClabitem.status'         => 'nullable|string|max:10',
             ],
-            [],
+            [
+                'formClabitem.product_id.exists' => 'Produk/Reagen tidak ditemukan di master obat & barang.',
+            ],
             [
                 'formClabitem.clabitem_id'    => 'Kode Pemeriksaan',
                 'formClabitem.clabitem_desc'  => 'Nama Pemeriksaan',
                 'formClabitem.clab_id'        => 'Kategori Lab',
-                'formClabitem.product_id'     => 'Kode Produk',
+                'formClabitem.product_id'     => 'Produk/Reagen',
                 'formClabitem.price'          => 'Tarif Pemeriksaan',
                 'formClabitem.unit_desc'      => 'Satuan Hasil',
             ],
         );
 
+        // product_id bukan bagian PK (PK hanya clabitem_id). Kolom NOT NULL: kosong disimpan
+        // '0' seperti mayoritas item lama ('0' = tanpa produk).
         $payload = [
             'clabitem_desc'  => $this->formClabitem['clabitem_desc'],
+            'product_id'     => $produkBaru ?: '0',
             'is_group'       => $this->formClabitem['is_group'] ?: null,
             'clabitem_group' => $this->formClabitem['clabitem_group'] ?: null,
             'price'          => (int) ($this->formClabitem['price'] ?: 0),
@@ -211,18 +227,33 @@ new class extends Component {
         ];
 
         if ($this->formMode === 'create') {
-            DB::table('skmst_clabitems')->insert([
-                'clabitem_id' => $this->formClabitem['clabitem_id'],
-                'clab_id'     => $this->formClabitem['clab_id'],
-                'product_id'  => $this->formClabitem['product_id'],
-                ...$payload,
-            ]);
+            if (DB::table('skmst_clabitems')->where('clabitem_id', $this->formClabitem['clabitem_id'])->exists()) {
+                $this->addError('formClabitem.clabitem_id', 'Kode Pemeriksaan sudah dipakai.');
+                return;
+            }
+
+            try {
+                DB::table('skmst_clabitems')->insert([
+                    'clabitem_id' => $this->formClabitem['clabitem_id'],
+                    'clab_id'     => $this->formClabitem['clab_id'],
+                    ...$payload,
+                ]);
+            } catch (QueryException $e) {
+                if (str_contains($e->getMessage(), 'ORA-00001')) {
+                    $this->addError('formClabitem.clabitem_id', 'Kode Pemeriksaan sudah dipakai.');
+                    return;
+                }
+                throw $e;
+            }
         } else {
-            DB::table('skmst_clabitems')
+            $diubah = DB::table('skmst_clabitems')
                 ->where('clabitem_id', $this->oldClabitemId)
-                ->where('clab_id', $this->oldClabId)
-                ->where('product_id', $this->oldProductId)
                 ->update($payload);
+
+            if ($diubah === 0) {
+                $this->dispatch('toast', type: 'error', message: 'Data pemeriksaan tidak ditemukan, simpan dibatalkan.');
+                return;
+            }
         }
 
         $this->dispatch('toast', type: 'success', message: 'Data pemeriksaan berhasil disimpan.');
@@ -237,6 +268,24 @@ new class extends Component {
     public function onClabitemGroupSelected(string $target, ?array $payload): void
     {
         $this->formClabitem['clabitem_group'] = $payload['clabitem_id'] ?? '';
+    }
+
+    /* =========================================================
+     * LOV — Produk/Reagen (opsional)
+     * ========================================================= */
+    #[On('lov.selected.clabitemProduct')]
+    public function onClabitemProductSelected(string $target, ?array $payload): void
+    {
+        $this->formClabitem['product_id'] = $payload['product_id'] ?? '';
+        $this->resetValidation('formClabitem.product_id');
+    }
+
+    // lov-product tidak mengirim event saat Ubah/kosongkan, jadi "tanpa produk" lewat tombol sendiri
+    public function kosongkanProduk(): void
+    {
+        $this->formClabitem['product_id'] = '';
+        $this->resetValidation('formClabitem.product_id');
+        $this->incrementVersion('modal');
     }
 
     /* =========================================================
@@ -546,6 +595,29 @@ new class extends Component {
                                 <option value="1">Sembunyikan</option>
                             </x-select-input>
                             <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Sembunyi = tidak di cetakan</p>
+                        </div>
+                    </div>
+
+                    @php
+                        $produkTerpilih = trim($formClabitem['product_id'] ?? '');
+                    @endphp
+                    <div class="grid grid-cols-1 gap-4 mt-4 sm:grid-cols-2 items-start">
+                        <div>
+                            <livewire:lov.product.lov-product target="clabitemProduct" label="Produk/Reagen (opsional)"
+                                placeholder="Ketik nama/kode produk reagen..."
+                                :initialProductId="$produkTerpilih !== '' && $produkTerpilih !== '0' ? $produkTerpilih : null"
+                                wire:key="lov-clabitem-product-{{ $renderVersions['modal'] ?? 0 }}" />
+                            <x-input-error :messages="$errors->get('formClabitem.product_id')" class="mt-1" />
+                            <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-gray-400 dark:text-gray-500">
+                                <span>Tersimpan:
+                                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $produkTerpilih === '' || $produkTerpilih === '0' ? 'tanpa produk' : $produkTerpilih }}</span></span>
+                                @if ($produkTerpilih !== '' && $produkTerpilih !== '0')
+                                    <button type="button" wire:click="kosongkanProduk"
+                                        class="font-medium text-brand-green hover:underline dark:text-brand-lime">Kosongkan</button>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Reagen/BHP dari master obat &amp;
+                                barang. Boleh dikosongkan.</p>
                         </div>
                     </div>
                 </x-border-form>

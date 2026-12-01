@@ -371,15 +371,23 @@ new class extends Component {
                                 <p class="flex justify-between pb-1.5 border-b border-gray-100 dark:border-gray-800">
                                     <span class="text-sm text-gray-500 dark:text-gray-400">TD</span>
                                     <span class="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                        {{ ($tv['sistolik'] ?? '-') . ' / ' . ($tv['distolik'] ?? '-') }}
-                                        <span class="text-sm font-normal text-gray-400">mmHg</span>
+                                        @if (filled($tv['sistolik'] ?? null) || filled($tv['distolik'] ?? null))
+                                            {{ (filled($tv['sistolik'] ?? null) ? $tv['sistolik'] : '-') . ' / ' . (filled($tv['distolik'] ?? null) ? $tv['distolik'] : '-') }}
+                                            <span class="text-sm font-normal text-gray-400">mmHg</span>
+                                        @else
+                                            Tidak diperiksa
+                                        @endif
                                     </span>
                                 </p>
                                 <p class="flex justify-between pb-1.5 border-b border-gray-100 dark:border-gray-800">
                                     <span class="text-sm text-gray-500 dark:text-gray-400">Nadi</span>
                                     <span class="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                        {{ $tv['frekuensiNadi'] ?? '-' }}
-                                        <span class="text-sm font-normal text-gray-400">x/mnt</span>
+                                        @if (filled($tv['frekuensiNadi'] ?? null))
+                                            {{ $tv['frekuensiNadi'] }}
+                                            <span class="text-sm font-normal text-gray-400">x/mnt</span>
+                                        @else
+                                            Tidak diperiksa
+                                        @endif
                                     </span>
                                 </p>
                                 <p class="flex justify-between pb-1.5 border-b border-gray-100 dark:border-gray-800">
@@ -406,8 +414,12 @@ new class extends Component {
                                 <p class="flex justify-between">
                                     <span class="text-sm text-gray-500 dark:text-gray-400">GDA</span>
                                     <span class="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                        {{ $tv['gda'] ?? '-' }}
-                                        <span class="text-sm font-normal text-gray-400">mg/dL</span>
+                                        @if (filled($tv['gda'] ?? null))
+                                            {{ $tv['gda'] }}
+                                            <span class="text-sm font-normal text-gray-400">mg/dL</span>
+                                        @else
+                                            Tidak diperiksa
+                                        @endif
                                     </span>
                                 </p>
                             </div>

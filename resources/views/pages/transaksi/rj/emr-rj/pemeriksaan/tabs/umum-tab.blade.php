@@ -1,13 +1,9 @@
 <div class="pt-0">
-    @role('Dokter')
-        @include('pages.transaksi.rj.emr-rj.pemeriksaan.tabs.umum-tab-dokter-view')
-    @endrole
-
-    @role('Perawat')
+    {{-- Satu tampilan saja: Perawat → form isian Tanda Vital, walau juga Dokter (user dengan
+         dua role dulu melihat dua tampilan sekaligus). Selain itu → tampilan dokter. --}}
+    @if (auth()->user()->hasRole('Perawat'))
         @include('pages.transaksi.rj.emr-rj.pemeriksaan.tabs.umum-tab-perawat-view')
-    @endrole
-
-    @if (!auth()->user()->hasAnyRole(['Dokter', 'Perawat']))
+    @else
         @include('pages.transaksi.rj.emr-rj.pemeriksaan.tabs.umum-tab-dokter-view')
     @endif
 

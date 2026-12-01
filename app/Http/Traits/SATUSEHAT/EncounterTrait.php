@@ -46,7 +46,7 @@ trait EncounterTrait
         // Mulai periode dari tanggal RJ (ISO8601)
         $start = isset($data['startDate'])
             ? (\Carbon\Carbon::parse($data['startDate']))->toIso8601String()
-            : now()->toIso8601String();
+            : throw new \RuntimeException('Encounter.startDate: tanggal mulai tidak dikirim dari data — tidak diisi jam sekarang.');
 
         // Update status dan history
         $existing['status'] = 'in-progress';
@@ -86,7 +86,7 @@ trait EncounterTrait
         // Mulai periode dari tanggal RJ (ISO8601)
         $start = isset($data['startDate'])
             ? (\Carbon\Carbon::parse($data['startDate']))->toIso8601String()
-            : now()->toIso8601String();
+            : throw new \RuntimeException('Encounter.startDate: tanggal mulai tidak dikirim dari data — tidak diisi jam sekarang.');
 
         // Identifier dengan sistem resmi SatuSehat
         $identifierSystem = 'http://sys-ids.kemkes.go.id/encounter/' . $this->organizationId;
@@ -220,8 +220,9 @@ trait EncounterTrait
      * @param  array  $encounter        hasil getEncounter()
      * @param  string $akhirIso         waktu pasien benar-benar selesai dilayani
      * @param  array  $conditionIdList  id Condition hasil kirim diagnosa
+     * @param  string|null $keluhanUtamaId  id Condition chief-complaint (satusehat.chiefComplaintId); kosong = dilewati
      */
-    public function siapkanFinishEncounter(array $encounter, string $akhirIso, array $conditionIdList): array
+    public function siapkanFinishEncounter(array $encounter, string $akhirIso, array $conditionIdList, ?string $keluhanUtamaId = null): array
     {
         $encounter['status'] = 'finished';
 
@@ -231,8 +232,8 @@ trait EncounterTrait
         //
         // Ini bukan kasus teoretis: period.start DIBEKUKAN di SATUSEHAT saat Encounter
         // dibuat, sedangkan akhirIso datang dari taskId7/taskId5 (jam obat diserahkan /
-        // keluar poli). Bila Encounter baru dikirim BELAKANGAN — dan parseDate() jatuh ke
-        // now() karena tanggal kunjungannya tak terbaca — start bisa lebih baru daripada
+        // keluar poli). Bila Encounter baru dikirim BELAKANGAN (dulu parseDate() bahkan jatuh ke
+        // now() bila tanggal kunjungan tak terbaca; kini menolak) — start bisa lebih baru daripada
         // jam layanan yang sesungguhnya.
         $encounter['period']['end'] = $this->waktuTerakhir(
             (string) ($encounter['period']['start'] ?? ''),
@@ -254,6 +255,37 @@ trait EncounterTrait
         }
         $encounter['statusHistory'] = $riwayat;
 
+        // Lokasi yang masih terbuka ditutup: end = start lokasi berikutnya, yang terakhir = waktu
+        // selesai; status completed. Tanpa ini poli terakhir tercatat 'active' selamanya.
+        $lokasiList = array_values(array_filter($encounter['location'] ?? [], 'is_array'));
+        foreach ($lokasiList as $indeks => $lokasi) {
+            if (empty($lokasi['period']['end'])) {
+                $mulai = (string) ($lokasi['period']['start'] ?? '');
+                $selesai = $lokasiList[$indeks + 1]['period']['start'] ?? $encounter['period']['end'];
+                $lokasiList[$indeks]['period']['end'] = $this->waktuTerakhir($mulai, $selesai);
+            }
+            $lokasiList[$indeks]['status'] = 'completed';
+        }
+        if (!empty($lokasiList)) {
+            $encounter['location'] = $lokasiList;
+        }
+
+        // classHistory[i].class & .period WAJIB (Pemetaan Nilai Encounter RJ, bertanda *) — riwayat
+        // JENIS kunjungan (AMB), bukan kelas perawatan. Satu Encounter SATUSEHAT tak pernah ganti
+        // jenis, jadi cukup satu entri sepanjang periode.
+        $riwayatKelas = array_values(array_filter($encounter['classHistory'] ?? [], 'is_array'));
+        if (empty($riwayatKelas) && !empty($encounter['class'])) {
+            $riwayatKelas[] = ['class' => $encounter['class'], 'period' => $encounter['period']];
+        }
+        foreach ($riwayatKelas as $indeks => $entri) {
+            if (empty($entri['period']['end'])) {
+                $riwayatKelas[$indeks]['period']['end'] = $encounter['period']['end'];
+            }
+        }
+        if (!empty($riwayatKelas)) {
+            $encounter['classHistory'] = $riwayatKelas;
+        }
+
         $encounter['diagnosis'] = [];
         foreach (array_values($conditionIdList) as $indeks => $conditionId) {
             $encounter['diagnosis'][] = [
@@ -266,6 +298,22 @@ trait EncounterTrait
                     ]],
                 ],
                 'rank' => $indeks + 1,
+            ];
+        }
+
+        // Keluhan utama ikut di diagnosis dengan use = CC (Playbook RJ bab 3 & 27) —
+        // tanpa ini Condition chief-complaint terkirim tapi tak tertaut balik ke Encounter.
+        if (!empty($keluhanUtamaId) && !in_array($keluhanUtamaId, $conditionIdList, true)) {
+            $encounter['diagnosis'][] = [
+                'condition' => ['reference' => "Condition/{$keluhanUtamaId}"],
+                'use' => [
+                    'coding' => [[
+                        'system' => 'http://terminology.hl7.org/CodeSystem/diagnosis-role',
+                        'code' => 'CC',
+                        'display' => 'Chief complaint',
+                    ]],
+                ],
+                'rank' => count($encounter['diagnosis']) + 1,
             ];
         }
 

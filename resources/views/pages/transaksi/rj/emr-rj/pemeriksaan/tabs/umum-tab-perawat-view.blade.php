@@ -64,7 +64,7 @@
                     <x-input-error :messages="$errors->get('dataDaftarPoliRJ.pemeriksaan.tandaVital.spo2')" class="mt-1" />
                 </div>
                 <div>
-                    <x-input-label value="GDA (g/dl)" />
+                    <x-input-label value="GDA (mg/dL)" />
                     <x-text-input wire:model.live="dataDaftarPoliRJ.pemeriksaan.tandaVital.gda" placeholder="100"
                         :error="$errors->has('dataDaftarPoliRJ.pemeriksaan.tandaVital.gda')" :disabled="$isFormLocked" class="w-full mt-1" />
                     <x-input-error :messages="$errors->get('dataDaftarPoliRJ.pemeriksaan.tandaVital.gda')" class="mt-1" />
