@@ -70,7 +70,13 @@ class IntegrasiImporEnv extends Command
         }
 
         $this->newLine();
-        $this->info("Disalin {$disalin}, sudah ada {$dilewati}, gagal {$gagal}.");
+        $diTabel = DB::table(PengaturanIntegrasi::TABEL)->count();
+        if ($disalin === 0 && $dilewati === 0 && $gagal === 0) {
+            $this->info("Tidak ada variabel integrasi di .env — tidak ada yang perlu disalin. Tabel sudah berisi {$diTabel} pengaturan.");
+
+            return self::SUCCESS;
+        }
+        $this->info("Disalin {$disalin}, sudah ada {$dilewati}, gagal {$gagal}. Tabel kini berisi {$diTabel} pengaturan.");
         if ($boleh !== [] && !$this->option('kering')) {
             $this->line('Variabel .env yang kini boleh dihapus (nilainya sudah di tabel):');
             $this->line('  ' . implode(' ', array_unique($boleh)));
