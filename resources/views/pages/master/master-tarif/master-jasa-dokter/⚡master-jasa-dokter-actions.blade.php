@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -31,9 +32,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-dokter.openCreate')]
+    #[Authorize('master.jasa-dokter.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.jasa-dokter.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -43,9 +44,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-dokter.openEdit')]
+    #[Authorize('master.jasa-dokter.ubah')]
     public function openEdit(string $accdocId): void
     {
-        Gate::authorize('master.jasa-dokter.ubah');
         $row = DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->first();
         if (!$row) return;
 
@@ -65,9 +66,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-dokter.toggleActive')]
+    #[Authorize('master.jasa-dokter.ubah')]
     public function toggleActive(string $accdocId): void
     {
-        Gate::authorize('master.jasa-dokter.ubah');
         $cur = (string) DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_accdocs')->where('accdoc_id', $accdocId)->update(['active_status' => $next]);
@@ -77,9 +78,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-dokter.requestDelete')]
+    #[Authorize('master.jasa-dokter.hapus')]
     public function deleteJasaDokter(string $accdocId): void
     {
-        Gate::authorize('master.jasa-dokter.hapus');
         try {
             $isUsed = DB::table('sktxn_rjaccdocs')->where('accdoc_id', $accdocId)->exists();
             if ($isUsed) {

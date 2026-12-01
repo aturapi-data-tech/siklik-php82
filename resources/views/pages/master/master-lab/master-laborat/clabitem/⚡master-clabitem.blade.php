@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -46,24 +46,24 @@ new class extends Component {
     }
 
     /* --- Dispatch ke actions --- */
+    #[Authorize('master.laborat.tambah')]
     public function openCreateClabitem(): void
     {
-        Gate::authorize('master.laborat.tambah');
         if (!$this->selectedClabId) {
             return;
         }
         $this->dispatch('master.laborat.openCreateClabitem', clabId: $this->selectedClabId);
     }
 
+    #[Authorize('master.laborat.ubah')]
     public function openEditClabitem(string $clabitemId, string $clabId, string $productId): void
     {
-        Gate::authorize('master.laborat.ubah');
         $this->dispatch('master.laborat.openEditClabitem', clabitemId: $clabitemId, clabId: $clabId, productId: $productId);
     }
 
+    #[Authorize('master.laborat.hapus')]
     public function requestDeleteClabitem(string $clabitemId, string $clabId, string $productId): void
     {
-        Gate::authorize('master.laborat.hapus');
         $this->dispatch('master.laborat.deleteClabitem', clabitemId: $clabitemId, clabId: $clabId, productId: $productId);
     }
 

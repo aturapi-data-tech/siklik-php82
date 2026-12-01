@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -41,25 +41,25 @@ new class extends Component {
      * ========================= */
 
     // ==================== OPEN CREATE MODAL ====================
+    #[Authorize('master.radiologis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.radiologis.tambah');
         $this->dispatch('master.radiologis.openCreate');
     }
 
     // ==================== OPEN EDIT MODAL ====================
+    #[Authorize('master.radiologis.ubah')]
     public function openEdit(string $radId): void
     {
-        Gate::authorize('master.radiologis.ubah');
         $this->dispatch('master.radiologis.openEdit', radId: $radId);
     }
 
     /* =========================
      | Request Delete (delegate ke actions)
      * ========================= */
+    #[Authorize('master.radiologis.hapus')]
     public function requestDelete(string $radId): void
     {
-        Gate::authorize('master.radiologis.hapus');
         $this->dispatch('master.radiologis.requestDelete', radId: $radId);
     }
 

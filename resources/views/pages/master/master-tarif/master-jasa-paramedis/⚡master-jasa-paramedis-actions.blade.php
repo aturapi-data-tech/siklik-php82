@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -31,9 +32,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-paramedis.openCreate')]
+    #[Authorize('master.jasa-paramedis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.jasa-paramedis.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -43,9 +44,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-paramedis.openEdit')]
+    #[Authorize('master.jasa-paramedis.ubah')]
     public function openEdit(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.ubah');
         $row = DB::table('skmst_actparamedics')->where('pact_id', $pactId)->first();
         if (!$row) return;
 
@@ -65,9 +66,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-paramedis.toggleActive')]
+    #[Authorize('master.jasa-paramedis.ubah')]
     public function toggleActive(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.ubah');
         $cur = (string) DB::table('skmst_actparamedics')->where('pact_id', $pactId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_actparamedics')->where('pact_id', $pactId)->update(['active_status' => $next]);
@@ -77,9 +78,9 @@ new class extends Component {
     }
 
     #[On('master.jasa-paramedis.requestDelete')]
+    #[Authorize('master.jasa-paramedis.hapus')]
     public function deleteJasaDokter(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.hapus');
         try {
             $isUsed = DB::table('sktxn_rjactparams')->where('pact_id', $pactId)->exists();
             if ($isUsed) {

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.parameter.openCreate')]
+    #[Authorize('master.parameter.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.parameter.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.parameter.openEdit')]
+    #[Authorize('master.parameter.ubah')]
     public function openEdit(int $parId): void
     {
-        Gate::authorize('master.parameter.ubah');
         $row = DB::table('skmst_parameters')->where('par_id', $parId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.parameter.requestDelete')]
+    #[Authorize('master.parameter.hapus')]
     public function deleteParameter(int $parId): void
     {
-        Gate::authorize('master.parameter.hapus');
         try {
             $deleted = DB::table('skmst_parameters')->where('par_id', $parId)->delete();
             if ($deleted === 0) {

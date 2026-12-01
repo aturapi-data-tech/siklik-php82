@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -28,9 +29,9 @@ new class extends Component {
     }
 
     #[On('master.others.openCreate')]
+    #[Authorize('master.others.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.others.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->resetValidation();
@@ -40,9 +41,9 @@ new class extends Component {
     }
 
     #[On('master.others.openEdit')]
+    #[Authorize('master.others.ubah')]
     public function openEdit(string $otherId): void
     {
-        Gate::authorize('master.others.ubah');
         $row = DB::table('skmst_others')->where('other_id', $otherId)->first();
         if (!$row) {
             return;
@@ -153,9 +154,9 @@ new class extends Component {
     }
 
     #[On('master.others.requestDelete')]
+    #[Authorize('master.others.hapus')]
     public function deleteFromGrid(string $otherId): void
     {
-        Gate::authorize('master.others.hapus');
         try {
             // Cek apakah data sudah dipakai di tabel transaksi
             $isUsed = DB::table('sktxn_rjhdrs')->where('other_id', $otherId)->exists();

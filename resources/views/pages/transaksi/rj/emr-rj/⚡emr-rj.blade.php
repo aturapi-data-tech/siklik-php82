@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -32,9 +32,9 @@ new class extends Component {
     /* =======================
      | i-Care BPJS
      * ======================= */
+    #[Authorize('emr.icare')]
     public function myiCare(string $noSep): void
     {
-        Gate::authorize('emr.icare');
         if (!$noSep) {
             $this->dispatch('toast', type: 'error', message: 'Belum Terbit SEP.');
             return;
@@ -93,9 +93,9 @@ new class extends Component {
      | OPEN REKAM MEDIS PERAWAT
      =============================== */
     #[On('emr-rj.rekam-medis.open')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function openRekamMedisPerawat(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -153,15 +153,15 @@ new class extends Component {
         $this->dispatch('save-rm-perencanaan-rj');
     }
 
+    #[Authorize('administrasi.buka')]
     public function openAdministrasiPasien(string $rjNo): void
     {
-        Gate::authorize('administrasi.buka');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 
+    #[Authorize('emr.cetakEresep')]
     public function cetakEresep(string $rjNo): void
     {
-        Gate::authorize('emr.cetakEresep');
         if (!$rjNo) {
             $this->dispatch('toast', type: 'error', message: 'Nomor kunjungan tidak ditemukan.');
             return;

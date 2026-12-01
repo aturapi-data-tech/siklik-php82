@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -35,9 +35,9 @@ new class extends Component {
      | OPEN ERESEP RJ
      =============================== */
     #[On('emr-rj.eresep.open')]
+    #[Authorize('pintu.emr-rj.eresep.open')] // tab Terapi (eresep.tulis) & Copy Resep (rm.salinResep)
     public function openEresep(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.eresep.open'); // tab Terapi (eresep.tulis) & Copy Resep (rm.salinResep)
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -83,9 +83,9 @@ new class extends Component {
      | Membangun teks terapi dari eresep + eresepRacikan,
      | lalu menyimpannya ke key perencanaan.terapi.
      =============================== */
+    #[Authorize('pintu.emr-rj.eresep.open')]
     public function saveAllEreseptoTerapi(): void
     {
-        Gate::authorize('pintu.emr-rj.eresep.open');
         // 1. Guard: rjNo belum di-set
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'error', message: 'Transaksi tujuan belum ditentukan.');

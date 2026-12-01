@@ -20,6 +20,7 @@
  */
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -176,9 +177,9 @@ new class extends Component {
      * Langkah 1 Proses: validasi + pratinjau alokasi FIFO dari DB tanpa menulis, lalu dialog
      * konfirmasi — salah ketik nominal terlihat sebelum uang tercatat.
      */
+    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function siapkanKonfirmasi(): void
     {
-        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah');
 
         $this->validate();
 
@@ -226,9 +227,9 @@ new class extends Component {
     }
 
     /* ── Langkah 2: tulis + kwitansi ── */
+    #[Authorize('keuangan.pembayaran-piutang-rj.tambah')]
     public function prosesBayar(): mixed
     {
-        Gate::authorize('keuangan.pembayaran-piutang-rj.tambah');
 
         $this->pratinjau = [];
         $this->validate();

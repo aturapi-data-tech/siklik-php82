@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -26,27 +26,27 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.jasa-paramedis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.jasa-paramedis.tambah');
         $this->dispatch('master.jasa-paramedis.openCreate');
     }
 
+    #[Authorize('master.jasa-paramedis.ubah')]
     public function openEdit(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.ubah');
         $this->dispatch('master.jasa-paramedis.openEdit', pactId: $pactId);
     }
 
+    #[Authorize('master.jasa-paramedis.hapus')]
     public function requestDelete(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.hapus');
         $this->dispatch('master.jasa-paramedis.requestDelete', pactId: $pactId);
     }
 
+    #[Authorize('master.jasa-paramedis.ubah')]
     public function toggleActive(string $pactId): void
     {
-        Gate::authorize('master.jasa-paramedis.ubah');
         $this->dispatch('master.jasa-paramedis.toggleActive', pactId: $pactId);
     }
 

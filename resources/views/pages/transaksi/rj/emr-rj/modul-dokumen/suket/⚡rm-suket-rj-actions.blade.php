@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -158,9 +159,9 @@ new class extends Component {
      | SAVE SUKET
      =============================== */
     #[On('save-rm-suket-rj')]
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
@@ -188,9 +189,9 @@ new class extends Component {
     /* =======================
      | Open Detail Modal
      * ======================= */
+    #[Authorize('lab.lihatHasil')]
     public function openDetail($checkupNo, $layanan = ''): void
     {
-        Gate::authorize('lab.lihatHasil');
 
         $this->selectedCheckupNo = $checkupNo;
         $this->detailLayanan = strtoupper($layanan);
@@ -306,9 +307,9 @@ new class extends Component {
     /* =======================
      | Kirim ke Penunjang
      * ======================= */
+    #[Authorize('lab.lihatHasil')]
     public function kirimKePenunjang(): void
     {
-        Gate::authorize('lab.lihatHasil');
 
         if (empty($this->selectedRows)) {
             $this->dispatch('toast', type: 'warning', message: 'Pilih minimal satu item pemeriksaan.');

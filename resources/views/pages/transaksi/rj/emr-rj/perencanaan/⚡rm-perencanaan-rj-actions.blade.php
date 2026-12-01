@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -225,9 +226,9 @@ new class extends Component {
      | SAVE — standalone via #[On] event (tombol simpan manual)
      =============================== */
     #[On('save-rm-perencanaan-rj')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
@@ -349,6 +350,7 @@ new class extends Component {
                 $this->appendAdminLogRJ((int) $this->rjNo, 'TTD-E Dokter Pemeriksa (kunci EMR) — ' . $drDesc . ' @ ' . ($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['waktuPemeriksaan'] ?? '-'), 'MR');
             });
 
+            $this->isFormLocked = true;   // erm_status 'L' → EMR baca-saja
             $this->afterSave('TTD-E berhasil.');
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
@@ -358,11 +360,56 @@ new class extends Component {
     }
 
     /* ===============================
+     | BUKA KUNCI TTD-E DOKTER (port sirus)
+     =============================== */
+    /**
+     * Mencabut stempel TTD-E Dokter Pemeriksa dan mengembalikan erm_status ke 'A', supaya EMR yang terkunci bisa
+     * dikoreksi lalu ditandatangani ulang. Waktu pemeriksaan tetap; tindakan dicatat di log aktivitas.
+     */
+    #[Authorize('dokumen.bukaKunci')]
+    public function bukaKunciTtdPemeriksa(): void
+    {
+        if (blank($this->rjNo)) {
+            return;
+        }
+
+        if (blank($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] ?? '')) {
+            $this->dispatch('toast', type: 'error', message: 'Belum ada TTD-E yang perlu dibuka.');
+            return;
+        }
+
+        try {
+            DB::transaction(function () {
+                $this->lockRJRow($this->rjNo);
+
+                $drSebelumnya = $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'];
+                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] = '';
+                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['selesaiPemeriksaan'] = '';
+
+                $this->dataDaftarPoliRJ['ermStatus'] = 'A';
+                DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->update(['erm_status' => 'A']);
+
+                $this->syncPerencanaanJson();
+
+                $this->appendAdminLogRJ((int) $this->rjNo, 'Buka Kunci TTD-E Dokter Pemeriksa — stempel ' . $drSebelumnya
+                    . ' dicabut oleh ' . (auth()->user()->myuser_name ?? '-'), 'MR');
+            });
+
+            $this->isFormLocked = false;
+            $this->afterSave('Kunci TTD-E dibuka — EMR bisa diubah, dokter bisa TTD ulang.');
+        } catch (\RuntimeException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+        } catch (\Exception $e) {
+            $this->dispatch('toast', type: 'error', message: 'Gagal membuka kunci: ' . $e->getMessage());
+        }
+    }
+
+    /* ===============================
      | OPEN MODAL E-RESEP
      =============================== */
+    #[Authorize('eresep.tulis')]
     public function openModalEresepRJ(): void
     {
-        Gate::authorize('eresep.tulis');
         if (!$this->rjNo) {
             $this->dispatch('toast', type: 'error', message: 'Nomor kunjungan tidak ditemukan.');
             return;

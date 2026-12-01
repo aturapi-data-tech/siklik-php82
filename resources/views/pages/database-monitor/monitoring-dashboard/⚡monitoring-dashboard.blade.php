@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 
@@ -309,9 +309,9 @@ SQL
     }
 
     // ── Kill session ─────────────────────────────────────────
+    #[Authorize('database-monitor.monitoring-dashboard.killSession')]
     public function killSession(int $sid, int $serial): void
     {
-        Gate::authorize('database-monitor.monitoring-dashboard.killSession');
         try {
             DB::connection($this->connection)
                 ->statement("ALTER SYSTEM KILL SESSION '{$sid},{$serial}' IMMEDIATE");

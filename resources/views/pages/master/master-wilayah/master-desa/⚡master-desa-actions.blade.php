@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.desa.openCreate')]
+    #[Authorize('master.desa.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.desa.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -53,9 +54,9 @@ new class extends Component {
     }
 
     #[On('master.desa.openEdit')]
+    #[Authorize('master.desa.ubah')]
     public function openEdit(int $desId): void
     {
-        Gate::authorize('master.desa.ubah');
         $row = DB::table('skmst_desas')->where('des_id', $desId)->first();
         if (!$row) return;
 
@@ -74,9 +75,9 @@ new class extends Component {
     }
 
     #[On('master.desa.requestDelete')]
+    #[Authorize('master.desa.hapus')]
     public function deleteDesa(int $desId): void
     {
-        Gate::authorize('master.desa.hapus');
         try {
             // Desa dipakai oleh data pasien (skmst_pasiens.des_id) — dulu salah mengecek skmst_kecamatans (ORA-00904).
             $isUsed = DB::table('skmst_pasiens')->where('des_id', $desId)->exists();

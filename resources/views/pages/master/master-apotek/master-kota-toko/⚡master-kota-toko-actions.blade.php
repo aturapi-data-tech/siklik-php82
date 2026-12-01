@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.kota-toko.openCreate')]
+    #[Authorize('master.kota-toko.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kota-toko.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = "";
@@ -53,9 +54,9 @@ new class extends Component {
     }
 
     #[On('master.kota-toko.openEdit')]
+    #[Authorize('master.kota-toko.ubah')]
     public function openEdit(string $kotaId): void
     {
-        Gate::authorize('master.kota-toko.ubah');
         $row = DB::table('skmst_kotas')->where('kota_id', $kotaId)->first();
         if (!$row) return;
 
@@ -74,9 +75,9 @@ new class extends Component {
     }
 
     #[On('master.kota-toko.requestDelete')]
+    #[Authorize('master.kota-toko.hapus')]
     public function deleteKotaToko(string $kotaId): void
     {
-        Gate::authorize('master.kota-toko.hapus');
         try {
             $isUsed = DB::table('skmst_customers')->where('kota_id', $kotaId)->exists();
             if ($isUsed) {

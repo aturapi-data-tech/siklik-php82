@@ -15,7 +15,7 @@ use Exception;
 
 trait PcareTrait
 {
-    public function sendResponse($message, $data, $code = 200, $url, $requestTransferTime)
+    public function sendResponse($message, $data, $code, $url, $requestTransferTime)
     {
         $response = [
             'response' => $data,
@@ -36,7 +36,7 @@ trait PcareTrait
 
         return response()->json($response, $code);
     }
-    public function sendError($error, $errorMessages = [], $code = 404, $url, $requestTransferTime)
+    public function sendError($error, $errorMessages, $code, $url, $requestTransferTime)
     {
         $response = [
             'metadata' => [

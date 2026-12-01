@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
@@ -83,9 +83,9 @@ new class extends Component {
     /* ===============================
      | INSERT LAB
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function insertLab(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -169,9 +169,9 @@ new class extends Component {
     /* ===============================
      | INLINE EDIT — SAVE
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function saveEdit(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -229,9 +229,9 @@ new class extends Component {
     /* ===============================
      | REMOVE LAB
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function removeLab(int $labDtl): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
         abort_unless(DB::table('sktxn_rjlabs')->where('lab_dtl', $labDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {

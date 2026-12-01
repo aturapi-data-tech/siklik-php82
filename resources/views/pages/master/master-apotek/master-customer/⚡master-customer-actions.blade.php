@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -68,9 +69,9 @@ new class extends Component {
     }
 
     #[On('master.customer.openCreate')]
+    #[Authorize('master.customer.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.customer.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -80,9 +81,9 @@ new class extends Component {
     }
 
     #[On('master.customer.openEdit')]
+    #[Authorize('master.customer.ubah')]
     public function openEdit(string $cmId): void
     {
-        Gate::authorize('master.customer.ubah');
         $row = DB::table('skmst_customers')->where('cm_id', $cmId)->first();
         if (!$row) return;
 
@@ -107,9 +108,9 @@ new class extends Component {
     }
 
     #[On('master.customer.toggleActive')]
+    #[Authorize('master.customer.ubah')]
     public function toggleActive(string $cmId): void
     {
-        Gate::authorize('master.customer.ubah');
         $cur = (string) DB::table('skmst_customers')->where('cm_id', $cmId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_customers')->where('cm_id', $cmId)->update(['active_status' => $next]);
@@ -119,9 +120,9 @@ new class extends Component {
     }
 
     #[On('master.customer.requestDelete')]
+    #[Authorize('master.customer.hapus')]
     public function deleteCustomer(string $cmId): void
     {
-        Gate::authorize('master.customer.hapus');
         try {
             $isUsedSls = DB::table('sktxn_slshdrs')->where('cm_id', $cmId)->exists();
             if ($isUsedSls) {

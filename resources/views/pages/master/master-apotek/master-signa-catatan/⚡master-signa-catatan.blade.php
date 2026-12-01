@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -26,27 +26,27 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.signa-catatan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.signa-catatan.tambah');
         $this->dispatch('master.signa-catatan.openCreate');
     }
 
+    #[Authorize('master.signa-catatan.ubah')]
     public function openEdit(string $catatan): void
     {
-        Gate::authorize('master.signa-catatan.ubah');
         $this->dispatch('master.signa-catatan.openEdit', catatan: $catatan);
     }
 
+    #[Authorize('master.signa-catatan.hapus')]
     public function requestDelete(string $catatan): void
     {
-        Gate::authorize('master.signa-catatan.hapus');
         $this->dispatch('master.signa-catatan.requestDelete', catatan: $catatan);
     }
 
+    #[Authorize('master.signa-catatan.ubah')]
     public function toggleActive(string $catatan): void
     {
-        Gate::authorize('master.signa-catatan.ubah');
         $row = DB::table('skmst_signa_catatans')->where('catatan', $catatan)->first();
         if (!$row) {
             $this->dispatch('toast', type: 'error', message: 'Catatan tidak ditemukan.');

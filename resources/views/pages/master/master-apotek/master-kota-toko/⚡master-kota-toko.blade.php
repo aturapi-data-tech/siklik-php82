@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -26,21 +26,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.kota-toko.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kota-toko.tambah');
         $this->dispatch('master.kota-toko.openCreate');
     }
 
+    #[Authorize('master.kota-toko.ubah')]
     public function openEdit(string $kotaId): void
     {
-        Gate::authorize('master.kota-toko.ubah');
         $this->dispatch('master.kota-toko.openEdit', kotaId: $kotaId);
     }
 
+    #[Authorize('master.kota-toko.hapus')]
     public function requestDelete(string $kotaId): void
     {
-        Gate::authorize('master.kota-toko.hapus');
         $this->dispatch('master.kota-toko.requestDelete', kotaId: $kotaId);
     }
 

@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -112,9 +112,9 @@ new class extends Component {
     /* ===============================
      | INSERT JASA KARYAWAN
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function insertJasaKaryawan(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -187,9 +187,9 @@ new class extends Component {
     /* ===============================
      | REMOVE JASA KARYAWAN
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function removeJasaKaryawan(int $rjActeDtl): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         // ID detail dikirim dari klien → wajib milik kunjungan yang sedang dibuka (sebelum hapus berantai).
         abort_unless(DB::table('sktxn_rjactemps')->where('acte_dtl', $rjActeDtl)->where('rj_no', $this->rjNo)->exists(), 403);
         if ($this->isFormLocked) {

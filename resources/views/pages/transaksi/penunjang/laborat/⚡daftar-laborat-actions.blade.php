@@ -1,10 +1,10 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
@@ -210,9 +210,9 @@ new class extends Component {
     }
 
     /** $tetapSimpan = true dari dialog konfirmasi "sebagian hasil kosong". */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function updateCheckupStatus(string $status, bool $tetapSimpan = false): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         $currentStatus = $this->headerData['checkup_status'] ?? '';
 
@@ -393,9 +393,9 @@ new class extends Component {
     /* =======================
      | SAVE KESIMPULAN
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function saveKesimpulan(string $value): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         DB::table('sktxn_checkuphdrs')
             ->where('checkup_no', $this->checkupNo)
@@ -408,9 +408,9 @@ new class extends Component {
     /* =======================
      | BATALKAN TRANSAKSI (H/C -> F)
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.batal')]
     public function batalkanTransaksi(): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.batal');
 
         $currentStatus = $this->headerData['checkup_status'] ?? '';
 
@@ -485,9 +485,9 @@ new class extends Component {
     /* =======================
      | CETAK HASIL LABORATORIUM
      * ======================= */
+    #[Authorize('lab.cetak')]
     public function cetakHasilLab(): mixed
     {
-        Gate::authorize('lab.cetak');
 
         if (empty($this->checkupNo)) {
             return null;

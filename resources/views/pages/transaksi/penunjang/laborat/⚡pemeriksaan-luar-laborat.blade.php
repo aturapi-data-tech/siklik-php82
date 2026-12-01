@@ -1,11 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
 
@@ -59,9 +59,9 @@ new class extends Component {
     /* =======================
      | ADD OUT DTL
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function addOutDtl(): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: $this->labStatus === 'C' ? 'Sedang proses input hasil, tidak bisa menambah item.' : 'Hasil sudah disimpan.');
@@ -99,9 +99,9 @@ new class extends Component {
     /* =======================
      | UPDATE OUT DTL FIELD
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function updateOutDtlResult(int $laboutDtl, string $field, string $value): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         // P = hanya desc, C = hanya hasil & normal, H = terkunci
         if ($this->labStatus === 'H') {
@@ -128,9 +128,9 @@ new class extends Component {
     /* =======================
      | DELETE OUT DTL
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function deleteOutDtlRow(int $laboutDtl): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus, pemeriksaan sudah diproses.');

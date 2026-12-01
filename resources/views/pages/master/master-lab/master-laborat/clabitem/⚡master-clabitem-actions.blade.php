@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -80,9 +81,9 @@ new class extends Component {
     // =========================================================
 
     #[On('master.laborat.openCreateClabitem')]
+    #[Authorize('master.laborat.tambah')]
     public function openCreateClabitem(string $clabId): void
     {
-        Gate::authorize('master.laborat.tambah');
         $this->resetAll();
         $this->formMode = 'create';
         $this->formClabitem['clab_id'] = $clabId;
@@ -92,9 +93,9 @@ new class extends Component {
     }
 
     #[On('master.laborat.openEditClabitem')]
+    #[Authorize('master.laborat.ubah')]
     public function openEditClabitem(string $clabitemId, string $clabId, string $productId): void
     {
-        Gate::authorize('master.laborat.ubah');
         $row = DB::table('skmst_clabitems')
             ->where('clabitem_id', $clabitemId)
             ->where('clab_id', $clabId)
@@ -295,9 +296,9 @@ new class extends Component {
     }
 
     #[On('master.laborat.deleteClabitem')]
+    #[Authorize('master.laborat.hapus')]
     public function deleteClabitem(string $clabitemId, string $clabId, string $productId): void
     {
-        Gate::authorize('master.laborat.hapus');
         try {
             $deleted = DB::table('skmst_clabitems')
                 ->where('clabitem_id', $clabitemId)

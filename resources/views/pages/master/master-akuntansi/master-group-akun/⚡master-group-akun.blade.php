@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -23,21 +23,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.group-akun.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.group-akun.tambah');
         $this->dispatch('master.group-akun.openCreate');
     }
 
+    #[Authorize('master.group-akun.ubah')]
     public function openEdit(string $graId): void
     {
-        Gate::authorize('master.group-akun.ubah');
         $this->dispatch('master.group-akun.openEdit', graId: $graId);
     }
 
+    #[Authorize('master.group-akun.hapus')]
     public function requestDelete(string $graId): void
     {
-        Gate::authorize('master.group-akun.hapus');
         $this->dispatch('master.group-akun.requestDelete', graId: $graId);
     }
 

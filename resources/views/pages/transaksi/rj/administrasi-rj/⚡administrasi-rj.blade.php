@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -59,9 +59,9 @@ new class extends Component {
      | OPEN MODAL
      =============================== */
     #[On('emr-rj.administrasi.open')]
+    #[Authorize('pintu.emr-rj.administrasi.open')] // Pelayanan/EMR, Kasir RJ, Antrian Apotek RJ
     public function openAdministrasiPasien(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open'); // Pelayanan/EMR, Kasir RJ, Antrian Apotek RJ
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -192,9 +192,9 @@ new class extends Component {
     /* ===============================
      | SELESAI ADMINISTRASI
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function setSelesaiAdministrasiStatus(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         // Nomor dari klien harus kunjungan yang sedang dibuka modal ini.
         if ($rjNo !== (int) $this->rjNo) {
             throw new \Illuminate\Auth\Access\AuthorizationException();
@@ -295,9 +295,9 @@ new class extends Component {
     /* ===============================
      | SAVE ADMIN PRICES (rs_admin, rj_admin, poli_price)
      =============================== */
+    #[Authorize('pintu.emr-rj.administrasi.open')]
     public function saveAdminPrices(): void
     {
-        Gate::authorize('pintu.emr-rj.administrasi.open');
         if (!$this->rjNo) {
             return;
         }

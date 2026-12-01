@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -317,9 +318,9 @@ new class extends Component {
      | SAVE PEMERIKSAAN
      =============================== */
     #[On('save-rm-pemeriksaan-rj')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
@@ -376,9 +377,9 @@ new class extends Component {
      | TERIMA DATA LABORAT DARI MODUL LAIN
      =============================== */
     #[On('laborat-kirim-penunjang')]
+    #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function terimaPenunjangLaborat(string $text): void
     {
-        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
@@ -424,9 +425,9 @@ new class extends Component {
     /* ===============================
      | UPLOAD HASIL PENUNJANG
      =============================== */
+    #[Authorize('penunjang.unggah')]
     public function uploadHasilPenunjang(): void
     {
-        Gate::authorize('penunjang.unggah');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci, tidak dapat mengupload file.');
             return;
@@ -489,9 +490,9 @@ new class extends Component {
     /* ===============================
      | DELETE HASIL PENUNJANG
      =============================== */
+    #[Authorize('penunjang.unggah')]
     public function deleteHasilPenunjang(string $file): void
     {
-        Gate::authorize('penunjang.unggah');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci, tidak dapat menghapus file.');
             return;
@@ -536,9 +537,9 @@ new class extends Component {
     /* ===============================
      | OPEN / CLOSE MODAL LIHAT PDF
      =============================== */
+    #[Authorize('penunjang.lihatBerkas')]
     public function openModalViewPenunjang(string $file): void
     {
-        Gate::authorize('penunjang.lihatBerkas');
         $fullPath = storage_path('/penunjang/upload/' . ltrim($file, '/'));
 
         if (!file_exists($fullPath)) {

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     }
 
     #[On('master.pekerjaan.openCreate')]
+    #[Authorize('master.pekerjaan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.pekerjaan.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.pekerjaan.openEdit')]
+    #[Authorize('master.pekerjaan.ubah')]
     public function openEdit(int $jobId): void
     {
-        Gate::authorize('master.pekerjaan.ubah');
         $row = DB::table('skmst_jobs')->where('job_id', $jobId)->first();
         if (!$row) return;
 
@@ -61,9 +62,9 @@ new class extends Component {
     }
 
     #[On('master.pekerjaan.requestDelete')]
+    #[Authorize('master.pekerjaan.hapus')]
     public function deletePekerjaan(int $jobId): void
     {
-        Gate::authorize('master.pekerjaan.hapus');
         try {
             $isUsed = DB::table('skmst_pasiens')->where('job_id', $jobId)->exists();
             if ($isUsed) {

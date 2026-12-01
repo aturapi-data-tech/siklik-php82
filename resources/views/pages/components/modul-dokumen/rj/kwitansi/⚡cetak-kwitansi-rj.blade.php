@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -16,9 +16,9 @@ new class extends Component {
     ═══════════════════════════════════════ */
     #[On('cetak-kwitansi.open')]
     // pembuka sah: app/Akses/Program/Penunjang/KomponenBersama.php
+    #[Authorize('pintu.cetak-kwitansi.open')]
     public function open(int $rjNo): mixed
     {
-        Gate::authorize('pintu.cetak-kwitansi.open');
         // ── Query 1: Header RJ + Data Pasien ──
         $hdr = DB::selectOne(
             "

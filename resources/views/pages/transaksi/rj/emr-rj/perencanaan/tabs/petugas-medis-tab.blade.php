@@ -39,6 +39,20 @@
                 </x-outline-button>
             @endif
 
+            {{-- Buka Kunci TTD-E (port sirus): hanya bila sudah ter-TTD & user berhak; tanpa ini EMR terkunci tak bisa dikoreksi. --}}
+            @if (filled($dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] ?? ''))
+                @can('dokumen.bukaKunci')
+                    <div class="flex justify-end">
+                        <x-confirm-button variant="warning-soft" action="bukaKunciTtdPemeriksa()"
+                            title="Buka Kunci TTD-E"
+                            message="Stempel TTD Dokter Pemeriksa akan dicabut dan EMR kembali bisa diubah, lalu ditandatangani ulang. Waktu pemeriksaan tetap. Tindakan ini tercatat di log aktivitas."
+                            confirmText="Buka Kunci" class="px-2.5 py-1.5 text-sm">
+                            Buka Kunci TTD-E
+                        </x-confirm-button>
+                    </div>
+                @endcan
+            @endif
+
             <p class="text-xs text-gray-500 dark:text-gray-400">
                 Selesai Pemeriksaan:
                 <span class="font-medium text-gray-700 dark:text-gray-200">

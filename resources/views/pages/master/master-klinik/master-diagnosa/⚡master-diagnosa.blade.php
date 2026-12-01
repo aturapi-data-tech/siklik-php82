@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -37,24 +37,24 @@ new class extends Component {
     /* -------------------------
      | Child modal triggers
      * ------------------------- */
+    #[Authorize('master.diagnosa.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.diagnosa.tambah');
         $this->dispatch('master.diagnosa.openCreate');
     }
 
+    #[Authorize('master.diagnosa.ubah')]
     public function openEdit(string $diagId): void
     {
-        Gate::authorize('master.diagnosa.ubah');
         $this->dispatch('master.diagnosa.openEdit', diagId: $diagId);
     }
 
     /* -------------------------
     | Request Delete (delegate ke actions)
     * ------------------------- */
+    #[Authorize('master.diagnosa.hapus')]
     public function requestDelete(string $diagId): void
     {
-        Gate::authorize('master.diagnosa.hapus');
         $this->dispatch('master.diagnosa.requestDelete', diagId: $diagId);
     }
 
@@ -62,9 +62,9 @@ new class extends Component {
      | Import diagnosa BPJS PCare berdasarkan keyword
      | (kdDiag/nmDiag → upsert ke skmst_mstdiags via icdx)
      * ------------------------- */
+    #[Authorize('master.diagnosa.tambah')]
     public function importBpjs(): void
     {
-        Gate::authorize('master.diagnosa.tambah');
         $keyword = trim($this->searchKeyword);
         if (mb_strlen($keyword) < 2) {
             $this->dispatch('toast', type: 'warning',

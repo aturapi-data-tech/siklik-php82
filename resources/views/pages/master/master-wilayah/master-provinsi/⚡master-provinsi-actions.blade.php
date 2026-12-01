@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
 
     // ─── Open Create ──────────────────────────────────────────────────────────
     #[On('master.provinsi.openCreate')]
+    #[Authorize('master.provinsi.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.provinsi.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = 0;
@@ -43,9 +44,9 @@ new class extends Component {
 
     // ─── Open Edit ────────────────────────────────────────────────────────────
     #[On('master.provinsi.openEdit')]
+    #[Authorize('master.provinsi.ubah')]
     public function openEdit(int $propId): void
     {
-        Gate::authorize('master.provinsi.ubah');
         $row = DB::table('skmst_propinsis')->where('prop_id', $propId)->first();
         if (!$row) return;
 
@@ -64,9 +65,9 @@ new class extends Component {
 
     // ─── Delete ───────────────────────────────────────────────────────────────
     #[On('master.provinsi.requestDelete')]
+    #[Authorize('master.provinsi.hapus')]
     public function deleteProvinsi(int $propId): void
     {
-        Gate::authorize('master.provinsi.hapus');
         try {
             $isUsed = DB::table('skmst_kabupatens')->where('prop_id', $propId)->exists();
             if ($isUsed) {

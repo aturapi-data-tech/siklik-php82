@@ -17,7 +17,7 @@
  */
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
@@ -168,9 +168,9 @@ new class extends Component {
      * vcount = urutan klik user, jadi user bisa pilih NOTA MANA YG DILUNASI DULUAN.
      */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function toggleCheckBox(int $rcvNo): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         $row = DB::table('sktxn_rcvhdrs')
             ->where('rcv_no', $rcvNo)
             ->where('supp_id', $this->suppId)
@@ -211,9 +211,9 @@ new class extends Component {
      * vcount auto-increment 1..N, supaya alokasi tetap jalan saat user nggak peduli urutan.
      */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function toggleCheckBoxAll(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         if (!$this->suppId) return;
 
         $allChecked = $this->rcvList->isNotEmpty() && $this->rcvList->every(fn ($r) => $r->is_checked);
@@ -264,9 +264,9 @@ new class extends Component {
 
     /* ── Trigger ke modal ── */
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
+    #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function openProsesBayar(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
         if (!$this->suppId) {
             $this->dispatch('toast', type: 'error', message: 'Pilih supplier terlebih dahulu.');
             return;

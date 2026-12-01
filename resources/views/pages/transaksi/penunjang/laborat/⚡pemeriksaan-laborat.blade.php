@@ -1,13 +1,13 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use App\Support\KategoriNilaiRujukanLab;
 
 new class extends Component {
@@ -269,9 +269,9 @@ new class extends Component {
     /* =======================
      | TAMBAH ITEM TERPILIH (batch insert)
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function tambahItemTerpilih(): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menambah item, pemeriksaan sudah diproses.');
@@ -342,9 +342,9 @@ new class extends Component {
     /* =======================
      | UPDATE LAB RESULT
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function updateLabResult(int $checkupDtl, ?string $value): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         // Hanya bisa input hasil saat status C (proses)
         if ($this->labStatus !== 'C') {
@@ -487,9 +487,9 @@ new class extends Component {
     /* =======================
      | IMPORT HASIL MINDRAY
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function importMindray(): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if (empty($this->checkupNo)) {
             return;
@@ -668,9 +668,9 @@ new class extends Component {
     /* =======================
      | DELETE DTL ITEM
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function deleteDtlRow(int $checkupDtl): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus item, pemeriksaan sudah diproses.');

@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
@@ -205,9 +205,9 @@ new class extends Component {
      | (BPJS bisa kembalikan jadwal sama untuk 2 tanggal di rentang 7 hari kalau
      |  rentang melewati 2 hari minggu yang sama — kita merge ke 1 row per hari).
      =============================== */
+    #[Authorize('master.jadwal-mingguan.ubah')]
     public function applyKeSiklik(): void
     {
-        Gate::authorize('master.jadwal-mingguan.ubah');
         if (!$this->hasResult || empty($this->jadwal)) {
             $this->dispatch('toast', type: 'error', message: 'Belum ada hasil fetch. Klik "Ambil Jadwal" dulu.');
             return;

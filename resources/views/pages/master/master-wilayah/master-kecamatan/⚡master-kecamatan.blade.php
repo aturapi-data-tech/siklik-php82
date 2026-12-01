@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -26,21 +26,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.kecamatan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kecamatan.tambah');
         $this->dispatch('master.kecamatan.openCreate');
     }
 
+    #[Authorize('master.kecamatan.ubah')]
     public function openEdit(int $kecId): void
     {
-        Gate::authorize('master.kecamatan.ubah');
         $this->dispatch('master.kecamatan.openEdit', kecId: $kecId);
     }
 
+    #[Authorize('master.kecamatan.hapus')]
     public function requestDelete(int $kecId): void
     {
-        Gate::authorize('master.kecamatan.hapus');
         $this->dispatch('master.kecamatan.requestDelete', kecId: $kecId);
     }
 

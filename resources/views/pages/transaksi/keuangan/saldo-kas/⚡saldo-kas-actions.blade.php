@@ -6,7 +6,7 @@
 // bukan view SKVIEW_ACCOUNTS. Pola sirus-php82.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
@@ -40,9 +40,9 @@ new class extends Component {
     }
 
     #[On('keuangan.saldo-kas.openEdit')]
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function openEdit(string $cbId, string $tanggal, string $shift = ''): void
     {
-        Gate::authorize('keuangan.saldo-kas.ubah');
 
         $caraBayar = DB::table('skacc_carabayars as cb')
             ->leftJoin('skacc_accountses as a', 'a.acc_id', '=', 'cb.acc_id')
@@ -77,9 +77,9 @@ new class extends Component {
         $this->dispatch('open-modal', name: 'saldo-kas-actions');
     }
 
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function save(): void
     {
-        Gate::authorize('keuangan.saldo-kas.ubah');
 
         // Sifat akun menentukan KOLOM tujuan (sa_acc_d vs sa_acc_k) — guard whitelist,
         // nilai di luar D/K tidak boleh diam-diam jatuh ke salah satu cabang.

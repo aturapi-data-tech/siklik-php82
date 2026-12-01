@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     }
 
     #[On('master.cara-keluar.openCreate')]
+    #[Authorize('master.cara-keluar.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.cara-keluar.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.cara-keluar.openEdit')]
+    #[Authorize('master.cara-keluar.ubah')]
     public function openEdit(string $outNo): void
     {
-        Gate::authorize('master.cara-keluar.ubah');
         $row = DB::table('skmst_outs')->where('out_no', $outNo)->first();
         if (!$row) return;
 
@@ -61,9 +62,9 @@ new class extends Component {
     }
 
     #[On('master.cara-keluar.requestDelete')]
+    #[Authorize('master.cara-keluar.hapus')]
     public function deleteCaraKeluar(string $outNo): void
     {
-        Gate::authorize('master.cara-keluar.hapus');
         try {
             $deleted = DB::table('skmst_outs')->where('out_no', $outNo)->delete();
             if ($deleted === 0) {

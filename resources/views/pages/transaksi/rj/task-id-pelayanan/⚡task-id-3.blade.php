@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -23,9 +23,9 @@ new class extends Component {
      | 3. Cek poli spesialis → push ke BPJS jika perlu (DI LUAR transaksi)
      | 4. lockRJRow + patch hanya key taskIdPelayanan ke DB
     =============================== */
+    #[Authorize('antrean.taskId')]
     public function prosesTaskId3(): void
     {
-        Gate::authorize('antrean.taskId');
         // 1. Guard: rjNo belum di-set
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');

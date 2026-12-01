@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     public function mount(): void { $this->registerAreas(['modal']); }
 
     #[On('master.tucico.openCreate')]
+    #[Authorize('master.tucico.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.tucico.tambah');
         $this->resetForm();
         $this->formMode = 'create';
         $this->originalId = '';
@@ -40,9 +41,9 @@ new class extends Component {
     }
 
     #[On('master.tucico.openEdit')]
+    #[Authorize('master.tucico.ubah')]
     public function openEdit(string $tucicoId): void
     {
-        Gate::authorize('master.tucico.ubah');
         $row = DB::table('skacc_tucicos')->where('tucico_id', $tucicoId)->first();
         if (!$row) return;
 
@@ -68,9 +69,9 @@ new class extends Component {
     }
 
     #[On('master.tucico.requestDelete')]
+    #[Authorize('master.tucico.hapus')]
     public function deleteTucico(string $tucicoId): void
     {
-        Gate::authorize('master.tucico.hapus');
         try {
             $deleted = DB::table('skacc_tucicos')->where('tucico_id', $tucicoId)->delete();
             if ($deleted === 0) {

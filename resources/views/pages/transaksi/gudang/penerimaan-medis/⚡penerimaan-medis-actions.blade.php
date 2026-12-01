@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -69,9 +70,9 @@ new class extends Component {
      | OPEN CREATE
      ══════════════════════════════ */
     #[On('penerimaan-medis.openCreate')]
+    #[Authorize('gudang.penerimaan-medis.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('gudang.penerimaan-medis.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->rcvDate = Carbon::now()->format('d/m/Y H:i:s');

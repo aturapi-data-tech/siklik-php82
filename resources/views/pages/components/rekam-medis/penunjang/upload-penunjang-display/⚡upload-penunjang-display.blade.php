@@ -2,12 +2,12 @@
 // resources/views/pages/components/rekam-medis/penunjang/upload-penunjang-display/upload-penunjang-display.blade.php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use WithPagination;
@@ -180,9 +180,9 @@ new class extends Component {
     /* =======================
      | Open / Close PDF Viewer
      * ======================= */
+    #[Authorize('penunjang.lihatBerkas')]
     public function openViewPDF(string $file): void
     {
-        Gate::authorize('penunjang.lihatBerkas');
 
         if (empty($file)) {
             $this->dispatch('toast', type: 'warning', message: 'File tidak tersedia.');

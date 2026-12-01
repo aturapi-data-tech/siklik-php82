@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -36,9 +37,9 @@ new class extends Component {
      | Detail event: { rjNo, aksi } dengan aksi ∈ {'4','5','antrean'}.
      =============================== */
     #[On('task-id-poli-proses-rj')]
+    #[Authorize('pintu.task-id-poli-proses-rj')] // antrean.taskId, atau antrean.taskIdPenunjang (dicek datanya di bawah)
     public function proses(int $rjNo, string $aksi): void
     {
-        Gate::authorize('pintu.task-id-poli-proses-rj'); // antrean.taskId, atau antrean.taskIdPenunjang (dicek datanya di bawah)
         // antrean.taskIdPenunjang (Daftar RJ) hanya untuk kunjungan yang punya order lab/rad.
         if (!auth()->user()->can('antrean.taskId') && !$this->punyaOrderPenunjang($rjNo)) {
             throw new \Illuminate\Auth\Access\AuthorizationException();

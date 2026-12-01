@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -23,21 +23,21 @@ new class extends Component {
         $this->resetPage();
     }
 
+    #[Authorize('master.procedure.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.procedure.tambah');
         $this->dispatch('master.procedure.openCreate');
     }
 
+    #[Authorize('master.procedure.ubah')]
     public function openEdit(string $procId): void
     {
-        Gate::authorize('master.procedure.ubah');
         $this->dispatch('master.procedure.openEdit', procId: $procId);
     }
 
+    #[Authorize('master.procedure.hapus')]
     public function requestDelete(string $procId): void
     {
-        Gate::authorize('master.procedure.hapus');
         $this->dispatch('master.procedure.requestDelete', procId: $procId);
     }
 

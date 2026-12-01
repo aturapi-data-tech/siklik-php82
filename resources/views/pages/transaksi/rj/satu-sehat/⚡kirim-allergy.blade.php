@@ -17,6 +17,7 @@
 // masih bisa "teks tidak ada tapi kode kosong" (dijelaskan di pratinjau).
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -117,9 +118,9 @@ new class extends Component {
         $this->adaSnomed = trim((string) ($alergi['snomedCode'] ?? '')) !== '';
     }
 
+    #[Authorize('satusehat.kirim')]
     public function kirimForCurrent(): void
     {
-        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }

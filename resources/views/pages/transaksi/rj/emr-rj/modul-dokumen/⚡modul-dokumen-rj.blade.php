@@ -2,7 +2,7 @@
 // resources/views/pages/transaksi/rj/emr-rj/modul-dokumen/modul-dokumen-rj.blade.php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -25,9 +25,9 @@ new class extends Component {
      | OPEN MODUL DOKUMEN RJ
      =============================== */
     #[On('emr-rj.modul-dokumen.open')]
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')] // Pelayanan RJ & footer EMR
     public function openModulDokumen(int $rjNo): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open'); // Pelayanan RJ & footer EMR
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();

@@ -2,7 +2,7 @@
 // resources/views/pages/transaksi/rj/emr-rj/modul-dokumen/general-consent/rm-general-consent-rj-actions.blade.php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
@@ -222,9 +222,9 @@ new class extends Component {
     /* ===============================
      | SET SIGNATURE
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function setSignature(string $dataUrl): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->formReadOnly()) {
             return;
         }
@@ -277,9 +277,9 @@ new class extends Component {
      | Validasi penuh + stempel + simpan seluruh isi consent dalam satu aksi.
      | JANGAN sediakan tombol "Simpan & Kunci" terpisah (dua jalan mengunci).
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function setPetugasPemeriksa(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only.');
             return;
@@ -357,9 +357,9 @@ new class extends Component {
      | Hanya mencabut stempel PETUGAS; TTD pasien/wali DIPERTAHANKAN (tak boleh
      | dihapus sepihak oleh staf). Gate dua lapis: @can di tombol + cek di sini.
      =============================== */
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function cabutTtdPetugas(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if (!auth()->user()?->can('dokumen.bukaKunci')) {
             $this->dispatch('toast', type: 'error', message: 'Anda tidak berwenang membuka kunci dokumen.');
             return;
@@ -413,9 +413,9 @@ new class extends Component {
      * Validasi penuh + kunci ada di setPetugasPemeriksa() (TTD petugas).
      */
     #[On('save-rm-general-consent-rj')]
+    #[Authorize('pintu.emr-rj.modul-dokumen.open')]
     public function save(): void
     {
-        Gate::authorize('pintu.emr-rj.modul-dokumen.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form read-only, tidak dapat menyimpan.');
             return;

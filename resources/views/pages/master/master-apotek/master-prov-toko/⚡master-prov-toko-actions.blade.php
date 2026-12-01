@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,9 @@ new class extends Component {
     }
 
     #[On('master.prov-toko.openCreate')]
+    #[Authorize('master.prov-toko.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.prov-toko.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.prov-toko.openEdit')]
+    #[Authorize('master.prov-toko.ubah')]
     public function openEdit(string $provId): void
     {
-        Gate::authorize('master.prov-toko.ubah');
         $row = DB::table('skmst_provs')->where('prov_id', $provId)->first();
         if (!$row) return;
 
@@ -61,9 +62,9 @@ new class extends Component {
     }
 
     #[On('master.prov-toko.requestDelete')]
+    #[Authorize('master.prov-toko.hapus')]
     public function deleteProvToko(string $provId): void
     {
-        Gate::authorize('master.prov-toko.hapus');
         try {
             $deleted = DB::table('skmst_provs')->where('prov_id', $provId)->delete();
             if ($deleted === 0) {

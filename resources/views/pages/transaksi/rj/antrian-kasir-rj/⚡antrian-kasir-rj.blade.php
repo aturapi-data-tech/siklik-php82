@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -87,9 +87,9 @@ new class extends Component {
      | Dispatch ke child actions
      * ------------------------- */
 
+    #[Authorize('transaksi.rj.antrian-kasir-rj.bukaAdministrasi')]
     public function openAdministrasiPasien(string $rjNo): void
     {
-        Gate::authorize('transaksi.rj.antrian-kasir-rj.bukaAdministrasi');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 

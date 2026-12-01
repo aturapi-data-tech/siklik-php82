@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.uom.openCreate')]
+    #[Authorize('master.uom.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.uom.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.uom.openEdit')]
+    #[Authorize('master.uom.ubah')]
     public function openEdit(string $uomId): void
     {
-        Gate::authorize('master.uom.ubah');
         $row = DB::table('skmst_uoms')->where('uom_id', $uomId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.uom.toggleActive')]
+    #[Authorize('master.uom.ubah')]
     public function toggleActive(string $uomId): void
     {
-        Gate::authorize('master.uom.ubah');
         $cur = (string) DB::table('skmst_uoms')->where('uom_id', $uomId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_uoms')->where('uom_id', $uomId)->update(['active_status' => $next]);
@@ -75,9 +76,9 @@ new class extends Component {
     }
 
     #[On('master.uom.requestDelete')]
+    #[Authorize('master.uom.hapus')]
     public function deleteUom(string $uomId): void
     {
-        Gate::authorize('master.uom.hapus');
         try {
             $isUsed = DB::table('skmst_products')->where('uom_id', $uomId)->exists();
             if ($isUsed) {

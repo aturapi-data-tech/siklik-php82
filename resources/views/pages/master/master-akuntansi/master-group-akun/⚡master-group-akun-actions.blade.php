@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -31,9 +32,9 @@ new class extends Component {
     }
 
     #[On('master.group-akun.openCreate')]
+    #[Authorize('master.group-akun.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.group-akun.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.group-akun.openEdit')]
+    #[Authorize('master.group-akun.ubah')]
     public function openEdit(string $graId): void
     {
-        Gate::authorize('master.group-akun.ubah');
         $row = DB::table('skacc_gr_accountses')->where('gra_id', $graId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.group-akun.requestDelete')]
+    #[Authorize('master.group-akun.hapus')]
     public function deleteGroupAkun(string $graId): void
     {
-        Gate::authorize('master.group-akun.hapus');
         try {
             $deleted = DB::table('skacc_gr_accountses')->where('gra_id', $graId)->delete();
             if ($deleted === 0) {

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.signa-catatan.openCreate')]
+    #[Authorize('master.signa-catatan.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.signa-catatan.tambah');
         $this->resetForm();
         $this->formMode        = 'create';
         $this->originalCatatan = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.signa-catatan.openEdit')]
+    #[Authorize('master.signa-catatan.ubah')]
     public function openEdit(string $catatan): void
     {
-        Gate::authorize('master.signa-catatan.ubah');
         $row = DB::table('skmst_signa_catatans')
             ->where('catatan', $catatan)
             ->first();
@@ -65,9 +66,9 @@ new class extends Component {
     }
 
     #[On('master.signa-catatan.requestDelete')]
+    #[Authorize('master.signa-catatan.hapus')]
     public function deleteCatatan(string $catatan): void
     {
-        Gate::authorize('master.signa-catatan.hapus');
         try {
             $deleted = DB::table('skmst_signa_catatans')->where('catatan', $catatan)->delete();
         } catch (QueryException $e) {

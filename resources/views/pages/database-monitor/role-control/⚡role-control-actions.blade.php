@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\DB;
@@ -83,9 +84,9 @@ new class extends Component {
     }
 
     #[On('roleControl.requestDelete')]
+    #[Authorize('database-monitor.role-control.hapus')]
     public function deleteFromGrid(int $roleId): void
     {
-        Gate::authorize('database-monitor.role-control.hapus');
         try {
             $isUsed = DB::table('model_has_roles')->where('role_id', $roleId)->exists();
 

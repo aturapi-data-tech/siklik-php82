@@ -5,7 +5,7 @@
 // (App\Support\Keuangan\Jurnal), bukan view SKVIEW_ACCOUNTS. Pola sirus-php82.
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +37,9 @@ new class extends Component {
         $this->searchKeyword = '';
     }
 
+    #[Authorize('keuangan.saldo-kas.ubah')]
     public function openEdit(string $cbId): void
     {
-        Gate::authorize('keuangan.saldo-kas.ubah');
         $this->dispatch('keuangan.saldo-kas.openEdit', cbId: $cbId, tanggal: $this->tanggal, shift: $this->shift);
     }
 

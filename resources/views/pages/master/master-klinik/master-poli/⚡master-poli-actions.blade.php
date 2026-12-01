@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -28,9 +29,9 @@ new class extends Component {
     ];
 
     #[On('master.poli.openCreate')]
+    #[Authorize('master.poli.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.poli.tambah');
         $this->resetFormFields();
         $this->formMode = 'create';
         $this->originalPoliId = '';
@@ -41,9 +42,9 @@ new class extends Component {
     }
 
     #[On('master.poli.openEdit')]
+    #[Authorize('master.poli.ubah')]
     public function openEdit(string $poliId): void
     {
-        Gate::authorize('master.poli.ubah');
         $row = DB::table('skmst_polis')->where('poli_id', $poliId)->first();
         if (!$row) {
             return;
@@ -172,9 +173,9 @@ new class extends Component {
     }
 
     #[On('master.poli.requestDelete')]
+    #[Authorize('master.poli.hapus')]
     public function deleteFromGrid(string $poliId): void
     {
-        Gate::authorize('master.poli.hapus');
         try {
             $isUsed = DB::table('sktxn_rjhdrs')->where('poli_id', $poliId)->exists();
 

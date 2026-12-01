@@ -1,11 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
 
@@ -80,9 +80,9 @@ new class extends Component {
     /* =======================
      | ADD OBAT
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function addObat(): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menambah obat, pemeriksaan sudah diproses.');
@@ -121,9 +121,9 @@ new class extends Component {
     /* =======================
      | DELETE OBAT
      * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.ubah')]
     public function deleteObatRow(int $id): void
     {
-        Gate::authorize('transaksi.penunjang.laborat.ubah');
 
         if ($this->labStatus !== 'P') {
             $this->dispatch('toast', type: 'warning', message: 'Tidak bisa menghapus obat, pemeriksaan sudah diproses.');

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -33,9 +34,9 @@ new class extends Component {
     }
 
     #[On('master.akun.openCreate')]
+    #[Authorize('master.akun.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.akun.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -44,9 +45,9 @@ new class extends Component {
     }
 
     #[On('master.akun.openEdit')]
+    #[Authorize('master.akun.ubah')]
     public function openEdit(string $accId): void
     {
-        Gate::authorize('master.akun.ubah');
         $row = DB::table('skacc_accountses')->where('acc_id', $accId)->first();
         if (!$row) return;
 
@@ -77,9 +78,9 @@ new class extends Component {
     }
 
     #[On('master.akun.requestDelete')]
+    #[Authorize('master.akun.hapus')]
     public function deleteAkun(string $accId): void
     {
-        Gate::authorize('master.akun.hapus');
         try {
             $deleted = DB::table('skacc_accountses')->where('acc_id', $accId)->delete();
             if ($deleted === 0) {

@@ -1,7 +1,7 @@
 <?php
 
 use Livewire\Component;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Authorize;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -33,21 +33,21 @@ new class extends Component {
     }
 
     /* ── Child modal triggers ── */
+    #[Authorize('keuangan.pengeluaran-kas-tu.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('keuangan.pengeluaran-kas-tu.tambah');
         $this->dispatch('pengeluaran-kas.openCreate');
     }
 
+    #[Authorize('keuangan.pengeluaran-kas-tu.ubah')]
     public function openEdit(string $coNo): void
     {
-        Gate::authorize('keuangan.pengeluaran-kas-tu.ubah');
         $this->dispatch('pengeluaran-kas.openEdit', coNo: $coNo);
     }
 
+    #[Authorize('kas.hapusTransaksi')]
     public function requestDelete(string $coNo): void
     {
-        Gate::authorize('kas.hapusTransaksi');
         $this->dispatch('pengeluaran-kas.requestDelete', coNo: $coNo);
     }
 

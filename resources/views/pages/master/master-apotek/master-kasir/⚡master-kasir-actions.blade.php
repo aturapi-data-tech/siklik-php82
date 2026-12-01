@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -30,9 +31,9 @@ new class extends Component {
     }
 
     #[On('master.kasir.openCreate')]
+    #[Authorize('master.kasir.tambah')]
     public function openCreate(): void
     {
-        Gate::authorize('master.kasir.tambah');
         $this->resetForm();
         $this->formMode   = 'create';
         $this->originalId = '';
@@ -42,9 +43,9 @@ new class extends Component {
     }
 
     #[On('master.kasir.openEdit')]
+    #[Authorize('master.kasir.ubah')]
     public function openEdit(string $kasirId): void
     {
-        Gate::authorize('master.kasir.ubah');
         $row = DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->first();
         if (!$row) return;
 
@@ -63,9 +64,9 @@ new class extends Component {
     }
 
     #[On('master.kasir.toggleActive')]
+    #[Authorize('master.kasir.ubah')]
     public function toggleActive(string $kasirId): void
     {
-        Gate::authorize('master.kasir.ubah');
         $cur = (string) DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->value('active_status');
         $next = $cur === '1' ? '0' : '1';
         DB::table('skmst_kasirs')->where('kasir_id', $kasirId)->update(['active_status' => $next]);
@@ -75,9 +76,9 @@ new class extends Component {
     }
 
     #[On('master.kasir.requestDelete')]
+    #[Authorize('master.kasir.hapus')]
     public function deleteKasir(string $kasirId): void
     {
-        Gate::authorize('master.kasir.hapus');
         try {
             $isUsed = DB::table('sktxn_slshdrs')->where('kasir_id', $kasirId)->exists();
             if ($isUsed) {

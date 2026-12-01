@@ -2,6 +2,7 @@
 // resources/views/pages/transaksi/rj/satu-sehat/kirim-encounter.blade.php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
@@ -130,9 +131,9 @@ new class extends Component {
         return EmrPcare::statusPulang($dataRJ) === EmrPcare::STATUS_RUJUK_VERTIKAL ? 'menunggu' : '';
     }
 
+    #[Authorize('satusehat.kirim')]
     public function kirimForCurrent(): void
     {
-        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }
@@ -140,9 +141,9 @@ new class extends Component {
         $this->reloadState();
     }
 
+    #[Authorize('satusehat.kirim')]
     public function finishForCurrent(): void
     {
-        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }

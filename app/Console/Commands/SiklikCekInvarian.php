@@ -54,6 +54,7 @@ class SiklikCekInvarian extends Command
             'A2' => ['Katalog pintu modal hanya merujuk hak & pintu yang ada', 'cekPintu', false],
             'A3' => ['Setiap route menu terdaftar di router', 'cekRouteMenu', false],
             'A4' => ['Method publik komponen yang menulis DB dijaga hak akses', 'cekPenulisDijaga', false],
+            'A5' => ['Method ber-#[Authorize] tidak dipanggil dari dalam ($this->x() melewati atribut)', 'cekAtributTakDipanggilDalam', false],
             'K1' => ['Setiap tabel literal DB::table() ada di skema Oracle', 'cekTabelAda', false],
             'J1' => ['Jurnal berpasangan: Σ debit = Σ kredit per bulan (semua akun)', 'cekJurnalSeimbang', true],
             'J2' => ['Jurnal stabil: arus banyak-akun = arus akun satu per satu (wrong result 10g)', 'cekJurnalStabil', true],
@@ -112,8 +113,11 @@ class SiklikCekInvarian extends Command
     {
         $hasil = [];
         foreach ($this->berkasKode() as $berkas) {
+            if ($berkas === __FILE__) {
+                continue;   // pola pencarian di berkas ini sendiri
+            }
             $isi = file_get_contents($berkas);
-            if (preg_match_all("/(?:Gate::(?:authorize|allows|denies|check|inspect)|->can(?:not)?|@can(?:not)?|\\bcan)\\(\\s*'([^'\$]+)'/", $isi, $m, PREG_OFFSET_CAPTURE)) {
+            if (preg_match_all("/(?:#\\[Authorize|Gate::(?:authorize|allows|denies|check|inspect)|->can(?:not)?|@can(?:not)?|\\bcan)\\(\\s*'([^'\$]+)'/", $isi, $m, PREG_OFFSET_CAPTURE)) {
                 foreach ($m[1] as [$nama, $posisi]) {
                     if (preg_match('/[{}|<>]/', $nama)) {
                         continue;   // contoh di docblock, mis. '{rj|ugd|ri}.dokumen.hapus'
@@ -183,8 +187,8 @@ class SiklikCekInvarian extends Command
 
     /**
      * Method publik komponen Livewire (resources/views/pages) yang memanggil insert/update/delete/save harus
-     * memuat penjaga (Gate::authorize, abort_unless/abort_if, ->can, $this->authorize) di badannya, atau
-     * memanggil method lain yang dijaga. Heuristik — hanya badan method yang dibaca, bukan aliran panggilan
+     * memuat penjaga (#[Authorize] di atasnya, atau Gate::authorize, abort_unless/abort_if, ->can di badannya), atau
+     * memanggil method lain yang dijaga DI BADANNYA (atribut tak berlaku untuk panggilan dari dalam). Heuristik — hanya badan method yang dibaca, bukan aliran panggilan
      * lintas berkas; method yang sengaja tanpa penjaga diberi komentar `// invarian:bebas-penjaga <alasan>`.
      */
     private function cekPenulisDijaga(): array
@@ -200,8 +204,10 @@ class SiklikCekInvarian extends Command
             $kelas = substr($isi, 0, $akhirPhp);
             $methods = $this->badanMethod($kelas);
             $dijaga = [];
+            $dijagaDalam = [];   // penjaga di BADAN method — satu-satunya yang berlaku saat dipanggil $this->x() dari dalam
             foreach ($methods as $nama => $info) {
-                $dijaga[$nama] = (bool) preg_match('/Gate::authorize|abort_unless|abort_if|->can\(|->authorize\(|invarian:bebas-penjaga/', $info['badan']);
+                $dijaga[$nama] = $info['atribut'] || (bool) preg_match('/Gate::authorize|abort_unless|abort_if|->can\(|->authorize\(|invarian:bebas-penjaga/', $info['badan']);
+                $dijagaDalam[$nama] = (bool) preg_match('/Gate::authorize|abort_unless|abort_if|->can\(|->authorize\(|invarian:bebas-penjaga/', $info['badan']);
             }
             foreach ($methods as $nama => $info) {
                 if (!$info['publik'] || $dijaga[$nama] || in_array($nama, ['mount', 'render', 'boot', 'hydrate', 'dehydrate'], true)) {
@@ -212,7 +218,8 @@ class SiklikCekInvarian extends Command
                 }
                 // Dijaga tak langsung: memanggil method lain di kelas yang sama yang dijaga.
                 $dipanggil = preg_match_all('/\$this->(\w+)\(/', $info['badan'], $m) ? $m[1] : [];
-                if (array_filter($dipanggil, fn ($lain) => $dijaga[$lain] ?? false) !== []) {
+                // #[Authorize] TIDAK berlaku untuk panggilan $this->x() dari dalam — hanya penjaga di badan yang dihitung.
+                if (array_filter($dipanggil, fn ($lain) => $dijagaDalam[$lain] ?? false) !== []) {
                     continue;
                 }
                 $langgar[] = $this->relatif($berkas->getPathname()) . ':' . $info['baris'] . " {$nama}() menulis DB tanpa penjaga";
@@ -222,7 +229,29 @@ class SiklikCekInvarian extends Command
         return $langgar;
     }
 
-    /** @return array<string, array{publik: bool, badan: string, baris: int}> */
+    /**
+     * #[Authorize] hanya diperiksa Livewire saat method dipanggil dari browser/event. Panggilan $this->x() dari method
+     * lain melewatinya diam-diam — method seperti itu wajib memakai Gate::authorize() di badannya.
+     */
+    private function cekAtributTakDipanggilDalam(): array
+    {
+        $langgar = [];
+        foreach ((new Finder())->files()->in(resource_path('views'))->name('*.blade.php') as $berkas) {
+            $isi = $berkas->getContents();
+            if (!str_contains($isi, '#[Authorize(')) {
+                continue;
+            }
+            foreach ($this->badanMethod($isi) as $nama => $info) {
+                if ($info['atribut'] && preg_match('/\$this->' . $nama . '\s*\(/', $isi)) {
+                    $langgar[] = $this->relatif($berkas->getPathname()) . ':' . $info['baris'] . " {$nama}() ber-#[Authorize] tapi dipanggil \$this->{$nama}() — pakai Gate::authorize() di badan";
+                }
+            }
+        }
+
+        return $langgar;
+    }
+
+    /** @return array<string, array{publik: bool, atribut: bool, badan: string, baris: int}> */
     private function badanMethod(string $kode): array
     {
         $hasil = [];
@@ -246,7 +275,8 @@ class SiklikCekInvarian extends Command
             $atribut = substr($sebelum, $batas);
             $hasil[$m[2][$i][0]] = [
                 'publik' => $m[1][$i][0] === 'public',
-                'badan' => (str_contains($atribut, '#[Authorize(') ? 'Gate::authorize /* atribut */ ' : '') . substr($kode, $mulai, $j - $mulai),
+                'atribut' => str_contains($atribut, '#[Authorize('),
+                'badan' => substr($kode, $mulai, $j - $mulai),
                 'baris' => substr_count(substr($kode, 0, $posisi), "\n") + 1,
             ];
         }

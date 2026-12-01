@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -32,9 +33,9 @@ new class extends Component {
     // =========================================================
 
     #[On('master.laborat.openCreateClab')]
+    #[Authorize('master.laborat.tambah')]
     public function openCreateClab(): void
     {
-        Gate::authorize('master.laborat.tambah');
         $this->resetAll();
         $this->formMode = 'create';
         $this->incrementVersion('modal');
@@ -43,9 +44,9 @@ new class extends Component {
     }
 
     #[On('master.laborat.openEditClab')]
+    #[Authorize('master.laborat.ubah')]
     public function openEditClab(string $clabId): void
     {
-        Gate::authorize('master.laborat.ubah');
         $row = DB::table('skmst_clabs')->where('clab_id', $clabId)->first();
         if (! $row) {
             return;
@@ -65,9 +66,9 @@ new class extends Component {
     }
 
     #[On('master.laborat.deleteClab')]
+    #[Authorize('master.laborat.hapus')]
     public function deleteClab(string $clabId): void
     {
-        Gate::authorize('master.laborat.hapus');
         try {
             $hasItems = DB::table('skmst_clabitems')->where('clab_id', $clabId)->exists();
             if ($hasItems) {

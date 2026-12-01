@@ -25,6 +25,7 @@
  */
 
 use Livewire\Component;
+use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Carbon\Carbon;
@@ -158,9 +159,9 @@ new class extends Component {
      * Langkah 1 Proses: validasi + hitung pratinjau alokasi (urutan klik) dari DB tanpa menulis,
      * lalu tampilkan dialog konfirmasi — salah ketik nominal terlihat sebelum uang tercatat.
      */
+    #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function siapkanKonfirmasi(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
 
         $this->validate();
 
@@ -208,9 +209,9 @@ new class extends Component {
     }
 
     /* ── Langkah 2: tulis ── */
+    #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function prosesBayar(): void
     {
-        Gate::authorize('keuangan.pembayaran-hutang-pbf.tambah');
 
         $this->validate();
         $this->pratinjau = [];
