@@ -13,8 +13,10 @@
  * Flow:
  *  1) User pilih reg_no pasien via lov-pasien
  *  2) Sistem tampilkan list rj_no piutang + ringkasan tottotal/totbayar/totsisa
- *  3) User klik "Proses Pelunasan" → buka modal pilih cara bayar + tanggal
- *  4) Per rj_no yg sisa>0: insert SKTXN_RJCASHINS, set SKTXN_RJHDRS.txn_status='L', pay_date=tanggal
+ *  3) User klik "Proses Pembayaran" → modal: tanggal, cara bayar, nominal (FIFO, boleh angsuran),
+ *     konfirmasi alokasi, lalu kwitansi otomatis (lihat pembayaran-piutang-rj-actions)
+ *  4) Per rj_no teralokasi: insert SKTXN_RJCASHINS (g_status='G'); lunas → txn_status='L', pay_date
+ *  5) "Riwayat Pembayaran & Kwitansi" → cetak ulang / hapus salah bayar (keuangan.pembayaran-piutang-rj.hapus)
  *
  * Sumber rumus: form Oracle Forms SKVIEW_RJKASIR (xtogle / g_rj / hitung_*).
  */
@@ -39,6 +41,28 @@ new class extends Component {
     public function clearPasien(): void
     {
         $this->reset(['regNo', 'pasien']);
+        unset($this->rjList, $this->summary);
+    }
+
+    /** Hapus salah bayar di modal → angka daftar disegarkan, pasien tetap. */
+    #[On('piutang-rj.refresh')]
+    public function segarkanDaftar(): void
+    {
+        unset($this->rjList, $this->summary);
+    }
+
+    /** Riwayat pembayaran pasien (cetak ulang kwitansi / hapus salah bayar) — tanpa harus mencentang nota. */
+    public function openRiwayat(): void
+    {
+        if (!$this->regNo) {
+            $this->dispatch('toast', type: 'error', message: 'Pilih pasien terlebih dahulu.');
+            return;
+        }
+
+        $this->dispatch('piutang-rj.openRiwayat',
+            regNo: $this->regNo,
+            regName: $this->pasien['reg_name'] ?? '',
+        );
     }
 
     /* ── Listener: setelah modal grouping selesai, refresh data ── */
@@ -232,106 +256,109 @@ new class extends Component {
         title="Pembayaran Piutang RJ"
         subtitle="Pelunasan tagihan rawat jalan pasien yang belum lunas (status piutang)" />
 
-    <div class="w-full min-h-[calc(100vh-5rem)] bg-white dark:bg-gray-800">
-        <div class="px-6 pt-4 pb-6 space-y-4">
+    <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-surface-soft dark:bg-gray-800">
+        <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
 
-            {{-- 1) FORM PILIH PASIEN --}}
-            <div class="bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+            {{-- DUA KOLOM (pola sirus e073b1007): KIRI = pasien + ringkasan + Proses / Riwayat;
+                 KANAN = daftar nota piutang pasien terpilih. --}}
+            <div class="flex flex-col flex-1 min-h-0 gap-4 mt-2 lg:flex-row">
+
+                {{-- KOLOM KIRI --}}
+                <div class="flex flex-col gap-5 p-5 overflow-y-auto border shadow-sm shrink-0 lg:w-96 bg-canvas border-hairline rounded-2xl dark:bg-gray-900 dark:border-gray-700">
                     <div>
-                        <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-                            1. Pilih Pasien
-                        </h3>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Cari berdasarkan No RM / Nama / NIK / No BPJS / Alamat
+                        @if ($regNo)
+                            <div class="flex items-start justify-between gap-2">
+                                <x-input-label value="Pasien" />
+                                <x-secondary-button type="button" wire:click="clearPasien"
+                                    title="Ganti pasien / mulai transaksi baru">Ganti</x-secondary-button>
+                            </div>
+                            <div class="px-4 py-3 mt-2 border rounded-xl border-hairline bg-surface-soft dark:bg-gray-800 dark:border-gray-700">
+                                <div class="font-semibold text-ink dark:text-gray-100">{{ $pasien['reg_name'] ?? '-' }}</div>
+                                <div class="font-mono text-xs text-muted dark:text-gray-400">No RM {{ $regNo }}</div>
+                                @if (filled($pasien['address'] ?? null))
+                                    <div class="text-xs text-muted dark:text-gray-400">{{ $pasien['address'] }}</div>
+                                @endif
+                            </div>
+                        @else
+                            <livewire:lov.pasien.lov-pasien
+                                target="piutang-rj-pasien"
+                                label="Cari Pasien"
+                                placeholder="Ketik No RM / Nama / NIK / No BPJS / Alamat..."
+                                wire:key="lov-pasien-piutang-rj" />
+                        @endif
+                    </div>
+
+                    <div class="pt-4 space-y-3 border-t border-hairline dark:border-gray-700">
+                        @if ($regNo)
+                            <div class="space-y-1.5 text-sm">
+                                <div class="flex justify-between gap-3">
+                                    <span class="text-muted dark:text-gray-400">Jumlah nota piutang</span>
+                                    <span class="font-medium text-ink dark:text-gray-100">{{ $this->summary['jumlah'] }}</span>
+                                </div>
+                                <div class="flex justify-between gap-3">
+                                    <span class="text-muted dark:text-gray-400">Total tagihan</span>
+                                    <span class="font-medium text-body dark:text-gray-300">Rp {{ number_format($this->summary['tottotal'], 0, ',', '.') }}</span>
+                                </div>
+                                <div class="flex justify-between gap-3">
+                                    <span class="text-muted dark:text-gray-400">Sudah dibayar (titipan)</span>
+                                    <span class="font-medium text-emerald-700 dark:text-emerald-400">Rp {{ number_format($this->summary['totbayar'], 0, ',', '.') }}</span>
+                                </div>
+                                <div class="flex justify-between gap-3 pt-1.5 border-t border-hairline dark:border-gray-700">
+                                    <span class="font-semibold text-rose-700 dark:text-rose-300">Sisa piutang</span>
+                                    <span class="font-bold text-rose-700 dark:text-rose-300">Rp {{ number_format($this->summary['totsisa'], 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="px-4 py-3 border rounded-xl bg-brand-green/5 border-brand-green/25 dark:bg-brand-lime/10 dark:border-brand-lime/25">
+                            <div class="text-xs font-semibold tracking-wide uppercase text-muted dark:text-gray-400">
+                                Terpilih {{ $this->summary['jumlah_checked'] }} Nota
+                            </div>
+                            <div class="mt-1 text-2xl font-bold leading-none text-brand-green dark:text-brand-lime">
+                                Rp {{ number_format($this->summary['sisa_checked'], 0, ',', '.') }}
+                            </div>
+                        </div>
+
+                        <x-primary-button type="button" wire:click="openGrouping" class="justify-center w-full h-11"
+                            wire:loading.attr="disabled" wire:target="openGrouping">
+                            Proses Pembayaran
+                        </x-primary-button>
+
+                        @if ($regNo)
+                            <x-secondary-button type="button" wire:click="openRiwayat" class="justify-center w-full"
+                                title="Riwayat pembayaran pasien ini — cetak ulang kwitansi / hapus salah bayar">
+                                Riwayat Pembayaran &amp; Kwitansi
+                            </x-secondary-button>
+                        @endif
+
+                        <p class="text-xs text-muted dark:text-gray-400">
+                            Nominal dialokasikan ke nota tercentang mulai kunjungan terlama; nominal boleh lebih kecil (angsuran).
+                            Kwitansi tercetak otomatis setelah proses.
                         </p>
                     </div>
-                    @if ($regNo)
-                        <x-secondary-button type="button" wire:click="clearPasien"
-                            title="Reset pilihan pasien untuk transaksi baru">
-                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            Transaksi Baru
-                        </x-secondary-button>
-                    @endif
-                </div>
-                <div class="px-5 py-5">
-                    <livewire:lov.pasien.lov-pasien
-                        target="piutang-rj-pasien"
-                        label="Cari Pasien"
-                        placeholder="Ketik No RM / Nama / NIK / No BPJS / Alamat..."
-                        :initialRegNo="$regNo"
-                        wire:key="lov-pasien-piutang-rj-{{ $regNo ?? 'empty' }}" />
-                </div>
-            </div>
-
-            @if ($regNo)
-                {{-- 2) RINGKASAN TOTAL PASIEN --}}
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <div class="px-4 py-4 bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Jumlah Transaksi</div>
-                        <div class="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{{ $this->summary['jumlah'] }}</div>
-                    </div>
-                    <div class="px-4 py-4 bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Total Tagihan</div>
-                        <div class="mt-1 font-mono text-xl font-bold text-gray-900 dark:text-gray-100">
-                            Rp {{ number_format($this->summary['tottotal']) }}
-                        </div>
-                    </div>
-                    <div class="px-4 py-4 bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Sudah Dibayar (Titipan)</div>
-                        <div class="mt-1 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                            Rp {{ number_format($this->summary['totbayar']) }}
-                        </div>
-                    </div>
-                    <div class="px-4 py-4 border rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Sisa Piutang (Semua)</div>
-                        <div class="mt-1 font-mono text-xl font-bold {{ $this->summary['totsisa'] > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400' }}">
-                            Rp {{ number_format($this->summary['totsisa']) }}
-                        </div>
-                    </div>
-                    <div class="px-4 py-4 border-2 rounded-2xl
-                        {{ $this->summary['sisa_checked'] > 0 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30' : 'border-gray-300 bg-gray-50 dark:bg-gray-800/50' }}">
-                        <div class="text-xs {{ $this->summary['sisa_checked'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-500' }}">
-                            Akan Dilunasi ({{ $this->summary['jumlah_checked'] }} dipilih) ✓
-                        </div>
-                        <div class="mt-1 font-mono text-xl font-bold {{ $this->summary['sisa_checked'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-400' }}">
-                            Rp {{ number_format($this->summary['sisa_checked']) }}
-                        </div>
-                    </div>
                 </div>
 
-                {{-- 3) DETAIL PER RJ_NO --}}
-                <div class="bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
-                        <div>
-                            <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-                                2. Detail Transaksi Piutang
-                            </h3>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Centang ✓ transaksi yang ingin dilunasi, lalu klik <strong>Proses Pelunasan</strong>.
-                                {{ $this->summary['jumlah_checked'] }} dari {{ $this->summary['jumlah'] }} dipilih.
-                            </p>
+                {{-- KOLOM KANAN — daftar nota piutang --}}
+                <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
+                    @php $allChecked = $this->rjList->isNotEmpty() && $this->rjList->every(fn ($r) => $r->is_checked); @endphp
+                    <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-hairline dark:border-gray-700">
+                        <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">
+                            Nota Piutang RJ
+                            @if ($regNo)
+                                <span class="font-normal normal-case">({{ $this->summary['jumlah_checked'] }} dari {{ $this->summary['jumlah'] }} dipilih)</span>
+                            @endif
                         </div>
-                        <x-primary-button type="button" wire:click="openGrouping"
-                            @class(['opacity-50 cursor-not-allowed' => $this->summary['sisa_checked'] <= 0])>
-                            Proses Pelunasan →
-                        </x-primary-button>
+                        @if ($regNo)
+                            <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
+                                wireClick="toggleAllCekBayar" label="Centang semua nota" />
+                        @endif
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
                         <table class="ds-table">
-                            <thead>
+                            <thead class="sticky top-0 z-10">
                                 <tr>
-                                    @php
-                                        $allChecked = $this->rjList->isNotEmpty() && $this->rjList->every(fn ($r) => $r->is_checked);
-                                    @endphp
-                                    <th class="ds-c w-16">
-                                        <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
-                                            wireClick="toggleAllCekBayar" />
-                                    </th>
+                                    <th class="w-16">Pilih</th>
                                     <th>RJ No</th>
                                     <th>Tanggal</th>
                                     <th class="text-right">Honor Dokter</th>
@@ -343,86 +370,58 @@ new class extends Component {
                                     <th class="text-right">Lain</th>
                                     <th class="text-right">Adm/Poli</th>
                                     <th class="text-right">Diskon</th>
-                                    <th class="px-3 py-2 font-semibold text-right text-gray-900 dark:text-gray-100">Total</th>
-                                    <th class="text-right text-emerald-700">Bayar</th>
-                                    <th class="text-right text-rose-700">Sisa</th>
+                                    <th class="text-right">Total</th>
+                                    <th class="text-right">Bayar</th>
+                                    <th class="text-right">Sisa</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse($this->rjList as $row)
+                                @forelse ($this->rjList as $row)
                                     <tr wire:key="piutang-rj-{{ $row->rj_no }}"
-                                        class="hover:bg-gray-50 dark:hover:bg-gray-800/60
-                                            {{ $row->is_checked ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
+                                        class="{{ $row->is_checked ? 'bg-brand-green/5 dark:bg-brand-lime/10' : '' }}">
                                         <td>
                                             <x-toggle :current="$row->is_checked ? '1' : '0'" trueValue="1" falseValue="0"
                                                 wireClick="toggleCekBayar({{ $row->rj_no }})" />
                                         </td>
                                         <td class="ds-td-token whitespace-nowrap">{{ $row->rj_no }}</td>
                                         <td class="whitespace-nowrap">{{ $row->rj_date_display }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->hn) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->obat) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->jk) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->jm) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->lab) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->rad) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->other) }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->admin + $row->poli_price) }}</td>
-                                        <td class="ds-td-token text-right text-rose-600">-{{ number_format($row->diskon) }}</td>
-                                        <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->total) }}</td>
-                                        <td class="ds-td-token text-right text-emerald-700">{{ number_format($row->bayar) }}</td>
-                                        <td class="ds-td-strong ds-td-token text-right text-rose-700">{{ number_format($row->sisa) }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->hn, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->obat, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->jk, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->jm, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->lab, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->rad, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->other, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right">{{ number_format($row->admin + $row->poli_price, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right text-rose-600">-{{ number_format($row->diskon, 0, ',', '.') }}</td>
+                                        <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->total, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right text-emerald-700 dark:text-emerald-400">{{ number_format($row->bayar, 0, ',', '.') }}</td>
+                                        <td class="ds-td-strong ds-td-token text-right text-rose-700 dark:text-rose-300">{{ number_format($row->sisa, 0, ',', '.') }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="15" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
-                                            <div class="flex flex-col items-center gap-2">
-                                                <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                                </svg>
-                                                <p>Tidak ada transaksi piutang untuk pasien ini.</p>
-                                                <p class="text-xs text-gray-400">Pasien tidak memiliki tagihan RJ dengan status piutang (txn_status='H').</p>
-                                            </div>
+                                        <td colspan="15" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                            {{ $regNo ? 'Pasien ini tidak punya tagihan RJ berstatus piutang.' : 'Pilih pasien dulu untuk melihat daftar piutangnya.' }}
                                         </td>
                                     </tr>
                                 @endforelse
                             </tbody>
                             @if ($this->rjList->isNotEmpty())
-                                <tfoot class="text-gray-700 bg-gray-50 dark:bg-gray-800 dark:text-gray-200">
-                                    <tr class="font-semibold">
-                                        <td colspan="12" class="px-3 py-3 text-right">TOTAL SEMUA</td>
-                                        <td class="ds-td-token text-right">Rp {{ number_format($this->summary['tottotal']) }}</td>
-                                        <td class="ds-td-token text-right text-emerald-700">Rp {{ number_format($this->summary['totbayar']) }}</td>
-                                        <td class="ds-td-token text-right text-rose-700">Rp {{ number_format($this->summary['totsisa']) }}</td>
+                                <tfoot class="sticky bottom-0 z-10 font-semibold border-t text-body bg-surface-soft border-hairline dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700">
+                                    <tr>
+                                        <td colspan="12" class="px-3 py-3 text-right">TOTAL</td>
+                                        <td class="ds-td-token text-right">{{ number_format($this->summary['tottotal'], 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right text-emerald-700 dark:text-emerald-400">{{ number_format($this->summary['totbayar'], 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right text-rose-700 dark:text-rose-300">{{ number_format($this->summary['totsisa'], 0, ',', '.') }}</td>
                                     </tr>
-                                    @if ($this->summary['jumlah_checked'] > 0)
-                                        <tr class="font-semibold bg-amber-50 dark:bg-amber-950/30">
-                                            <td colspan="14" class="px-3 py-3 text-right text-amber-800 dark:text-amber-300">
-                                                AKAN DILUNASI ({{ $this->summary['jumlah_checked'] }} dipilih)
-                                            </td>
-                                            <td class="ds-td-token text-right text-amber-800 dark:text-amber-300">
-                                                Rp {{ number_format($this->summary['sisa_checked']) }}
-                                            </td>
-                                        </tr>
-                                    @endif
                                 </tfoot>
                             @endif
                         </table>
                     </div>
                 </div>
-            @else
-                <div class="px-6 py-16 text-center bg-white border border-gray-200 border-dashed rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                    <svg class="w-16 h-16 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                        Pilih pasien terlebih dahulu untuk melihat daftar piutang.
-                    </p>
-                </div>
-            @endif
+            </div>
 
-            {{-- Modal grouping --}}
+            {{-- Modal proses bayar + riwayat --}}
             <livewire:pages::transaksi.keuangan.pembayaran-piutang-rj.pembayaran-piutang-rj-actions
                 wire:key="pembayaran-piutang-rj-actions" />
         </div>
