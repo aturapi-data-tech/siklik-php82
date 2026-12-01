@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -14,7 +16,9 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-jasa-medis-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -114,6 +118,7 @@ new class extends Component {
      =============================== */
     public function insertJasaMedis(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -188,6 +193,7 @@ new class extends Component {
      =============================== */
     public function removeJasaMedis(int $rjpactDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;

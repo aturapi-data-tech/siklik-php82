@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Txn\Rj\KunjunganPcarePayloadTrait;
@@ -17,7 +19,9 @@ new class extends Component {
     // dengan yang dikirim Daftar Kunjungan RJ.
     use EmrRJTrait, KunjunganPcarePayloadTrait, RujukanKompetensiRJTrait, PcareTrait, PcareSisruteTrait;
 
+    #[Locked] // prop dari tab Tindak Lanjut EMR; dipakai WHERE simpan node rujukan
     public ?int $rjNo = null;
+    #[Locked]
     public bool $isFormLocked = false;
 
     /** Referensi kunjungan — TIDAK di-bind ke isian. */
@@ -64,6 +68,7 @@ new class extends Component {
 
     public function openModal(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (empty($this->rjNo)) {
             return;
         }
@@ -126,6 +131,7 @@ new class extends Component {
     #[On('lov.selected.rujukanKompetensiDiagnosaRJ')]
     public function onLovDiagnosaSelected(string $target, array $payload): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -155,6 +161,7 @@ new class extends Component {
     #[On('lov.selected.rujukanKompetensiIcd9RJ')]
     public function onLovIcd9Selected(string $target, array $payload): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -174,6 +181,7 @@ new class extends Component {
     #[On('lov.cleared.rujukanKompetensiIcd9RJ')]
     public function onLovIcd9Cleared(string $target = ''): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -189,6 +197,7 @@ new class extends Component {
     ═══════════════════════════════════════ */
     public function pilihPropinsi(string $kode): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -207,6 +216,7 @@ new class extends Component {
 
     public function pilihKabupaten(string $kode): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -221,6 +231,7 @@ new class extends Component {
 
     public function pilihSpesialis(string $kode): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -237,6 +248,7 @@ new class extends Component {
 
     public function pilihSubSpesialis(string $kode): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -249,6 +261,7 @@ new class extends Component {
 
     public function pilihSarana(string $kode): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -283,6 +296,7 @@ new class extends Component {
     ═══════════════════════════════════════ */
     public function ambilKriteria(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->infoKriteria = '';
 
         if ($this->isFormLocked) {
@@ -333,6 +347,7 @@ new class extends Component {
     ═══════════════════════════════════════ */
     public function cariKandidat(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->infoKandidat = '';
 
         if ($this->isFormLocked) {
@@ -389,6 +404,7 @@ new class extends Component {
 
     public function pilihKandidat(int $index): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if ($this->isFormLocked) {
             return;
         }
@@ -584,6 +600,7 @@ new class extends Component {
     /* ═══ CETAK ═══ */
     public function cetakSuratRujukan(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (!$this->sudahTerkirim()) {
             $this->dispatch('toast', type: 'error', message: 'Surat rujukan baru bisa dicetak setelah nomor rujukan terbit.');
             return;

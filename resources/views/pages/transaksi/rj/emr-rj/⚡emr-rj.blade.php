@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -32,6 +34,7 @@ new class extends Component {
      * ======================= */
     public function myiCare(string $noSep): void
     {
+        Gate::authorize('emr.icare');
         if (!$noSep) {
             $this->dispatch('toast', type: 'error', message: 'Belum Terbit SEP.');
             return;
@@ -76,7 +79,9 @@ new class extends Component {
     }
     // i-Care
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // diisi server saat EMR dibuka; diteruskan ke seksi EMR sebagai prop
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -90,6 +95,7 @@ new class extends Component {
     #[On('emr-rj.rekam-medis.open')]
     public function openRekamMedisPerawat(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         $this->resetForm();
         $this->rjNo = $rjNo;
         $this->resetValidation();
@@ -149,11 +155,13 @@ new class extends Component {
 
     public function openAdministrasiPasien(string $rjNo): void
     {
+        Gate::authorize('administrasi.buka');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 
     public function cetakEresep(string $rjNo): void
     {
+        Gate::authorize('emr.cetakEresep');
         if (!$rjNo) {
             $this->dispatch('toast', type: 'error', message: 'Nomor kunjungan tidak ditemukan.');
             return;

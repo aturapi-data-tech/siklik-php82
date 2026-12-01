@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -13,11 +15,14 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-obat-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $rjObat = [];
 
     // State inline editing
+    #[Locked] // diisi server saat mulai edit baris
     public ?int $editingDtl = null;
     public array $editRow = [];
 
@@ -135,6 +140,7 @@ new class extends Component {
      =============================== */
     public function insertObat(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -259,6 +265,7 @@ new class extends Component {
      =============================== */
     public function saveEdit(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -325,6 +332,7 @@ new class extends Component {
      =============================== */
     public function removeObat(int $rjobatDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;

@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -12,11 +14,14 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['modal-lainlain-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $rjLainLain = [];
 
     // Inline editing (tarif saja yang bisa diedit)
+    #[Locked] // diisi server saat mulai edit baris
     public ?int $editingDtl = null;
     public array $editRow = [];
 
@@ -114,6 +119,7 @@ new class extends Component {
      =============================== */
     public function insertLainLain(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;
@@ -199,6 +205,7 @@ new class extends Component {
      =============================== */
     public function saveEdit(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked || !$this->editingDtl) {
             return;
         }
@@ -248,6 +255,7 @@ new class extends Component {
      =============================== */
     public function removeLainLain(int $rjotherDtl): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
             return;

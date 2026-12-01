@@ -1,18 +1,22 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait, WithValidationToastTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari EMR; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -98,6 +102,7 @@ new class extends Component {
     #[On('open-rm-perencanaan-rj')]
     public function openPerencanaan($rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (empty($rjNo)) {
             return;
         }
@@ -222,6 +227,7 @@ new class extends Component {
     #[On('save-rm-perencanaan-rj')]
     public function save(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');
@@ -354,6 +360,7 @@ new class extends Component {
      =============================== */
     public function openModalEresepRJ(): void
     {
+        Gate::authorize('eresep.tulis');
         if (!$this->rjNo) {
             $this->dispatch('toast', type: 'error', message: 'Nomor kunjungan tidak ditemukan.');
             return;

@@ -14,4 +14,8 @@ return [
         'dokumen.hapus' => ['label' => 'Modul Dokumen: hapus entri', 'roles' => AksiRole::DOKUMEN_HAPUS],
         'dokumen.bukaKunci' => ['label' => 'Modul Dokumen: buka kunci TTD', 'roles' => AksiRole::DOKUMEN_BUKA_KUNCI],
     ],
+    'pintu' => [
+        // Dibuka dari titik-3 Pelayanan RJ & footer EMR RJ (keduanya dokumen.buka).
+        'emr-rj.modul-dokumen.open' => ['dokumen.buka'],
+    ],
 ];

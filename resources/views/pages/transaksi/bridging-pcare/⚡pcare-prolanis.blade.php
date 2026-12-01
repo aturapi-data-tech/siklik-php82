@@ -10,6 +10,8 @@
 // bila BPJS menolak, cocokkan dengan katalog terbaru di docs/PCARE_INTEGRATION.md.
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use App\Http\Traits\BPJS\PcareTrait;
 use App\Http\Traits\BPJS\PcareLayananTrait;
@@ -28,6 +30,7 @@ new class extends Component {
 
     public array $form = [];
 
+    #[Locked] // diisi server di pilihKegiatan()
     public string $eduIdAktif = '';
     public array $pesertaList = [];
     public string $noKartuPeserta = '';
@@ -84,6 +87,7 @@ new class extends Component {
 
     public function tambahKegiatan(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $club = collect($this->clubList)->firstWhere('clubId', (int) $this->form['clubId'])
             ?? collect($this->clubList)->firstWhere('clubId', (string) $this->form['clubId']);
         if (!$club) {
@@ -128,6 +132,7 @@ new class extends Component {
 
     public function hapusKegiatan(string $eduId): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusKegiatan($eduId);
         $this->toastHasil($hasil, 'Hapus kegiatan');
         if ($hasil['ok']) {
@@ -154,6 +159,7 @@ new class extends Component {
 
     public function tambahPeserta(): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $noKartu = preg_replace('/\D/', '', $this->noKartuPeserta);
         if (strlen($noKartu) !== 13) {
             $this->dispatch('toast', type: 'error', message: 'No. Kartu BPJS harus 13 digit.');
@@ -169,6 +175,7 @@ new class extends Component {
 
     public function hapusPeserta(string $noKartu): void
     {
+        Gate::authorize('bridging.pcare.kirim');
         $hasil = $this->pcareHapusPesertaKegiatan($this->eduIdAktif, $noKartu);
         $this->toastHasil($hasil, 'Hapus peserta');
         if ($hasil['ok']) {
@@ -247,7 +254,9 @@ new class extends Component {
             </div>
         </div>
         <div class="flex justify-end mt-3">
+            @can('bridging.pcare.kirim')
             <x-primary-button type="button" wire:click="tambahKegiatan" wire:loading.attr="disabled" wire:target="tambahKegiatan">Tambah Kegiatan</x-primary-button>
+            @endcan
         </div>
     </div>
 
@@ -277,7 +286,9 @@ new class extends Component {
                             <td class="ds-c">
                                 <div class="flex justify-center gap-1">
                                     <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="pilihKegiatan('{{ $eduId }}')">Peserta</x-outline-button>
+                                    @can('bridging.pcare.kirim')
                                     <x-hapus-button action="hapusKegiatan('{{ $eduId }}')" title="Hapus Kegiatan" message="Hapus kegiatan ini beserta pesertanya di PCare?" />
+                                    @endcan
                                 </div>
                             </td>
                         </tr>
@@ -296,7 +307,9 @@ new class extends Component {
             @else
                 <div class="flex gap-2 mb-3">
                     <x-text-input wire:model="noKartuPeserta" wire:keydown.enter="tambahPeserta" inputmode="numeric" maxlength="13" class="flex-1" placeholder="No. Kartu BPJS 13 digit" />
+                    @can('bridging.pcare.kirim')
                     <x-primary-button type="button" wire:click="tambahPeserta" wire:loading.attr="disabled" wire:target="tambahPeserta">Tambah</x-primary-button>
+                    @endcan
                 </div>
                 <table class="ds-table ds-table-rapat">
                     <tbody>
@@ -308,7 +321,9 @@ new class extends Component {
                                     <div class="font-mono text-xs text-gray-500">{{ $noka }}</div>
                                 </td>
                                 <td class="ds-c">
+                                    @can('bridging.pcare.kirim')
                                     <x-hapus-button action="hapusPeserta('{{ $noka }}')" title="Hapus Peserta" message="Keluarkan peserta {{ $noka }} dari kegiatan ini?" />
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

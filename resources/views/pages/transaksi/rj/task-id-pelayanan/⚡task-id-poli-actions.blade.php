@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -26,6 +28,7 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked] // diisi server di proses(); dipakai WHERE update
     public ?int $rjNo = null;
 
     /* ===============================
@@ -35,6 +38,12 @@ new class extends Component {
     #[On('task-id-poli-proses-rj')]
     public function proses(int $rjNo, string $aksi): void
     {
+        Gate::authorize('pintu.task-id-poli-proses-rj'); // antrean.taskId, atau antrean.taskIdPenunjang (dicek datanya di bawah)
+        // antrean.taskIdPenunjang (Daftar RJ) hanya untuk kunjungan yang punya order lab/rad.
+        if (!auth()->user()->can('antrean.taskId') && !$this->punyaOrderPenunjang($rjNo)) {
+            throw new \Illuminate\Auth\Access\AuthorizationException();
+        }
+
         $this->rjNo = $rjNo;
 
         match ($aksi) {
@@ -55,6 +64,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskId4(): void
     {
+        Gate::authorize('pintu.task-id-poli-proses-rj');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;
@@ -131,6 +141,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskId5(): void
     {
+        Gate::authorize('pintu.task-id-poli-proses-rj');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;
@@ -193,6 +204,7 @@ new class extends Component {
     =============================== */
     public function prosesTaskidAntrean(): void
     {
+        Gate::authorize('pintu.task-id-poli-proses-rj');
         if (empty($this->rjNo)) {
             $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
             return;
@@ -215,6 +227,13 @@ new class extends Component {
         } catch (\Exception $e) {
             $this->dispatch('toast', type: 'error', message: 'Terjadi kesalahan: ' . $e->getMessage(), title: 'Error');
         }
+    }
+
+    /** Kunjungan punya order lab (non-batal) atau radiologi — sama dengan kolom lab_status/rad_status Daftar RJ. */
+    private function punyaOrderPenunjang(int $rjNo): bool
+    {
+        return DB::table('sktxn_checkuphdrs')->where('ref_no', $rjNo)->where('status_rjri', 'RJ')->where('checkup_status', '!=', 'B')->exists()
+            || DB::table('sktxn_rjrads')->where('rj_no', $rjNo)->exists();
     }
 };
 ?>

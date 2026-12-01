@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
@@ -10,11 +11,14 @@ use App\Http\Traits\BPJS\PcareTrait;
 use App\Support\Terminologi\AlergiSnomed;
 use App\Support\Terminologi\AlergiPcare;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, PcareTrait, WithRenderVersioningTrait, WithValidationToastTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari EMR; dipakai WHERE simpan
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -40,6 +44,7 @@ new class extends Component {
     #[On('open-rm-anamnesa-rj')]
     public function openAnamnesa($rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         if (empty($rjNo)) {
             return;
         }
@@ -369,6 +374,7 @@ new class extends Component {
     #[On('save-rm-anamnesa-rj')]
     public function save(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan data.');

@@ -1,15 +1,19 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked]
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
     public array $formEresepRacikan = [];
@@ -34,6 +38,7 @@ new class extends Component {
     #[On('open-eresep-racikan-rj')]
     public function openEresepRacikan(int $rjNo): void
     {
+        Gate::authorize('pintu.emr-rj.eresep.open');
         if (empty($rjNo)) {
             return;
         }
@@ -97,6 +102,7 @@ new class extends Component {
      =============================== */
     public function save(): void
     {
+        Gate::authorize('pintu.emr-rj.eresep.open');
         // 1. Read-only guard — selalu dengan toast
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form dalam mode read-only, tidak dapat menyimpan.');
@@ -138,6 +144,7 @@ new class extends Component {
      =============================== */
     public function addProduct(string $productId, string $productName, float $salesPrice): void
     {
+        Gate::authorize('eresep.tulis');
         $this->formEresepRacikan = [
             'productId' => $productId,
             'productName' => $productName,
@@ -162,6 +169,7 @@ new class extends Component {
      =============================== */
     public function insertProduct(): void
     {
+        Gate::authorize('eresep.tulis');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;
@@ -246,6 +254,7 @@ new class extends Component {
      =============================== */
     public function updateProduct(int $rjobatDtl, mixed $qty, string $dosis, ?string $catatan, ?string $catatanKhusus): void
     {
+        Gate::authorize('pintu.emr-rj.eresep.open');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;
@@ -307,6 +316,7 @@ new class extends Component {
      =============================== */
     public function removeProduct(int $rjObatDtl): void
     {
+        Gate::authorize('eresep.tulis');
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Form terkunci.');
             return;

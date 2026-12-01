@@ -1,7 +1,9 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -13,7 +15,9 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['kasir-rj'];
 
+    #[Locked]
     public bool $isFormLocked = false;
+    #[Locked] // prop dari modal Administrasi; dipakai WHERE posting/batal
     public ?int $rjNo = null;
     public array $dataDaftarPoliRJ = [];
 
@@ -61,7 +65,7 @@ new class extends Component {
     /* ===============================
      | LOAD KASIR RJ
      =============================== */
-    public function loadKasirRJ($rjNo): void
+    protected function loadKasirRJ($rjNo): void
     {
         $this->resetKasir();
         $this->rjNo = $rjNo;
@@ -186,6 +190,7 @@ new class extends Component {
      =============================== */
     public function postTransaksi(): void
     {
+        Gate::authorize('administrasi.posting');
         // 1. Read-only guard
         if ($this->isFormLocked) {
             $this->dispatch('toast', type: 'error', message: 'Pasien sudah pulang, transaksi terkunci.');
@@ -332,8 +337,8 @@ new class extends Component {
      =============================== */
     public function batalTransaksi(): void
     {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Tu'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan transaksi.');
+        if (!auth()->user()->can('administrasi.batalTransaksi')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk membatalkan transaksi.');
             return;
         }
 
@@ -406,6 +411,7 @@ new class extends Component {
      =============================== */
     public function transferKeUGD(): void
     {
+        Gate::authorize('pintu.emr-rj.administrasi.open'); // tanpa tombol di siklik (klinik tanpa UGD)
         if (!$this->rjNo) {
             $this->dispatch('toast', type: 'error', message: 'Data transaksi tidak ditemukan.');
             return;
@@ -549,8 +555,8 @@ new class extends Component {
      =============================== */
     public function batalTransferUGD(): void
     {
-        if (!auth()->user()->hasAnyRole(['Admin', 'Tu'])) {
-            $this->dispatch('toast', type: 'error', message: 'Hanya Admin dan TU yang dapat membatalkan transfer.');
+        if (!auth()->user()->can('administrasi.batalTransfer')) {
+            $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk membatalkan transfer.');
             return;
         }
 
@@ -771,23 +777,27 @@ new class extends Component {
             <div class="space-y-3">
                 <div class="flex items-center justify-between">
                     <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
-                    @can('administrasi.batalTransfer')
+                    @canany(['administrasi.batalTransfer', 'administrasi.batalTransaksi'])
                     <div class="flex gap-2">
                         @if ($txnStatus === 'I')
+                            @can('administrasi.batalTransfer')
                             <x-confirm-button variant="warning" :action="'batalTransferUGD()'" title="Batal Transfer UGD"
                                 message="Yakin ingin membatalkan transfer ke UGD? Data UGD yang dibuat dari transfer akan dihapus dan RJ kembali aktif. Hanya bisa jika UGD belum ada transaksi (obat/lab/tindakan/lain-lain/pembayaran)."
                                 confirmText="Ya, batalkan transfer" cancelText="Batal">
                                 Batal Transfer UGD
                             </x-confirm-button>
+                            @endcan
                         @else
+                            @can('administrasi.batalTransaksi')
                             <x-confirm-button variant="danger" :action="'batalTransaksi()'" title="Batal Transaksi"
                                 message="Yakin ingin membatalkan transaksi? Semua data pembayaran akan dihapus."
                                 confirmText="Ya, batalkan" cancelText="Batal">
                                 Batal Transaksi
                             </x-confirm-button>
+                            @endcan
                         @endif
                     </div>
-                    @endcan
+                    @endcanany
                 </div>
 
                 {{-- Keterangan status --}}
@@ -887,11 +897,13 @@ new class extends Component {
 
                 {{-- Tombol Post --}}
                 <div class="flex gap-2 pb-0.5">
+                    @can('administrasi.posting')
                     <x-primary-button wire:click="postTransaksi" wire:loading.attr="disabled"
                         wire:target="postTransaksi">
                         <span wire:loading.remove wire:target="postTransaksi">Post Transaksi</span>
                         <span wire:loading wire:target="postTransaksi"><x-loading /></span>
                     </x-primary-button>
+                    @endcan
 
                     {{-- "Transfer ke UGD" dihapus — klinik pratama tidak ada UGD --}}
                 </div>

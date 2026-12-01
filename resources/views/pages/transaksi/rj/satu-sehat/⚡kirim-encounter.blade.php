@@ -2,7 +2,9 @@
 // resources/views/pages/transaksi/rj/satu-sehat/kirim-encounter.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,7 @@ use App\Support\Terminologi\DischargeDispositionRJ;
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, EncounterTrait;
 
+    #[Locked]
     public ?string $rjNo = null;
     public ?string $encounterId = null;
     public bool $encounterInProgress = false;
@@ -129,6 +132,7 @@ new class extends Component {
 
     public function kirimForCurrent(): void
     {
+        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }
@@ -138,6 +142,7 @@ new class extends Component {
 
     public function finishForCurrent(): void
     {
+        Gate::authorize('satusehat.kirim');
         if (empty($this->rjNo)) {
             return;
         }
@@ -154,6 +159,7 @@ new class extends Component {
     #[On('ss-encounter-rj.kirim')]
     public function kirim(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         // Komponen ini dirender DUA KALI di modal (bagian 'kirim' di atas, 'selesai'
         // paling bawah) dan keduanya mendengar event yang sama. Tanpa penjaring ini
         // satu klik "Kirim Semua" memberangkatkan Encounter dua kali sekaligus, dan
@@ -168,6 +174,7 @@ new class extends Component {
 
     public function kirimInti(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         $satuSehat = null;
         try {
             $this->initializeSatuSehat();
@@ -252,6 +259,7 @@ new class extends Component {
     #[On('ss-encounter-rj.finish')]
     public function finish(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         // Cermin dari penjaring di kirim(): finish hanya dikerjakan instance kartu
         // penutup, supaya PUT Encounter tidak berangkat dua kali.
         if ($this->bagian === 'kirim') {
@@ -264,6 +272,7 @@ new class extends Component {
 
     public function finishInti(string $rjNo): void
     {
+        Gate::authorize('satusehat.kirim');
         try {
             $this->initializeSatuSehat();
             [$dataRJ, , $satuSehat] = $this->loadData($rjNo);

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -80,6 +81,7 @@ new class extends Component {
 
     public function openTelaah(int $hasEresep, string $rjNo): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaTelaah');
         if (!$hasEresep) {
             $this->dispatch('toast', type: 'error', message: 'E-Resep tidak ditemukan untuk pasien ini.');
             return;
@@ -89,6 +91,7 @@ new class extends Component {
 
     public function openAdministrasiPasien(string $rjNo): void
     {
+        Gate::authorize('transaksi.rj.antrian-apotek-rj.bukaAdministrasi');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 
@@ -579,6 +582,7 @@ new class extends Component {
                                             {{-- Masuk / Keluar Apotek — tombol Blade (BUKAN komponen Livewire per baris).
                                                  wire:click="$dispatch(...)" = aksi Livewire → host tangkap via #[On]. --}}
                                             <div class="flex space-x-1">
+                                                @can('transaksi.rj.antrian-apotek-rj.taskIdApotek')
                                                 <x-primary-button type="button"
                                                     wire:click="$dispatch('task-id-apotek-proses-rj', { rjNo: {{ $row->rj_no }}, aksi: '6' })"
                                                     class="!px-2 !py-1 text-xs" title="Klik untuk mencatat TaskId6 (Masuk Apotek)">
@@ -594,6 +598,7 @@ new class extends Component {
                                                     class="!px-2 !py-1 text-xs" title="Klik untuk mengambil TaskId Antrean">
                                                     TaskId Antrean
                                                 </x-primary-button>
+                                                @endcan
                                                 @can('antrean.batal')
                                                     <x-danger-button type="button"
                                                         wire:click="$dispatch('task-id-batal-proses-rj', { rjNo: {{ $row->rj_no }} })"
@@ -604,6 +609,7 @@ new class extends Component {
                                             </div>
 
                                             {{-- Telaah Resep & Obat (unified) --}}
+                                            @can('transaksi.rj.antrian-apotek-rj.bukaTelaah')
                                             @if ($row->telaah_resep_done && $row->telaah_obat_done)
                                                 <x-success-button
                                                     wire:click="openTelaah({{ $row->has_eresep }}, '{{ $row->rj_no }}')"
@@ -627,6 +633,7 @@ new class extends Component {
                                                     Telaah Resep &amp; Obat
                                                 </x-secondary-button>
                                             @endif
+                                            @endcan
 
                                             {{-- Menu aksi (titik-tiga) — kepala menu menyebut pasiennya sekali --}}
                                             <x-dropdown position="left" width="w-[320px]">
@@ -648,7 +655,7 @@ new class extends Component {
                                                             jalur="Apotek" />
 
                                                         {{-- Administrasi — Admin | Perawat | Apotek --}}
-                                                        @hasanyrole('Admin|Perawat|Apotek')
+                                                        @can('transaksi.rj.antrian-apotek-rj.bukaAdministrasi')
                                                             <x-dropdown-link href="#"
                                                                 wire:click.prevent="openAdministrasiPasien('{{ $row->rj_no }}')"
                                                                 class="px-3 py-2 text-sm rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/40">
@@ -669,7 +676,7 @@ new class extends Component {
                                                                     </span>
                                                                 </div>
                                                             </x-dropdown-link>
-                                                        @endhasanyrole
+                                                        @endcan
 
                                                         <x-dropdown-link href="#"
                                                             wire:click.prevent="cetakEresep('{{ $row->rj_no }}')"

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -88,6 +89,7 @@ new class extends Component {
 
     public function openAdministrasiPasien(string $rjNo): void
     {
+        Gate::authorize('transaksi.rj.antrian-kasir-rj.bukaAdministrasi');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 
@@ -653,7 +655,7 @@ new class extends Component {
                                                                 jalur="Kasir" />
 
                                                             {{-- Administrasi — Admin | Tu | Kasir --}}
-                                                            @hasanyrole('Admin|Tu|Kasir')
+                                                            @can('transaksi.rj.antrian-kasir-rj.bukaAdministrasi')
                                                                 <x-dropdown-link href="#"
                                                                     wire:click.prevent="openAdministrasiPasien('{{ $row->rj_no }}')"
                                                                     class="px-3 py-2 text-sm rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/40">
@@ -674,7 +676,7 @@ new class extends Component {
                                                                         </span>
                                                                     </div>
                                                                 </x-dropdown-link>
-                                                            @endhasanyrole
+                                                            @endcan
 
                                                         </div>
                                                     </x-slot>

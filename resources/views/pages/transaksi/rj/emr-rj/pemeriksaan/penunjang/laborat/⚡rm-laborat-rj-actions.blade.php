@@ -2,8 +2,10 @@
 // resources/views/pages/transaksi/rj/emr-rj/pemeriksaan/penunjang/laborat/rm-laborat-rj-actions.blade.php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
@@ -20,6 +22,7 @@ new class extends Component {
     /* =======================
      | Props dari parent
      * ======================= */
+    #[Locked] // prop dari EMR; dipakai WHERE simpan
     public string $rjNo = '';
     public bool $disabled = false;
 
@@ -124,6 +127,7 @@ new class extends Component {
      =============================== */
     public function kirimLaboratorium(): void
     {
+        Gate::authorize('pintu.emr-rj.rekam-medis.open');
         // 1. Guard: tidak ada item dipilih
         if (empty($this->selectedItems)) {
             $this->dispatch('toast', type: 'warning', message: 'Pilih minimal satu item pemeriksaan.');

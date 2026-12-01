@@ -15,12 +15,14 @@
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Computed;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 
 new class extends Component {
     use EmrRJTrait;
 
+    #[Locked] // diisi server di bukaRincian()
     public string $rjNo = '';
     public array $dataRJ = [];
     public array $node = [];

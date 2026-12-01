@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -88,16 +89,19 @@ new class extends Component {
      * ------------------------- */
     public function openRekamMedis(string $rjNo): void
     {
+        Gate::authorize('emr.buka');
         $this->dispatch('emr-rj.rekam-medis.open', rjNo: $rjNo);
     }
 
     public function openModulDokumen(int $rjNo): void
     {
+        Gate::authorize('dokumen.buka');
         $this->dispatch('emr-rj.modul-dokumen.open', rjNo: $rjNo);
     }
 
     public function openAdministrasiPasien(string $rjNo): void
     {
+        Gate::authorize('administrasi.buka');
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
     }
 
