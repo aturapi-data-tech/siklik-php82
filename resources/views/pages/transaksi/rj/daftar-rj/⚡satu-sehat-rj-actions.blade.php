@@ -34,16 +34,23 @@ new class extends Component {
         'encounter',
         'condition',
         'observation',
+        'head-to-toe',
         'procedure',
         'medication-request',
         'chief-complaint',
+        'riwayat-perjalanan',
         'allergy',
         'medication-dispense',   // butuh medicationRequestItems dari langkah medication-request
         'lab',
         'radiologi',
+        'clinical-impression',
+        'penilaian',
         'nyeri-kesadaran',
+        'status-psikologis',
         'telaah-resep',
+        'rencana-tindak-lanjut',
         'encounter-selesai',     // butuh conditionIds (Encounter.diagnosis wajib)
+        'resume-medis',          // Composition merangkum resource yang SUDAH terkirim — paling akhir (pola sirus)
     ];
 
     /** Sisa langkah yang belum dijalankan; kosong = tidak ada rantai berjalan. */
@@ -297,12 +304,16 @@ new class extends Component {
                             wire:key="ss-condition-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-observation :rjNo="$rjNo"
                             wire:key="ss-observation-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-head-to-toe :rjNo="$rjNo"
+                            wire:key="ss-head-to-toe-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-procedure :rjNo="$rjNo"
                             wire:key="ss-procedure-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-medication-request :rjNo="$rjNo"
                             wire:key="ss-medication-request-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-chief-complaint :rjNo="$rjNo"
                             wire:key="ss-chief-complaint-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-riwayat-perjalanan :rjNo="$rjNo"
+                            wire:key="ss-riwayat-perjalanan-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-allergy :rjNo="$rjNo"
                             wire:key="ss-allergy-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-medication-dispense :rjNo="$rjNo"
@@ -311,10 +322,18 @@ new class extends Component {
                             wire:key="ss-lab-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-radiologi :rjNo="$rjNo"
                             wire:key="ss-radiologi-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-clinical-impression :rjNo="$rjNo"
+                            wire:key="ss-clinical-impression-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-penilaian :rjNo="$rjNo"
+                            wire:key="ss-penilaian-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-nyeri-kesadaran :rjNo="$rjNo"
                             wire:key="ss-nyeri-kesadaran-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-status-psikologis :rjNo="$rjNo"
+                            wire:key="ss-status-psikologis-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-telaah-resep :rjNo="$rjNo"
                             wire:key="ss-telaah-resep-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-rencana-tindak-lanjut :rjNo="$rjNo"
+                            wire:key="ss-rencana-tindak-lanjut-rj-{{ $rjNo ?? 'none' }}" />
 
                         {{-- Kartu penutup melebar SATU BARIS PENUH: langkah terakhir rantai,
                              jadi menyelipkannya di tengah baris grid akan mengaburkan urutannya.
@@ -323,6 +342,8 @@ new class extends Component {
                         <div class="md:col-span-2 xl:col-span-3 space-y-3">
                             <livewire:pages::transaksi.rj.satu-sehat.kirim-encounter :rjNo="$rjNo" bagian="selesai"
                                 wire:key="ss-encounter-selesai-rj-{{ $rjNo ?? 'none' }}" />
+                            <livewire:pages::transaksi.rj.satu-sehat.kirim-resume-medis :rjNo="$rjNo"
+                                wire:key="ss-resume-medis-rj-{{ $rjNo ?? 'none' }}" />
                         </div>
                     </div>
                 </div>
