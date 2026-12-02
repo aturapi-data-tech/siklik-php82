@@ -14,12 +14,12 @@ Menu **Keuangan → Tutup Buku Tahunan** punya tiga tab:
 |---|---|
 | **Saldo Akun (Kas & Neraca)** | saldo semua akun neraca: kas, piutang, persediaan, uang muka, hutang, modal |
 | **Stok** | saldo stok per barang (medis / non-medis) + HPP per barang |
-| **Hutang Supplier PBF** | sisa hutang per supplier |
+| **Hutang & DP Supplier PBF** | sisa hutang dan saldo uang muka (DP) per supplier |
 
 **Mulai dari tab Ringkasan.** Pilih tahun yang ditutup; tabel memperlihatkan semua yang akan dipindahkan dari saldo akhir
 ke saldo awal tahun berikutnya, beserta jumlah baris **Sama / Beda / Baru** dan statusnya (*Sudah sesuai*, *Perlu
 diproses*, atau *Periksa dulu*). Tombol **Buka** membawa ke tab yang bersangkutan. Di bawahnya tercantum yang **tidak**
-diproses di tutup buku (piutang pasien RJ, saldo DP, HPP) beserta alasannya.
+diproses di tutup buku (piutang pasien RJ, HPP) beserta alasannya.
 
 ![Ringkasan tutup buku](img/204-tutup-buku-ringkasan.jpg)
 
@@ -52,7 +52,9 @@ Tab **Stok**: pilih Medis / Non-Medis. Saldo awal baru = saldo awal + mutasi tah
 
 ![Tutup buku stok](img/199-tutup-buku-stok.jpg)
 
-Tab **Hutang Supplier PBF**: hutang awal + pembelian − pembayaran (termasuk yang dibayar dari uang muka/DP).
+Tab **Hutang & DP Supplier PBF**: hutang awal + pembelian − pembayaran (termasuk yang dibayar dari uang muka/DP).
+Di kolom kanan ikut disimpan **saldo DP**: DP awal + setor − dipakai bayar nota. Dengan begitu saldo DP tahun berikutnya
+cukup dihitung dari saldo awal ini, tidak menjumlah ulang semua tahun. Opname DP tidak ikut di sini (dihitung terpisah).
 
 ![Tutup buku hutang](img/200-tutup-buku-hutang.jpg)
 
@@ -77,7 +79,3 @@ tidak sama dengan hasil hitung transaksi. Sebelum menimpa:
 1. Awal Januari, setelah Desember lengkap → **Tutup Buku Tahunan**
 2. Tiap tab: pilih tahun → **Hitung** → periksa Sama/Baru/Beda → **Proses**
 3. *Beda* → selidiki dulu, timpa hanya bila yakin
-
----
-
-Berikutnya: [Bagian 23 — Laporan Kunjungan & Pendapatan](23-laporan-manajemen.md).

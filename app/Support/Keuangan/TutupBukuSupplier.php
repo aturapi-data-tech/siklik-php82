@@ -13,16 +13,20 @@ use Illuminate\Support\Facades\DB;
  *                        − Σ (cashout_value + cashout_value_topup) tahun T (SKTXN_CASHOUTHDRS yang punya rincian
  *                          ke nota bukan A/F; bagian _topup = dibayar dari saldo DP, sejak 2026-12-02)
  *
+ *   SAH_VALUE_TOP (T+1) = saldo DP awal T + Σ setor DP tahun T − Σ cashout_value_topup tahun T   (pola sirus)
+ *                        — TANPA opname DP (dijumlah terpisah oleh SaldoDpSupplier, supaya tak dobel).
+ *
  * Ditulis sebagai dua query terpisah (padanan dua cabang SKVIEW_IOHUTANGS) lalu dijumlah di PHP.
- * Saldo DP supplier TIDAK ditutup buku (tanpa sah_value_top — App\Support\Keuangan\SaldoDpSupplier menjumlah semua
- * transaksi DP). siklik juga tak punya saldo awal hutang non-medis
+ * Saldo awal DP dipakai SaldoDpSupplier sehingga saldo DP tidak menjumlah semua tahun.
+ * siklik tak punya saldo awal hutang non-medis
  * (tak ada SKTXN_SALDOAWALHUTANGSNON) → hanya PBF. Piutang (PROSES_PIUTANG Forms) belum di-port.
  */
 final class TutupBukuSupplier
 {
     /**
      * @return array<int, array{suppId: string, nama: string, hutangAwal: float, beli: float, bayar: float,
-     *   hutangBaru: float, ada: bool, hutangLama: ?float, status: string}>
+     *   hutangBaru: float, dpAwal: float, setor: float, pakaiDp: float, dpBaru: float,
+     *   ada: bool, hutangLama: ?float, dpLama: ?float, status: string}>
      */
     public static function pratinjau(int $tahun): array
     {
@@ -49,17 +53,25 @@ final class TutupBukuSupplier
               GROUP BY a.supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
 
         $awal = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $thn)->pluck('sah_value', 'supp_id');
-        $tersimpan = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $berikut)->pluck('sah_value', 'supp_id');
+        $tersimpan = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $berikut)
+            ->get(['supp_id', 'sah_value', 'sah_value_top'])->keyBy(fn ($r) => (string) $r->supp_id);
+        $dp = SaldoDpSupplier::bahanTutupBuku(SaldoDpSupplier::JENIS_PBF, $tahun);
 
         return DB::table('skmst_suppliers')->orderBy('supp_name')->get(['supp_id', 'supp_name'])
-            ->map(function ($supplier) use ($beli, $bayar, $awal, $tersimpan) {
+            ->map(function ($supplier) use ($beli, $bayar, $awal, $tersimpan, $dp) {
                 $id = (string) $supplier->supp_id;
                 $hutangAwal = (float) ($awal[$id] ?? 0);
                 $nilaiBeli = (float) ($beli[$id] ?? 0);
                 $nilaiBayar = (float) ($bayar[$id] ?? 0);
                 $hutangBaru = round($hutangAwal + $nilaiBeli - $nilaiBayar, 2);
                 $ada = $tersimpan->has($id);
-                $hutangLama = $ada ? round((float) $tersimpan[$id], 2) : null;
+                $hutangLama = $ada ? round((float) $tersimpan[$id]->sah_value, 2) : null;
+                // NULL = baris ditulis sebelum kolom DP ada; setara 0 (SaldoDpSupplier lalu menjumlah semua transaksi).
+                $dpLama = $ada && $tersimpan[$id]->sah_value_top !== null ? round((float) $tersimpan[$id]->sah_value_top, 2) : null;
+                $dpAwal = (float) ($dp[$id]['awal'] ?? 0);
+                $setor = (float) ($dp[$id]['setor'] ?? 0);
+                $pakaiDp = (float) ($dp[$id]['pakai'] ?? 0);
+                $dpBaru = round($dpAwal + $setor - $pakaiDp, 2);
 
                 return [
                     'suppId' => $id,
@@ -68,9 +80,14 @@ final class TutupBukuSupplier
                     'beli' => round($nilaiBeli, 2),
                     'bayar' => round($nilaiBayar, 2),
                     'hutangBaru' => $hutangBaru,
+                    'dpAwal' => round($dpAwal, 2),
+                    'setor' => round($setor, 2),
+                    'pakaiDp' => round($pakaiDp, 2),
+                    'dpBaru' => $dpBaru,
                     'ada' => $ada,
                     'hutangLama' => $hutangLama,
-                    'status' => ! $ada ? 'baru' : (self::sama($hutangLama, $hutangBaru) ? 'sama' : 'beda'),
+                    'dpLama' => $dpLama,
+                    'status' => ! $ada ? 'baru' : (self::sama($hutangLama, $hutangBaru) && self::sama($dpLama ?? 0.0, $dpBaru) ? 'sama' : 'beda'),
                 ];
             })->all();
     }
@@ -84,7 +101,7 @@ final class TutupBukuSupplier
     /**
      * Tulis saldo awal T+1 (update baris beda, insert baris baru). Satu transaksi.
      *
-     * @return array{tahunBaru: string, diubah: int, dibuat: int, sama: int, sebelum: array<string, ?float>}
+     * @return array{tahunBaru: string, diubah: int, dibuat: int, sama: int, sebelum: array<string, array{0: ?float, 1: ?float}>}
      */
     public static function proses(int $tahun): array
     {
@@ -102,14 +119,15 @@ final class TutupBukuSupplier
                     continue;
                 }
                 if ($baris['ada']) {
-                    $sebelum[$baris['suppId']] = $baris['hutangLama'];
+                    $sebelum[$baris['suppId']] = [$baris['hutangLama'], $baris['dpLama']];
                     DB::table('sktxn_saldoawalhutangs')->where('supp_id', $baris['suppId'])->where('sah_year', $berikut)
-                        ->update(['sah_value' => $baris['hutangBaru']]);
+                        ->update(['sah_value' => $baris['hutangBaru'], 'sah_value_top' => $baris['dpBaru']]);
                     $diubah++;
 
                     continue;
                 }
-                DB::table('sktxn_saldoawalhutangs')->insert(['sah_year' => $berikut, 'supp_id' => $baris['suppId'], 'sah_value' => $baris['hutangBaru']]);
+                DB::table('sktxn_saldoawalhutangs')->insert(['sah_year' => $berikut, 'supp_id' => $baris['suppId'],
+                    'sah_value' => $baris['hutangBaru'], 'sah_value_top' => $baris['dpBaru']]);
                 $dibuat++;
             }
 

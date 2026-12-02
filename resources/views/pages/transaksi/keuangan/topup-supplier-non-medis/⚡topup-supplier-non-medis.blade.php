@@ -8,7 +8,7 @@
  *   - Jurnal "BAYAR DIMUKA NON MEDIS" (JurnalCabang): kas cara bayar berkurang, uang muka (1153) bertambah
  *
  * Beda dengan sirus: kas sumber = cara bayar (CB_ID) + KASIR_ID dari profil user (pola Pembayaran
- * Hutang Non-Medis siklik); kas keluar siklik tidak bershift; tidak ada saldo awal DP dari Forms; supplier
+ * Hutang Non-Medis siklik); kas keluar siklik tidak bershift; saldo awal DP belum ada (tak ada tabel saldo awal hutang non-medis); supplier
  * siklik tidak dibedakan medis/non-medis.
  *
  * Saldo DP = App\Support\Keuangan\SaldoDpSupplier (satu rumus untuk semua layar):

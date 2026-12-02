@@ -14,7 +14,9 @@ bersufiks `NONS` (`sktxn_rcvhdrnons`, `sktxn_cashouthdrnons`, `sktxn_cashouthdrt
 - Kas sumber = **cara bayar** `CB_ID` (`skacc_carabayars.acc_id`), petugas = `KASIR_ID`
   (`auth()->user()->kasir_id`, divalidasi aktif di `skmst_kasirs`). Sirus memakai `acc_id` + `emp_id` + `shift`;
   siklik **tidak punya shift** di kas keluar.
-- Saldo DP **tanpa saldo awal Forms** (`SAH_VALUE_TOP` tidak ada): DP baru ada di siklik sejak 2 Des 2026.
+- Saldo DP PBF = `SAH_VALUE_TOP` tahun terakhir (ditulis **Tutup Buku Hutang**, kolom baru 2 Des 2026) + setor − pakai sejak
+  1 Jan tahun itu + Σ SEMUA opname — pola sirus. `SAH_VALUE_TOP` TANPA opname (jangan dimasukkan: opname dobel). Baris
+  `SAH_VALUE_TOP` NULL (ditulis sebelum kolom ada) diabaikan → semua transaksi. Non-medis tak punya tabel saldo awal → semua transaksi.
 - `skmst_suppliers` tak punya tanda medis/nonmedis → tak ada filter jenis supplier.
 
 ## Tabel
