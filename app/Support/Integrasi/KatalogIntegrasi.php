@@ -58,7 +58,8 @@ final class KatalogIntegrasi
                     'bpjs.antrian.timeout' => ['label' => 'Timeout (detik)', 'env' => 'ANTRIAN_HTTP_TIMEOUT', 'tipe' => 'angka'],
                     'bpjs.antrean_fktp.username' => ['label' => 'Username WS masuk', 'env' => 'ANTREAN_USERNAME', 'tipe' => 'teks'],
                     'bpjs.antrean_fktp.password' => ['label' => 'Password WS masuk', 'env' => 'ANTREAN_PASSWORD', 'tipe' => 'rahasia'],
-                    'bpjs.antrean_fktp.jwt_secret' => ['label' => 'JWT secret WS masuk', 'env' => 'BPJS_JWT_SECRET', 'tipe' => 'rahasia'],
+                    'bpjs.antrean_fktp.jwt_secret' => ['label' => 'JWT secret WS masuk', 'env' => 'BPJS_JWT_SECRET', 'tipe' => 'rahasia', 'acak' => true,
+                        'ket' => 'Kunci tanda tangan token milik klinik (tidak diserahkan ke BPJS). Min. 32 karakter — kosong = API Mobile JKN menolak. Pakai "Buat acak".'],
                 ],
             ],
             'icare' => [

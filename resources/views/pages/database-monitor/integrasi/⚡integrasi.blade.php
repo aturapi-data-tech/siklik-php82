@@ -61,6 +61,17 @@ new class extends Component {
             ->keyBy('kunci')->map(fn ($r) => "{$r->updated_by} · {$r->waktu}")->all();
     }
 
+    /** Isi kolom rahasia ber-'acak' dengan nilai acak 64 karakter — tersimpan saat Simpan ditekan. */
+    #[Authorize('database-monitor.integrasi.ubah')]
+    public function buatAcak(string $kunci): void
+    {
+        if (empty(KatalogIntegrasi::kolom()[$kunci]['acak'])) {
+            return;
+        }
+        $this->isian[self::kode($kunci)] = \Illuminate\Support\Str::random(64);
+        $this->dispatch('toast', type: 'info', message: 'Nilai acak 64 karakter dibuat — tekan Simpan pada grup ini supaya berlaku.');
+    }
+
     #[Authorize('database-monitor.integrasi.ubah')]
     public function simpanGrup(string $grup): void
     {
@@ -208,6 +219,11 @@ new class extends Component {
                                         :type="$def['tipe'] === 'rahasia' ? 'password' : ($def['tipe'] === 'angka' ? 'number' : 'text')"
                                         autocomplete="off"
                                         :placeholder="$def['tipe'] === 'rahasia' ? ($rahasiaTerisi ? '•••••• terisi — ketik untuk mengganti' : 'belum diisi') : ''" />
+                                    @if (!empty($def['acak']))
+                                        @can('database-monitor.integrasi.ubah')
+                                            <x-secondary-button type="button" wire:click="buatAcak('{{ $kunci }}')" class="mt-1 !py-1 !px-2 text-xs">Buat acak</x-secondary-button>
+                                        @endcan
+                                    @endif
                                 @endif
 
                                 <p class="mt-0.5 text-[11px] text-gray-400">

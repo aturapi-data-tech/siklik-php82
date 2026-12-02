@@ -130,7 +130,10 @@ return [
         'username'   => env('ANTREAN_USERNAME'),
         'password'   => env('ANTREAN_PASSWORD'),
         // Kunci penanda tangan JWT yang diterbitkan klinik untuk BPJS.
-        'jwt_secret' => env('BPJS_JWT_SECRET', 'siklik-fktp-fallback-change-me'),
+        // TANPA nilai bawaan: secret bawaan yang diketahui umum = siapa pun bisa memalsukan token.
+        // Kosong / < 32 karakter → /api/auth menolak (TraitJWTAntreanFktp::secretSiap). Isi di
+        // Sistem → Pengaturan Integrasi → BPJS Antrean FKTP (tombol "Buat acak").
+        'jwt_secret' => env('BPJS_JWT_SECRET'),
     ],
 
     /*

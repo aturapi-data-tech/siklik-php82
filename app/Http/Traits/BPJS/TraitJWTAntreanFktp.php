@@ -136,6 +136,17 @@ trait TraitJWTAntreanFktp
         return (string) config('bpjs.antrean_fktp.jwt_secret');
     }
 
+    /**
+     * JWT secret layak pakai: ≥ 32 karakter dan bukan bawaan lama yang pernah tertulis di kode.
+     * Belum siap → token tak diterbitkan & tak diterima (fail closed).
+     */
+    public function secretSiap(): bool
+    {
+        $secret = $this->privateKey();
+
+        return strlen($secret) >= 32 && $secret !== 'siklik-fktp-fallback-change-me';
+    }
+
     private function payloadtoken($username): array
     {
         return [
@@ -163,7 +174,7 @@ trait TraitJWTAntreanFktp
      */
     public function createToken($username, $password)
     {
-        if ($this->checkUser($username, $password)) {
+        if ($this->secretSiap() && $this->checkUser($username, $password)) {
             return $this->encode_jwt($this->payloadtoken($username), $this->privateKey());
         }
         return 'x';
@@ -181,6 +192,9 @@ trait TraitJWTAntreanFktp
      */
     public function cektoken($token)
     {
+        if (!$this->secretSiap()) {
+            return ['metadata' => ['message' => 'Layanan belum siap: JWT secret WS masuk belum diatur di klinik.', 'code' => 201]];
+        }
         try {
             if ($this->decode_jwt($token, $this->privateKey(), ['HS256'])) {
                 return true;

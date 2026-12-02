@@ -87,6 +87,9 @@ class AntreanFktpController extends Controller
         if (!$username || !$password) {
             return $this->sendError($request, 'Username / password tidak boleh kosong', 201);
         }
+        if (!$this->secretSiap()) {
+            return $this->sendError($request, 'Layanan belum siap: JWT secret WS masuk belum diatur di klinik.', 201);
+        }
 
         $token = $this->createToken($username, $password);
         if ($token === 'x') {
