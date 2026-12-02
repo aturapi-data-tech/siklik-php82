@@ -27,6 +27,9 @@ Di EMR → **Plan — Perencanaan** → tab **Tindak Lanjut**, dokter memilih **
 | **4** | **Rujuk Vertikal** | Panel **Rujukan Berbasis Kompetensi** (bagian 3) |
 | 6, A | Rujuk Horizontal, Rujuk APS | **Belum tersedia** — pilihan dinonaktifkan |
 
+Pasien **gawat darurat** atau yang perlu **dirawat inap** di RS memakai panel tersendiri — **Rujukan IGD / Rawat
+Inap ke RS** (bagian 3b), langsung ke SATUSEHAT tanpa BPJS, apa pun Status Pulang-nya.
+
 ![Status pulang Rujuk Vertikal](img/113-status-pulang-rujuk.jpg)
 
 > ⏳ **Rujuk Horizontal / APS belum didukung.** Untuk sementara **semua rujukan dibuat lewat Rujukan Berbasis
@@ -136,6 +139,50 @@ Dibatalkan, rincian tiap rujukan, dan cetak ulang surat.
 
 ---
 
+## 3b. Rujukan IGD / Rawat Inap ke RS (SATUSEHAT)
+
+Untuk pasien yang harus **segera dibawa ke IGD** atau perlu **dirawat inap** di rumah sakit. Jalurnya **langsung
+SATUSEHAT** (Rujukan Berbasis Kompetensi versi FHIR — sama dengan sirus, sisi klinik pengirim): tidak lewat PCare,
+tidak tergantung Status Pulang BPJS.
+
+**Prasyarat** (panel menampilkan yang masih kurang): Encounter kunjungan sudah terkirim ke SATUSEHAT, IHS pasien
+dan IHS dokter terisi.
+
+EMR → Tindak Lanjut → kartu **Rujukan IGD / Rawat Inap** → **Buat Rujukan**.
+
+![Kartu rujukan IGD / Rawat Inap](img/126-rujukan-igd-ranap-kartu.jpg)
+
+Di modal:
+
+| Langkah | Yang dilakukan |
+|---|---|
+| **1. Tujuan & kriteria** | Pilih **IGD** atau **Rawat Inap**, diagnosa rujukan (bawaan: diagnosa pertama EMR), lalu **Ambil Kriteria**. IGD: centang pertanyaan gawat darurat yang sesuai. Rawat Inap: pilih **satu** kriteria (Terapi / Tindakan Medis + ICD-9-CM / Upaya Diagnosis), **Kelompok Layanan** dan **Layanan** |
+| **2. Kandidat RS** | Wilayah bawaan dari Pengaturan Integrasi (Tulungagung) → **Cari Kandidat** → **Cek Kandidat** → pilih RS (jarak, waktu tempuh, strata, ketersediaan tempat tidur) |
+| **3. Tugas rujukan** | **Kirim Tugas Rujukan** ke RS terpilih, lalu **Cek Status** sampai RS menjawab *diterima* (ditolak → pilih RS lain; RS yang menolak tidak ditawarkan lagi) |
+| **4. Terbitkan** | Isi tanggal rencana kunjungan → **Kirim Rujukan** → No. Rujukan SATUSEHAT terbit |
+
+![Kriteria gawat darurat](img/127-rujukan-igd-ranap-kriteria.jpg)
+
+![Kandidat RS](img/128-rujukan-igd-ranap-kandidat.jpg)
+
+![Tugas rujukan diterima RS](img/129-rujukan-igd-ranap-diterima.jpg)
+
+![Rujukan terkirim](img/130-rujukan-igd-ranap-terkirim.jpg)
+
+Sesudah terbit: **Cetak Surat Rujukan** (format sama dengan rujukan rawat jalan; baris Layanan & Kelompok Layanan,
+kriteria = pertanyaan IGD yang dijawab *Ya* atau kriteria ranap terpilih). **Batalkan** menutup tugas rujukan di
+SATUSEHAT.
+
+![Surat rujukan IGD](img/131-surat-rujukan-igd.jpg)
+
+Ke SATUSEHAT, Encounter kunjungan ini mencatat cara keluar **dirujuk ke faskes lain** (IGD/rawat inap + nama RS +
+nomor rujukan).
+
+> 🧪 **Latihan tanpa jaringan:** Pengaturan Integrasi → SATUSEHAT → **Mode simulasi Rujukan IGD/Ranap (FHIR)**.
+> Jawaban tiruan (RS *CONTOH*, nomor berawalan 999, tugas otomatis diterima). Matikan lagi sesudah latihan.
+
+---
+
 ## 4. Bridging PCare
 
 Menu **Bridging PCare** (`/bridging/pcare`) — satu layar untuk memantau dan melengkapi kiriman PCare.
@@ -187,8 +234,9 @@ Cek status kepesertaan BPJS dengan **No. Kartu** (13 digit) atau NIK.
 1. Dokter mengisi **Status Pulang** di EMR → Tindak Lanjut
 2. **Pulang biasa** → Kirim BPJS → **Kirim Kunjungan PCare**
 3. **Dirujuk** → status **4** → **Buat Rujukan**: Ambil Kriteria → Cari Kandidat → pilih → **Kirim Rujukan** → Cetak Surat
-4. Rujuk Horizontal/APS: belum tersedia — pakai Rujukan Kompetensi
-5. Pantau di **Bridging PCare** & **Rujukan Keluar**
+4. **Gawat darurat / rawat inap RS** → *Rujukan IGD / Rawat Inap* → kriteria → kandidat → tugas diterima → **Kirim Rujukan** → Cetak Surat
+5. Rujuk Horizontal/APS: belum tersedia — pakai Rujukan Kompetensi
+6. Pantau di **Bridging PCare** & **Rujukan Keluar**
 
 ---
 

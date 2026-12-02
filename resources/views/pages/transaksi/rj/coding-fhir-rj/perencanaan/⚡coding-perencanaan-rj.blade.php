@@ -37,7 +37,7 @@ new class extends Component {
         $keterangan = trim((string) ($tindakLanjut['keteranganTindakLanjut'] ?? ''));
         $kdStatusPulang = EmrPcare::statusPulang($dataRJ);
         $namaTindakLanjut = trim((string) ($tindakLanjut['tindakLanjut'] ?? ''));
-        $caraKeluar = DischargeDispositionRJ::dariStatusPulang($kdStatusPulang, (array) ($dataRJ['rujukanKompetensi']['hasil'] ?? []));
+        $caraKeluar = DischargeDispositionRJ::dariKunjungan($dataRJ);
 
         $prognosis = \App\Support\Terminologi\Prognosis::snomed($dataRJ);
         $kondisiPulang = trim((string) ($perencanaan['kondisiPulang']['kondisiPulang'] ?? ''));

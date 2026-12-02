@@ -28,6 +28,34 @@ final class DischargeDispositionRJ
     ];
 
     /**
+     * Cara keluar satu kunjungan: Rujukan IGD / Rawat Inap jalur FHIR SATUSEHAT yang SUDAH terbit
+     * (node rujukanKompetensiFhir.hasil.noRujukanSatuSehat) didahulukan — pasien jelas meninggalkan
+     * klinik ke RS lain apa pun Status Pulang BPJS-nya; selain itu dari Status Pulang + hasil RBKP.
+     */
+    public static function dariKunjungan(array $dataRJ): ?array
+    {
+        $fhir = (array) ($dataRJ['rujukanKompetensiFhir'] ?? []);
+        $nomorFhir = trim((string) ($fhir['hasil']['noRujukanSatuSehat'] ?? ''));
+        if ($nomorFhir !== '') {
+            $jalur = ($fhir['jalur'] ?? '') === 'ranap' ? 'rawat inap' : 'IGD';
+
+            return [
+                'coding' => [[
+                    'system' => 'http://terminology.hl7.org/CodeSystem/discharge-disposition',
+                    'code' => 'other-hcf',
+                    'display' => 'Other healthcare facility',
+                ]],
+                'text' => 'Dirujuk ke ' . $jalur . ' ' . trim((string) ($fhir['hasil']['tujuanNama'] ?? 'RS')) . ' — No. Rujukan SATUSEHAT ' . $nomorFhir,
+            ];
+        }
+
+        return self::dariStatusPulang(
+            \App\Support\Pcare\EmrPcare::statusPulang($dataRJ),
+            (array) ($dataRJ['rujukanKompetensi']['hasil'] ?? []),
+        );
+    }
+
+    /**
      * @param  string|null $kdStatusPulang  kode BPJS dari Tindak Lanjut EMR
      * @param  array       $rujukan         node rujukanKompetensi.hasil (boleh kosong)
      * @return array|null  CodeableConcept; null bila kode kosong/tak dikenal (jangan menebak)

@@ -337,10 +337,8 @@ new class extends Component {
 
             // Cara keluar dari Tindak Lanjut (kode BPJS) → HL7 discharge-disposition. Rujukan RBKP
             // membawa No. Rujukan SATUSEHAT di text. Kode tak dikenal → tanpa elemen (jangan menebak).
-            $caraKeluar = DischargeDispositionRJ::dariStatusPulang(
-                EmrPcare::statusPulang($dataRJ),
-                (array) ($dataRJ['rujukanKompetensi']['hasil'] ?? [])
-            );
+            // Rujukan IGD / Rawat Inap jalur FHIR yang sudah terbit didahulukan → other-hcf + nama RS.
+            $caraKeluar = DischargeDispositionRJ::dariKunjungan($dataRJ);
             if ($caraKeluar !== null) {
                 $encounterTersimpan['hospitalization']['dischargeDisposition'] = $caraKeluar;
             }

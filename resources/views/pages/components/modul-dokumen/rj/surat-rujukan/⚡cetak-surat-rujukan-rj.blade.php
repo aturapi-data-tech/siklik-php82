@@ -341,6 +341,86 @@ new class extends Component {
 
         return $teks === '' ? [] : [$teks . $keteranganIcd9];
     }
+
+    /* ══════════════════════════════════════════════
+     | SURAT RUJUKAN IGD / RAWAT INAP — jalur FHIR langsung SATUSEHAT
+     | (node rujukanKompetensiFhir, panel ⚡rm-rujukan-kompetensi-fhir-rj-actions).
+     | Kerangka & tampilan SAMA dengan surat SRBK; isian rujukan diterjemahkan ke
+     | bentuk node rujukanKompetensi supaya susunData() & blade print dipakai bersama.
+     ══════════════════════════════════════════════ */
+    #[On('cetak-surat-rujukan-fhir-rj.open')]
+    #[Authorize('pintu.cetak-surat-rujukan-rj.open')]
+    public function openFhir(string $rjNo): mixed
+    {
+        $this->rjNo = $rjNo;
+        $dataRJ = $this->findDataRJ($rjNo);
+        $fhir = (array) ($dataRJ['rujukanKompetensiFhir'] ?? []);
+        $hasil = (array) ($fhir['hasil'] ?? []);
+
+        if (empty($dataRJ) || trim((string) ($hasil['noRujukanSatuSehat'] ?? '')) === '') {
+            $this->dispatch('toast', type: 'error',
+                message: 'Rujukan IGD/Rawat Inap belum terkirim — surat baru bisa dicetak setelah nomor Rujukan SATUSEHAT terbit.');
+            return null;
+        }
+
+        $pasienData = $this->findDataMasterPasien($dataRJ['regNo'] ?? '');
+        if (empty($pasienData)) {
+            $this->dispatch('toast', type: 'error', message: 'Data pasien tidak ditemukan.');
+            return null;
+        }
+
+        $keRanap = ($fhir['jalur'] ?? '') === 'ranap';
+        $kelompok = (string) ($fhir['kelompokLayananKode'] ?? '');
+        $rujukan = [
+            'kodeDiagnosa' => $fhir['kodeDiagnosa'] ?? '',
+            'diagnosaDesc' => $fhir['diagnosaDesc'] ?? '',
+            'estimasiRujuk' => $fhir['tglRencanaKunjungan'] ?? '',
+            'namaSpesialis' => $keRanap ? 'Rawat Inap' : 'Instalasi Gawat Darurat (IGD)',
+            'kodeSubSpesialis' => $fhir['specialityCode'] ?? '',
+            'namaSubSpesialis' => $fhir['specialityDisplay'] ?? '',
+            'kodeSarana' => $kelompok,
+            'namaSarana' => $kelompok !== '' ? \App\Support\Rujukan\RujukanFhirOptions::kelompokLayananDisplay($kelompok) : '',
+            'catatan' => $fhir['deskripsi'] ?? '',
+        ];
+        $hasil['tujuanSatuSehat'] = $hasil['tujuanOrgId'] ?? '';
+
+        $data = $this->susunData($dataRJ, $pasienData['pasien'] ?? [], $rujukan, $hasil);
+        $data['resume']['kriteria'] = $this->daftarKriteriaFhir($fhir);
+        $data['label'] = ['subSpesialis' => 'Layanan', 'sarana' => 'Kelompok Layanan'];
+
+        set_time_limit(300);
+
+        $pdf = Pdf::loadView(
+            'pages.components.modul-dokumen.rj.surat-rujukan.cetak-surat-rujukan-rj-print',
+            ['data' => $data],
+        )->setPaper('A4');
+
+        return response()->streamDownload(
+            fn() => print $pdf->output(),
+            'surat-rujukan-' . ($keRanap ? 'ranap' : 'igd') . '-' . ($dataRJ['regNo'] ?? $rjNo) . '-' . $hasil['noRujukanSatuSehat'] . '.pdf',
+        );
+    }
+
+    /** Kriteria yang dikirim: IGD = pertanyaan gawat darurat yang dijawab Ya; ranap = satu kriteria terpilih. */
+    private function daftarKriteriaFhir(array $fhir): array
+    {
+        if (($fhir['jalur'] ?? '') !== 'ranap') {
+            $pertanyaan = (array) ($fhir['pertanyaanIgdServer'] ?? []) + \App\Support\Rujukan\RujukanFhirOptions::PERTANYAAN_IGD;
+
+            return collect((array) ($fhir['kriteriaIgd'] ?? []))
+                ->filter()
+                ->keys()
+                ->map(fn ($linkId) => (string) ($pertanyaan[$linkId] ?? $linkId))
+                ->values()
+                ->all();
+        }
+
+        $kunci = (string) ($fhir['kriteriaPilih'] ?? '');
+        $teks = (string) ($fhir['kriteriaServer'][$kunci]['text'] ?? (\App\Support\Rujukan\RujukanFhirOptions::KRITERIA_RANAP[$kunci] ?? $kunci));
+        $icd9 = trim((string) ($fhir['kriteriaIcd9'] ?? ''));
+
+        return $teks === '' ? [] : [$teks . ($kunci === 'tindakan' && $icd9 !== '' ? ' — ' . $icd9 : '')];
+    }
 };
 ?>
 <div></div>

@@ -332,3 +332,31 @@ selagi cons ID belum terbit.
 
 Header `X-authorization` dan absennya `http_payload` adalah dua beda yang paling mudah
 menjebak saat menyalin kode dari sirus ke sini.
+
+## Rujukan IGD / Rawat Inap — jalur FHIR langsung SATUSEHAT (2 Des 2026)
+
+Rujuk ke **IGD** atau **rawat inap** RS tidak lewat PCare-SISRUTE, melainkan FHIR langsung SATUSEHAT, diport dari
+sirus-php82 (`feat/rujukan-antar-rs`) **hanya sisi perujuk**. Dasar FKTP memakai jalur ini: grup "SATUSEHAT Rujukan X
+PCare X VClaim" (FKTP/puskesmas post Bundle CarePlan+Task ke RS untuk ranap/IGD).
+
+| Langkah | Resource |
+|---|---|
+| 1. Pra Permintaan | `POST Task` `referral-pre-request` → contained Questionnaire: IGD 5 pertanyaan (`000001`–`000005`), ranap Terapi/Tindakan Medis/Upaya Diagnosis (linkId per diagnosa) |
+| 2. Kandidat | `POST Task` `request-referral-candidate` (Q100 kriteria + Q101 wilayah `valueCoding`) → `GET Task?_id=` output[] Organization + providerAtribute |
+| 3. Tugas rujukan | `POST` Bundle transaction Task `referral-approval` + CarePlan → `GET` keputusan `accepted`/`rejected` |
+| 4. Terbit | `POST ServiceRequest` → identifier `referral-number-satusehat` |
+| Batal | `PATCH Task` status `cancelled` (JSON Patch) |
+
+Berkas: `app/Http/Traits/SATUSEHAT/SatuSehatRujukanTrait.php`, panel
+`emr-rj/rujukan-kompetensi/⚡rm-rujukan-kompetensi-fhir-rj-actions`, `App\Support\Rujukan\RujukanFhirOptions` /
+`RujukanFhirTampil` / `RujukanKompetensiStatus`, komponen `x-rujukan-kompetensi.fhir-*`, cetak
+`cetak-surat-rujukan-fhir-rj.open` (blade print sama dengan SRBK), node JSON `rujukanKompetensiFhir`.
+
+Beda dengan sirus: `config('satusehat.*')` bukan `env()`; log `web_log_status` tanpa `http_payload` (payload di kolom
+`response`); Kelompok Layanan dipilih manual (saran per diagnosa sirus berasal dari VClaim/FKRTL); wilayah bawaan
+dari `bpjs.sisrute.wilayah_*`; cara keluar Encounter (`DischargeDispositionRJ::dariKunjungan`) = `other-hcf` bila
+nomor rujukan FHIR sudah terbit.
+
+**Simulasi:** `satusehat.rujukan_simulasi` (env `SATUSEHAT_RUJUKAN_SIMULASI`, juga di Pengaturan Integrasi) →
+`App\Support\SatuSehat\RujukanFhirSimulasi`: RS *CONTOH*, nomor berawalan 999, tugas otomatis diterima, state di cache.
+Uji: `tests/Feature/RujukanFhirSimulasiTest.php`. **Belum diuji ke SATUSEHAT nyata.**

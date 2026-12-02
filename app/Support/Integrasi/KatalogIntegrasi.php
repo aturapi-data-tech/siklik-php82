@@ -91,6 +91,7 @@ final class KatalogIntegrasi
                     'satusehat.organization_id' => ['label' => 'Organization ID', 'env' => 'SATUSEHAT_ORGANIZATION_ID', 'tipe' => 'teks'],
                     'satusehat.organization_name' => ['label' => 'Nama Organisasi', 'env' => 'SATUSEHAT_ORGANIZATION_NAME', 'tipe' => 'teks'],
                     'satusehat.timeout' => ['label' => 'Timeout (detik)', 'env' => 'SATUSEHAT_HTTP_TIMEOUT', 'tipe' => 'angka'],
+                    'satusehat.rujukan_simulasi' => ['label' => 'Mode simulasi Rujukan IGD/Ranap (FHIR)', 'env' => 'SATUSEHAT_RUJUKAN_SIMULASI', 'tipe' => 'bool'],
                     'satusehat.pj_lab_dr_id' => ['label' => 'Dokter PJ Laboratorium (dr_id)', 'env' => 'SATUSEHAT_PJ_LAB_DR_ID', 'tipe' => 'teks'],
                     'satusehat.pj_radiologi_dr_id' => ['label' => 'Dokter PJ Radiologi (dr_id)', 'env' => 'SATUSEHAT_PJ_RADIOLOGI_DR_ID', 'tipe' => 'teks'],
                 ],

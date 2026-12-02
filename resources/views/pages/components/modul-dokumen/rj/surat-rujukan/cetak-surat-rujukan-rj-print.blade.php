@@ -118,12 +118,12 @@
                 <td>{{ $data['tujuan']['alamat'] ?: '-' }}</td>
             </tr>
             <tr>
-                <td style="padding:1px 0;">Sub Spesialis</td>
+                <td style="padding:1px 0;">{{ $data['label']['subSpesialis'] ?? 'Sub Spesialis' }}</td>
                 <td>:</td>
                 <td>{{ $data['layanan']['subSpesialis'] ?: '-' }}</td>
             </tr>
             <tr>
-                <td style="padding:1px 0;">Sarana</td>
+                <td style="padding:1px 0;">{{ $data['label']['sarana'] ?? 'Sarana' }}</td>
                 <td>:</td>
                 <td>{{ $data['layanan']['sarana'] ?: '-' }}</td>
             </tr>
@@ -172,7 +172,7 @@
                 <td style="{{ $sel }}">Kriteria Rujukan</td>
                 <td style="{{ $sel }}" colspan="3">
                     @forelse ($data['resume']['kriteria'] as $baris)
-                        {{ $baris }}
+                        {{ $baris }}@if (!$loop->last)<br>@endif
                     @empty
                         -
                     @endforelse
@@ -392,8 +392,8 @@
                         ({{ $data['tujuan']['kode'] }})
                     @endif
                     <br>
-                    Sub Spesialis: {{ $data['layanan']['subSpesialis'] ?: '-' }} &nbsp;&nbsp;
-                    Sarana: {{ $data['layanan']['sarana'] ?: '-' }}
+                    {{ $data['label']['subSpesialis'] ?? 'Sub Spesialis' }}: {{ $data['layanan']['subSpesialis'] ?: '-' }} &nbsp;&nbsp;
+                    {{ $data['label']['sarana'] ?? 'Sarana' }}: {{ $data['layanan']['sarana'] ?: '-' }}
                 </td>
             </tr>
 

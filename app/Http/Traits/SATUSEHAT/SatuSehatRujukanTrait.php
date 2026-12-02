@@ -1,0 +1,1234 @@
+<?php
+
+namespace App\Http\Traits\SATUSEHAT;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use App\Support\Rujukan\RujukanFhirOptions as RujukanKompetensiOptions;
+use App\Support\SatuSehat\RujukanFhirSimulasi;
+
+/**
+ * SATUSEHAT Rujukan (SRBK) — jalur FHIR LANGSUNG untuk rujuk ke IGD & Rawat Inap RS, versi FKTP.
+ * Diport dari sirus-php82 (branch feat/rujukan-antar-rs) 2 Des 2026 — HANYA sisi PERUJUK: kotak masuk
+ * RS tujuan (Task masuk, terima/tolak, ServiceRequest masuk) tidak ada di klinik pratama.
+ * Rujukan rawat jalan ke poli RS TIDAK lewat sini (lewat BPJS pcare-sisrute-rest, PcareSisruteTrait).
+ * FKTP memakai jalur ini: grup "SATUSEHAT Rujukan X PCare X VClaim" 10/09/26 (FKTP mengirim tugas
+ * rujukan ranap ke beberapa RS) & 08/10/26 (puskesmas post bundle CarePlan+Task ke 3 RS).
+ *
+ * Beda dengan sirus: konfigurasi lewat config('satusehat.*') (nilai .env langsung mati setelah
+ * config:cache); log web_log_status siklik TANPA kolom http_payload (payload disimpan di kolom
+ * response, key payload); mode simulasi config('satusehat.rujukan_simulasi') →
+ * App\Support\SatuSehat\RujukanFhirSimulasi.
+ *
+ * Alur (Postman "30. Use Case - Rujukan Pasien V30062026"):
+ *   1. POST Task referral-pre-request            → pra permintaan kandidat
+ *   2. POST Task request-referral-candidate      → pencarian kandidat (Q100 kriteria + Q101 wilayah)
+ *   3. GET  Task?_id=...                         → poll kandidat di output[]
+ *   4. POST Bundle Task+CarePlan referral-approval → tugas rujukan ke faskes tujuan (Task.owner = tujuan)
+ *   5. POST ServiceRequest                       → rujukan; sukses = identifier referral-number-satusehat
+ *
+ * Sisi FASKES TUJUAN (kotak masuk, lihat §7 di bawah):
+ *   6. GET   Task?owner=<org kita>&code=referral-approval-request&_include=Task:based-on
+ *   7. PATCH Task/<id>                           → status completed + output accepted/rejected
+ *
+ * Jebakan terdokumentasi (docs/rujukan-kompetensi.md §3):
+ * - Task.identifier.value WAJIB unik SETIAP POST, termasuk retry (reuse → response
+ *   tanpa contained/output yang menyesatkan, atau "Found duplicate: Task").
+ * - Jejaring wilayah pakai valueCoding (valueString = 0 kandidat); kode wilayah tanpa titik.
+ * - Jangan meng-echo extension providerAtribute kandidat ke resource yang dikirim.
+ * - Field kosong jangan dikirim (validator menolak objek/field kosong).
+ * - Memakai env SATUSEHAT_* yang sama dengan modul SATUSEHAT lain (satu blok, ganti
+ *   lingkungan dgn mengomentari blok prod/dto di .env — pola yang sama dipakai VCLAIM,
+ *   ANTRIAN, ICARE, APLICARES). Token di-cache terpisah ('satusehat_rujukan_access_token')
+ *   supaya menyegarkan token rujukan tidak mengganggu modul lain.
+ */
+trait SatuSehatRujukanTrait
+{
+    /* ═══════════════════════════════════════
+     | TOKEN & REQUEST
+    ═══════════════════════════════════════ */
+    protected function rujukanAccessToken()
+    {
+        if ($this->rujukanSimulasi()) {
+            return 'simulasi';
+        }
+
+        return Cache::remember('satusehat_rujukan_access_token', 3500, function () {
+            $url = config('satusehat.auth_url') . "accesstoken?grant_type=client_credentials";
+
+            $response = Http::timeout(10)
+                ->withHeaders(['Content-Type' => 'application/x-www-form-urlencoded'])
+                ->asForm()
+                ->post($url, [
+                    'client_id' => config('satusehat.client_id'),
+                    'client_secret' => config('satusehat.secret_id'),
+                ]);
+
+            if ($response->successful()) {
+                return $response->json()['access_token'];
+            }
+
+            throw new \Exception('Gagal ambil token SATUSEHAT Rujukan: ' . $response->body());
+        });
+    }
+
+    /**
+     * Request FHIR rujukan. Return ['code' => int, 'body' => array|string] —
+     * TIDAK melempar pada 4xx/5xx supaya komponen bisa memetakan pesan error.
+     * Payload & response mentah terekam di web_log_status.
+     */
+    protected function rujukanRequest(string $method, string $endpoint, ?array $data = null, string $contentType = 'application/json'): array
+    {
+        $url = config('satusehat.base_url') . ltrim($endpoint, '/');
+
+        // Mode simulasi: jawaban tiruan staging, TANPA jaringan (tetap tercatat [SIMULASI] di log).
+        if ($this->rujukanSimulasi()) {
+            $data = is_array($data) ? $this->rujukanHapusTeksKosong($data) : $data;
+            $hasil = RujukanFhirSimulasi::jawab($method, $endpoint, $data);
+            $this->logRujukan('[SIMULASI] ' . $url, $hasil['code'], 0.0,
+                is_string($hasil['body']) ? $hasil['body'] : json_encode($hasil['body'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                $data !== null ? json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null);
+
+            return $hasil;
+        }
+
+        try {
+            $token = $this->rujukanAccessToken();
+        } catch (\Throwable $e) {
+            $this->logRujukan($url, 0, null, $e->getMessage(), null);
+            return ['code' => 0, 'body' => $e->getMessage()];
+        }
+
+        try {
+            $client = Http::timeout(10)->connectTimeout(3)->withToken($token);
+            if (strtolower($method) === 'get') {
+                $response = $client->get($url);
+            } else {
+                // display/text kosong dibuang: FHIR menolak string kosong, dan nilai
+                // ini diisi dinamis (nama kandidat/pasien/dokter) yang bisa kosong.
+                $data = is_array($data) ? $this->rujukanHapusTeksKosong($data) : $data;
+                $response = $client
+                    ->withHeaders(['Content-Type' => $contentType])
+                    ->withBody(json_encode($data), $contentType)
+                    ->send(strtoupper($method), $url);
+            }
+        } catch (\Throwable $e) {
+            $this->logRujukan($url, 0, null, $e->getMessage(), $data !== null ? json_encode($data) : null);
+            return ['code' => 0, 'body' => 'Koneksi SATUSEHAT gagal: ' . $e->getMessage()];
+        }
+
+        $this->logRujukan(
+            $url,
+            $response->status(),
+            $response->transferStats?->getTransferTime(),
+            $response->body(),
+            $response->transferStats?->getRequest()?->getBody()?->__toString()
+        );
+
+        return ['code' => $response->status(), 'body' => $response->json() ?? $response->body()];
+    }
+
+    /**
+     * Buang kunci `display` dan `text` yang isinya string kosong/spasi, rekursif.
+     * Hanya dua kunci itu — keduanya opsional di semua resource FHIR yang kita
+     * kirim; kunci lain dibiarkan supaya kesalahan data tetap terlihat di validator.
+     */
+    protected function rujukanHapusTeksKosong(array $data): array
+    {
+        foreach ($data as $kunci => $nilai) {
+            if (is_array($nilai)) {
+                $data[$kunci] = $this->rujukanHapusTeksKosong($nilai);
+            } elseif (in_array($kunci, ['display', 'text'], true) && is_string($nilai) && trim($nilai) === '') {
+                unset($data[$kunci]);
+            }
+        }
+        return $data;
+    }
+
+    /** Mode simulasi rujukan FHIR (latihan tanpa jaringan). */
+    protected function rujukanSimulasi(): bool
+    {
+        return (bool) config('satusehat.rujukan_simulasi', false);
+    }
+
+    /**
+     * web_log_status siklik TIDAK punya kolom http_payload (sirus punya) — payload & response
+     * dibungkus satu JSON di kolom response, pola yang sama dengan PcareSisruteTrait::sisruteCatatLog.
+     * Log adalah bukti, bukan syarat: gagal menulis log tidak menggagalkan rujukan.
+     */
+    private function logRujukan(string $url, ?int $code, ?float $requestTransferTime, ?string $responseBody, ?string $payload): void
+    {
+        $respon = json_decode((string) $responseBody, true);
+        try {
+            DB::table('web_log_status')->insert([
+                'code' => $code,
+                'date_ref' => Carbon::now(config('app.timezone')),
+                'response' => json_encode([
+                    'response' => $respon ?? $responseBody,
+                    'payload' => $payload !== null ? (json_decode($payload, true) ?? $payload) : null,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'http_req' => $url,
+                'requestTransferTime' => $requestTransferTime,
+            ]);
+        } catch (\Throwable $kesalahan) {
+            report($kesalahan);
+        }
+    }
+
+    protected function rujukanOrgId(): string
+    {
+        return (string) config('satusehat.organization_id');
+    }
+
+    private function rujukanNowIso(): string
+    {
+        return Carbon::now('UTC')->format('Y-m-d\TH:i:sP');
+    }
+
+    /**
+     * Tanggal rencana kunjungan (dd/mm/yyyy dari form) → ISO 8601 zona WIB,
+     * dipakai ServiceRequest.occurrenceDateTime.
+     *
+     * Jamnya sengaja 00:00 waktu setempat mengikuti contoh resmi: yang dijanjikan
+     * ke faskes tujuan adalah TANGGAL layanan, bukan jam persis. Tanggal tak
+     * terbaca → kembalikan string kosong supaya pemanggil jatuh ke now(), bukan
+     * diam-diam mengirim epoch 1970.
+     */
+    protected function rujukanTanggalRencanaIso(?string $tanggal): string
+    {
+        $tanggal = trim((string) $tanggal);
+        if ($tanggal === '') {
+            return '';
+        }
+
+        // checkdate() DULU, jangan bersandar pada Carbon::createFromFormat: mode
+        // lenient-nya menggulung tanggal mustahil tanpa melempar — '31/02/2026'
+        // berubah diam-diam jadi 3 Maret, dan rujukan terkirim dengan tanggal
+        // rencana yang tidak pernah diketik petugas.
+        if (!preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', $tanggal, $bagian)) {
+            return '';
+        }
+        [, $hari, $bulan, $tahun] = $bagian;
+        if (!checkdate((int) $bulan, (int) $hari, (int) $tahun)) {
+            return '';
+        }
+
+        try {
+            return Carbon::create((int) $tahun, (int) $bulan, (int) $hari, 0, 0, 0, config('app.timezone'))
+                ->format('Y-m-d\TH:i:sP');
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /* ═══════════════════════════════════════
+     | 1. TASK PRA PERMINTAAN RUJUKAN
+     | $konteks: jalur ('ranap'|'igd'), identifier, encounterId, diagnosaKode, diagnosaDesc
+     |
+     | Beda ranap vs IGD di Postman V30062026: jalur IGD menambah input
+     | "Management procedure" 119270007 → 385868005 Emergency treatment
+     | management SEBELUM primary-diagnosis; ranap hanya primary-diagnosis.
+    ═══════════════════════════════════════ */
+    protected function rujukanTaskPraPermintaan(array $konteks): array
+    {
+        $now = $this->rujukanNowIso();
+        $input = [];
+        if (($konteks['jalur'] ?? 'ranap') === 'igd') {
+            $input[] = [
+                'type' => ['coding' => [[
+                    'system' => 'http://snomed.info/sct',
+                    'code' => '119270007',
+                    'display' => 'Management procedure',
+                ]]],
+                'valueCoding' => [
+                    'system' => 'http://snomed.info/sct',
+                    'code' => '385868005',
+                    'display' => 'Emergency treatment management',
+                ],
+            ];
+        }
+        $input[] = [
+            'type' => ['coding' => [[
+                'system' => 'http://terminology.kemkes.go.id',
+                'code' => 'primary-diagnosis',
+                'display' => 'Primary Diagnosis',
+            ]]],
+            'valueCoding' => [
+                'system' => 'http://hl7.org/fhir/sid/icd-10',
+                'code' => $konteks['diagnosaKode'],
+                'display' => $konteks['diagnosaDesc'],
+            ],
+        ];
+        $task = [
+            'resourceType' => 'Task',
+            'identifier' => [[
+                'system' => 'http://sys-ids.kemkes.go.id/task/' . $this->rujukanOrgId(),
+                'value' => $konteks['identifier'],
+            ]],
+            'status' => 'requested',
+            'intent' => 'instance-order',
+            'priority' => 'routine',
+            'code' => ['coding' => [[
+                'system' => 'http://terminology.kemkes.go.id',
+                'code' => 'referral-pre-request',
+                'display' => 'Referral pre request',
+            ]]],
+            'authoredOn' => $now,
+            'lastModified' => $now,
+            'requester' => ['reference' => 'Organization/' . $this->rujukanOrgId()],
+            'owner' => ['reference' => 'Organization/' . $this->rujukanOrgId()],
+            'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+            'input' => $input,
+        ];
+
+        return $this->rujukanRequest('POST', 'Task', $task);
+    }
+
+    /* ═══════════════════════════════════════
+     | 2. TASK PENCARIAN KANDIDAT
+     | $konteks: jalur ('ranap'|'igd'), identifier, encounterId, patientUuid,
+     |     diagnosaKode, diagnosaDesc, wilayah{kodePropinsi,namaPropinsi,kodeKabupaten,namaKabupaten},
+     |     kriteria — ranap: {terapi:bool, tindakanIcd9:string, upayaDiagnosis:bool}
+     |               — igd:   {q1..q5: bool} (5 pertanyaan GAWAT DARURAT)
+     |     kriteriaServer — ranap saja: hasil rujukanKriteriaRanapDariPraPermintaan()
+     |     diagnosaSekunderKode/Desc (opsional)
+    ═══════════════════════════════════════ */
+    protected function rujukanTaskPencarianKandidat(array $konteks): array
+    {
+        $now = $this->rujukanNowIso();
+        $idKriteria = 'qr-kriteria-' . $konteks['identifier'];
+        $idArea = 'qr-area-' . $konteks['identifier'];
+
+        // ── Q100 kriteria — struktur beda per jalur (Postman V30062026)
+        if ($konteks['jalur'] === 'igd') {
+            // Pertanyaan dari Questionnaire balasan Pra Permintaan
+            // (rujukanPertanyaanIgdDariPraPermintaan); daftar resmi hanya cadangan.
+            $pertanyaanIgd = !empty($konteks['pertanyaanIgdServer'])
+                ? $konteks['pertanyaanIgdServer']
+                : RujukanKompetensiOptions::PERTANYAAN_IGD;
+            $itemQ100 = [[
+                'linkId' => '0',
+                'text' => 'GAWAT DARURAT',
+                'item' => collect($pertanyaanIgd)->map(fn($teks, $linkId) => [
+                    'linkId' => $linkId,
+                    'text' => $teks,
+                    'answer' => [['valueBoolean' => (bool) ($konteks['kriteria'][$linkId] ?? false)]],
+                ])->values()->all(),
+            ]];
+        } else {
+            // Ranap: linkId & teks item DINAMIS per ICD-10 — diambil dari
+            // Questionnaire balasan Pra Permintaan ($konteks['kriteriaServer'],
+            // lihat rujukanKriteriaRanapDariPraPermintaan). linkId contoh Postman
+            // (3216/3215/3214) hanya sah untuk I61.9; diagnosa lain ditolak
+            // "linkId … tidak valid" sebagai OperationOutcome ber-HTTP 201.
+            // Tindakan Medis: valueString "" TIDAK sah di FHIR (string wajib
+            // berisi) dan bisa terbaca "dua kriteria terisi" → kandidat kosong
+            // tanpa pesan. Kosong = item dikirim TANPA answer (bukan string kosong).
+            $tindakanIcd9 = trim((string) ($konteks['kriteria']['tindakanIcd9'] ?? ''));
+            $jawaban = [
+                'terapi' => (bool) ($konteks['kriteria']['terapi'] ?? false),
+                'upaya' => (bool) ($konteks['kriteria']['upayaDiagnosis'] ?? false),
+            ];
+            $itemQ100 = [];
+            foreach ($konteks['kriteriaServer'] ?? [] as $kunci => $itemServer) {
+                $item = ['linkId' => $itemServer['linkId'], 'text' => $itemServer['text']];
+                if ($kunci === 'tindakan') {
+                    if ($tindakanIcd9 !== '') {
+                        $item['answer'] = [['valueString' => $tindakanIcd9]];
+                    }
+                } else {
+                    $item['answer'] = [['valueBoolean' => $jawaban[$kunci]]];
+                }
+                $itemQ100[] = $item;
+            }
+        }
+
+        // ── Q101 jejaring wilayah — WAJIB valueCoding, kode tanpa titik
+        $itemQ101 = [[
+            'linkId' => '1',
+            'text' => 'Jejaring wilayah rujukan',
+            'item' => [
+                [
+                    'linkId' => '1.1',
+                    'text' => 'Provinsi',
+                    'answer' => [['valueCoding' => [
+                        'system' => 'http://sys-ids.kemkes.go.id/administrative-area',
+                        'code' => $konteks['wilayah']['kodePropinsi'],
+                        'display' => $konteks['wilayah']['namaPropinsi'],
+                    ]]],
+                ],
+                [
+                    'linkId' => '1.2',
+                    'text' => 'Kabupaten/Kota',
+                    'answer' => [['valueCoding' => [
+                        'system' => 'http://sys-ids.kemkes.go.id/administrative-area',
+                        'code' => $konteks['wilayah']['kodeKabupaten'],
+                        'display' => $konteks['wilayah']['namaKabupaten'],
+                    ]]],
+                ],
+            ],
+        ]];
+
+        $managementProcedure = $konteks['jalur'] === 'igd'
+            ? ['code' => '385868005', 'display' => 'Emergency treatment management']
+            : ['code' => '737481003', 'display' => 'Inpatient care management'];
+
+        $input = [
+            [
+                'type' => ['coding' => [[
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => 'referral-criteria',
+                    'display' => 'Referral Criteria',
+                ]]],
+                'valueReference' => ['reference' => '#' . $idKriteria, 'display' => 'Referral Criteria Response'],
+            ],
+            [
+                'type' => ['coding' => [[
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => 'area',
+                    'display' => 'Area',
+                ]]],
+                'valueReference' => ['reference' => '#' . $idArea, 'display' => 'Jejaring Wilayah Rujukan'],
+            ],
+            [
+                'type' => ['coding' => [[
+                    'system' => 'http://snomed.info/sct',
+                    'code' => '119270007',
+                    'display' => 'Management procedure',
+                ]]],
+                'valueCoding' => array_merge(['system' => 'http://snomed.info/sct'], $managementProcedure),
+            ],
+            [
+                'type' => ['coding' => [[
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => 'primary-diagnosis',
+                    'display' => 'Primary Diagnosis',
+                ]]],
+                'valueCoding' => [
+                    'system' => 'http://hl7.org/fhir/sid/icd-10',
+                    'code' => $konteks['diagnosaKode'],
+                    'display' => $konteks['diagnosaDesc'],
+                ],
+            ],
+        ];
+        if (!empty($konteks['diagnosaSekunderKode'])) {
+            $input[] = [
+                'type' => ['coding' => [[
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => 'secondary-diagnosis',
+                    'display' => 'Secondary diagnosis',
+                ]]],
+                'valueCoding' => [
+                    'system' => 'http://hl7.org/fhir/sid/icd-10',
+                    'code' => $konteks['diagnosaSekunderKode'],
+                    'display' => $konteks['diagnosaSekunderDesc'] ?? '',
+                ],
+            ];
+        }
+
+        // Kelompok Layanan — variabel playbook v6.0 (Lampiran 4). Mempersempit
+        // kandidat ke faskes yang melayani kelompok itu. Opsional: kalau petugas
+        // tidak memilih, jangan kirim — kelompok yang salah menyaring kandidat
+        // secara diam-diam, dan itu lebih buruk daripada tidak menyaring.
+        if (!empty($konteks['kelompokLayananKode'])) {
+            $input[] = [
+                'type' => ['coding' => [[
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => 'TK000562',
+                    'display' => 'Kelompok Layanan',
+                ]]],
+                'valueCoding' => [
+                    'system' => 'http://terminology.kemkes.go.id',
+                    'code' => $konteks['kelompokLayananKode'],
+                    'display' => RujukanKompetensiOptions::kelompokLayananDisplay($konteks['kelompokLayananKode']),
+                ],
+            ];
+        }
+
+        $task = [
+            'resourceType' => 'Task',
+            'contained' => [
+                [
+                    'resourceType' => 'QuestionnaireResponse',
+                    'id' => $idKriteria,
+                    'questionnaire' => 'https://fhir.kemkes.go.id/Questionnaire/Q100',
+                    'status' => 'completed',
+                    'subject' => ['reference' => 'Patient/' . $konteks['patientUuid']],
+                    'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+                    'item' => $itemQ100,
+                ],
+                [
+                    'resourceType' => 'QuestionnaireResponse',
+                    'id' => $idArea,
+                    'questionnaire' => 'https://fhir.kemkes.go.id/Questionnaire/Q101',
+                    'status' => 'completed',
+                    'subject' => ['reference' => 'Patient/' . $konteks['patientUuid']],
+                    'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+                    'item' => $itemQ101,
+                ],
+            ],
+            'identifier' => [[
+                'system' => 'http://sys-ids.kemkes.go.id/task/' . $this->rujukanOrgId(),
+                'value' => $konteks['identifier'],
+            ]],
+            'status' => 'requested',
+            'intent' => 'instance-order',
+            'priority' => 'routine',
+            'code' => ['coding' => [[
+                'system' => 'http://terminology.kemkes.go.id',
+                'code' => 'request-referral-candidate',
+                'display' => 'Request for referral candidate',
+            ]]],
+            'for' => ['reference' => 'Patient/' . $konteks['patientUuid']],
+            'authoredOn' => $now,
+            'lastModified' => $now,
+            'requester' => ['reference' => 'Organization/' . $this->rujukanOrgId()],
+            'owner' => ['reference' => 'Organization/' . $this->rujukanOrgId()],
+            'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+            'input' => $input,
+        ];
+
+        return $this->rujukanRequest('POST', 'Task', $task);
+    }
+
+    /* ═══════════════════════════════════════
+     | 3. GET TASK (poll kandidat / status) + parser kandidat
+    ═══════════════════════════════════════ */
+    protected function rujukanGetTask(string $taskId): array
+    {
+        return $this->rujukanRequest('GET', 'Task?_id=' . urlencode($taskId));
+    }
+
+    /**
+     * Ambil resource Task pertama dari response GET (Bundle searchset atau resource langsung).
+     */
+    /**
+     * Kriteria ranap dari Questionnaire "Kriteria Rujukan" yang di-contained
+     * balasan Task Pra Permintaan: ['terapi'|'tindakan'|'upaya' => {linkId, text}].
+     * linkId DAN teks-nya per ICD-10 (K56.7: Terapi 67627, Tindakan Medis 42718,
+     * Upaya Diagnosis 17809; teks "Terapi", di contoh Postman "Terapy/Pengobatan").
+     * Kunci yang tak ada = diagnosa itu memang tidak punya kriteria tersebut.
+     */
+    protected function rujukanKriteriaRanapDariPraPermintaan($body): array
+    {
+        $kuesioner = collect(is_array($body) ? $body['contained'] ?? [] : [])->firstWhere('resourceType', 'Questionnaire');
+        $kriteria = [];
+        foreach ($kuesioner['item'] ?? [] as $item) {
+            $teks = (string) ($item['text'] ?? '');
+            $linkId = (string) ($item['linkId'] ?? '');
+            $kunci = match (true) {
+                stripos($teks, 'terap') !== false => 'terapi',
+                stripos($teks, 'tindakan') !== false => 'tindakan',
+                stripos($teks, 'upaya') !== false => 'upaya',
+                default => null,
+            };
+            if ($kunci !== null && $linkId !== '') {
+                $kriteria[$kunci] = ['linkId' => $linkId, 'text' => $teks];
+            }
+        }
+
+        return $kriteria;
+    }
+
+    /**
+     * Pertanyaan GAWAT DARURAT dari Questionnaire balasan Pra Permintaan jalur IGD:
+     * [linkId => teks], dari item grup (linkId "0") — saat ini 000001–000005.
+     */
+    protected function rujukanPertanyaanIgdDariPraPermintaan($body): array
+    {
+        $kuesioner = collect(is_array($body) ? $body['contained'] ?? [] : [])->firstWhere('resourceType', 'Questionnaire');
+        $pertanyaan = [];
+        foreach ($kuesioner['item'] ?? [] as $grup) {
+            foreach ($grup['item'] ?? [] as $item) {
+                $linkId = (string) ($item['linkId'] ?? '');
+                if ($linkId !== '') {
+                    $pertanyaan[$linkId] = (string) ($item['text'] ?? '');
+                }
+            }
+        }
+
+        return $pertanyaan;
+    }
+
+    /**
+     * Penolakan yang datang sebagai sukses HTTP: Task Pra Permintaan & Pencarian
+     * Kandidat bisa berbalas 201 berisi OperationOutcome (mis. "linkId … tidak
+     * valid"). Tanpa pemeriksaan ini panel menyangka kandidat "belum keluar".
+     */
+    protected function rujukanOperationOutcomeGagal($body): string
+    {
+        if (!is_array($body) || ($body['resourceType'] ?? '') !== 'OperationOutcome') {
+            return '';
+        }
+        $issue = collect($body['issue'] ?? [])->first(fn($issue) => in_array($issue['severity'] ?? '', ['error', 'fatal'], true));
+        if (!$issue) {
+            return '';
+        }
+        $pesan = (string) ($issue['diagnostics'] ?? ($issue['details']['text'] ?? ($issue['code'] ?? 'ditolak')));
+
+        return preg_replace('/;\s*resource=.*$/s', '', $pesan);
+    }
+
+    protected function rujukanTaskDariResponse($body): ?array
+    {
+        if (!is_array($body)) {
+            return null;
+        }
+        if (($body['resourceType'] ?? '') === 'Task') {
+            return $body;
+        }
+        foreach ($body['entry'] ?? [] as $entry) {
+            if (($entry['resource']['resourceType'] ?? '') === 'Task') {
+                return $entry['resource'];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Parse kandidat faskes dari Task.output[] — tiap kandidat membawa extension
+     * providerAtribute (distance, estimated-time, strata, bpjs-code, kemkes-code,
+     * bed-availability). Parser toleran terhadap variasi bentuk.
+     *
+     * `bed-availability` BERULANG, satu per jenis ruang, dan bersarang satu lapis
+     * lebih dalam dari atribut lain (log staging 10/11/26):
+     *   { url: bed-availability, extension: [ category "Non Intensif"|"Intensif"|"isolasi",
+     *     name "Kelas I"|"ICU"|..., total, occupied, available (valueInteger) ] }
+     * Dulu dibaca sebagai nilai tunggal sehingga selalu kosong. Nama ruang masih
+     * kelas lama (VIP/Kelas I–III/ICU…); TIDAK ada ruang berlabel KRIS di log.
+     * Hanya sebagian kandidat membawanya (19 dari 209 output di log 30 hari).
+     */
+    protected function rujukanParseKandidat(?array $task): array
+    {
+        $kandidatList = [];
+        foreach ($task['output'] ?? [] as $output) {
+            $referensi = $output['valueReference'] ?? null;
+            if (!$referensi) {
+                continue;
+            }
+            $kandidat = [
+                'orgId' => str_replace('Organization/', '', (string) ($referensi['reference'] ?? '')),
+                'nama' => (string) ($referensi['display'] ?? ''),
+                'distance' => '',
+                'estimatedTime' => '',
+                'strata' => '',
+                'bpjsCode' => '',
+                'tempatTidur' => [],
+            ];
+            $extensions = array_merge($output['extension'] ?? [], $referensi['extension'] ?? []);
+            foreach ($extensions as $extension) {
+                $daftar = isset($extension['extension']) && is_array($extension['extension']) ? $extension['extension'] : [$extension];
+                foreach ($daftar as $subExtension) {
+                    $urlKey = strtolower((string) ($subExtension['url'] ?? ''));
+                    if ($urlKey === 'bed-availability' && is_array($subExtension['extension'] ?? null)) {
+                        $kandidat['tempatTidur'][] = $this->rujukanParseTempatTidur($subExtension['extension']);
+                        continue;
+                    }
+                    $nilai = $subExtension['valueString']
+                        ?? ($subExtension['valueCode'] ?? ($subExtension['valueDecimal'] ?? ($subExtension['valueInteger'] ?? ($subExtension['valueQuantity']['value'] ?? null))));
+                    if ($nilai === null) {
+                        continue;
+                    }
+                    if (str_contains($urlKey, 'distance')) {
+                        $kandidat['distance'] = (string) $nilai;
+                    } elseif (str_contains($urlKey, 'time')) {
+                        $kandidat['estimatedTime'] = (string) $nilai;
+                    } elseif (str_contains($urlKey, 'strata')) {
+                        $kandidat['strata'] = (string) $nilai;
+                    } elseif (str_contains($urlKey, 'bpjs')) {
+                        $kandidat['bpjsCode'] = (string) $nilai;
+                    }
+                }
+            }
+            if ($kandidat['orgId'] !== '' && $kandidat['orgId'] !== 'accepted') {
+                $kandidatList[] = $kandidat;
+            }
+        }
+        return $kandidatList;
+    }
+
+    /**
+     * Satu entri bed-availability → [kategori, nama, total, terisi, tersedia].
+     * Angka yang tak dikirim dibiarkan null (bukan 0) supaya "tidak tahu" tak
+     * terbaca sebagai "penuh".
+     */
+    private function rujukanParseTempatTidur(array $atributList): array
+    {
+        $tempatTidur = ['kategori' => '', 'nama' => '', 'total' => null, 'terisi' => null, 'tersedia' => null];
+        $petaAngka = ['total' => 'total', 'occupied' => 'terisi', 'available' => 'tersedia'];
+        foreach ($atributList as $atribut) {
+            $urlKey = strtolower((string) ($atribut['url'] ?? ''));
+            $nilai = $atribut['valueString'] ?? ($atribut['valueInteger'] ?? ($atribut['valueDecimal'] ?? null));
+            if ($nilai === null) {
+                continue;
+            }
+            if ($urlKey === 'category') {
+                $tempatTidur['kategori'] = trim((string) $nilai);
+            } elseif ($urlKey === 'name') {
+                $tempatTidur['nama'] = trim((string) $nilai);
+            } elseif (isset($petaAngka[$urlKey]) && is_numeric($nilai)) {
+                $tempatTidur[$petaAngka[$urlKey]] = (int) $nilai;
+            }
+        }
+        return $tempatTidur;
+    }
+
+    /* ═══════════════════════════════════════
+     | 4. BUNDLE TASK + CAREPLAN (referral-approval)
+     | $konteks: identifierTask, identifierCarePlan, encounterId, patientUuid, patientName,
+     |     practitionerUuid, practitionerName, orgTujuanId, orgTujuanNama,
+     |     deskripsi, specialityCode, specialityDisplay, jalur ('ranap'|'igd')
+     | Task.owner = Organization TUJUAN (kunci alur approval).
+    ═══════════════════════════════════════ */
+
+    /**
+     * Kategori CarePlan penentu LAYANAN yang diminta — inilah satu-satunya beda
+     * bundle ranap vs gawat darurat di Postman V30062026, dan yang dibaca faskes
+     * tujuan untuk tahu permintaan ini masuk ke Ranap atau IGD.
+     */
+    protected function rujukanKategoriRencana(string $jalur): array
+    {
+        return $jalur === 'ranap'
+            ? ['system' => 'http://snomed.info/sct', 'code' => '736353004', 'display' => 'Inpatient care plan']
+            : ['system' => 'http://terminology.kemkes.go.id', 'code' => 'TK000068', 'display' => 'Emergency care plan'];
+    }
+
+    protected function rujukanBundleApproval(array $konteks): array
+    {
+        $now = $this->rujukanNowIso();
+        $uuidTask = (string) Str::uuid();
+        $uuidCarePlan = (string) Str::uuid();
+
+        $bundle = [
+            'resourceType' => 'Bundle',
+            'type' => 'transaction',
+            'meta' => ['tag' => [[
+                'system' => 'http://terminology.kemkes.go.id',
+                'code' => 'referral-approval',
+                'display' => 'Referral approval',
+            ]]],
+            'entry' => [
+                [
+                    'fullUrl' => 'urn:uuid:' . $uuidTask,
+                    'resource' => [
+                        'resourceType' => 'Task',
+                        'identifier' => [[
+                            'system' => 'http://sys-ids.kemkes.go.id/task/' . $this->rujukanOrgId(),
+                            'value' => $konteks['identifierTask'],
+                        ]],
+                        'basedOn' => [['reference' => 'urn:uuid:' . $uuidCarePlan]],
+                        'status' => 'requested',
+                        'intent' => 'instance-order',
+                        'priority' => 'routine',
+                        'code' => ['coding' => [[
+                            'system' => 'http://terminology.kemkes.go.id',
+                            'code' => 'referral-approval-request',
+                            'display' => 'Referral approval request',
+                        ]]],
+                        'for' => ['reference' => 'Patient/' . $konteks['patientUuid']],
+                        'executionPeriod' => ['start' => $now],
+                        'authoredOn' => $now,
+                        'lastModified' => $now,
+                        'requester' => ['reference' => 'Organization/' . $this->rujukanOrgId()],
+                        'owner' => ['reference' => 'Organization/' . $konteks['orgTujuanId']],
+                        'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+                        'input' => [[
+                            'type' => [
+                                'coding' => [[
+                                    'system' => 'http://terminology.kemkes.go.id',
+                                    'code' => 'referral-task',
+                                    'display' => 'Referral Task',
+                                ]],
+                                'text' => 'Penugasan Task Rujukan',
+                            ],
+                            'valueReference' => [
+                                'reference' => 'Organization/' . $konteks['orgTujuanId'],
+                                'display' => $konteks['orgTujuanNama'],
+                            ],
+                        ]],
+                    ],
+                    'request' => ['method' => 'POST', 'url' => 'Task'],
+                ],
+                [
+                    'fullUrl' => 'urn:uuid:' . $uuidCarePlan,
+                    'resource' => [
+                        'resourceType' => 'CarePlan',
+                        'identifier' => [
+                            [
+                                'system' => 'http://sys-ids.kemkes.go.id/careplan/' . $this->rujukanOrgId(),
+                                'value' => $konteks['identifierCarePlan'],
+                            ],
+                            [
+                                'system' => 'http://sys-ids.kemkes.go.id/careplan/authoring-organization',
+                                'value' => $this->rujukanOrgId(),
+                            ],
+                        ],
+                        'status' => 'active',
+                        'intent' => 'plan',
+                        'category' => [
+                            ['coding' => [$this->rujukanKategoriRencana($konteks['jalur'] ?? 'igd')]],
+                            ['coding' => [[
+                                'system' => 'http://snomed.info/sct',
+                                'code' => '3457005',
+                                'display' => 'Patient referral',
+                            ]]],
+                        ],
+                        'title' => 'Rencana Rujukan Pasien',
+                        'description' => $konteks['deskripsi'],
+                        'subject' => [
+                            'reference' => 'Patient/' . $konteks['patientUuid'],
+                            'display' => $konteks['patientName'],
+                        ],
+                        'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+                        // Aturan staging 22/09/26 (belum ada di Postman V30062026): tanpa
+                        // rujukan ke Task pencarian kandidat, entri Task bundle ditolak 400
+                        // "supportingInfo CarePlan … wajib mereferensikan Task
+                        // request-referral-candidate" — padahal Bundle-nya tetap HTTP 200.
+                        'supportingInfo' => [['reference' => 'Task/' . $konteks['taskKandidatId']]],
+                        'created' => $now,
+                        'author' => [
+                            'reference' => 'Practitioner/' . $konteks['practitionerUuid'],
+                            'display' => $konteks['practitionerName'],
+                        ],
+                        'contributor' => [['reference' => 'Organization/' . $this->rujukanOrgId()]],
+                        'activity' => [[
+                            'detail' => [
+                                'kind' => 'ServiceRequest',
+                                'code' => [
+                                    'coding' => [[
+                                        'system' => 'http://terminology.kemkes.go.id/CodeSystem/clinical-speciality',
+                                        'code' => $konteks['specialityCode'],
+                                        'display' => $konteks['specialityDisplay'],
+                                    ]],
+                                    'text' => trim('Permintaan Layanan ' . ($konteks['specialityDisplay'] ?? '')),
+                                ],
+                                'status' => 'not-started',
+                            ],
+                        ]],
+                    ],
+                    'request' => ['method' => 'POST', 'url' => 'CarePlan'],
+                ],
+            ],
+        ];
+
+        // CarePlan yang sama: Bundle hanya berisi Task yang menunjuk CarePlan kunjungan
+        // ini (absolut, bukan urn:uuid) — lihat rujukanKirimTugas().
+        $carePlanIdTetap = trim((string) ($konteks['carePlanIdTetap'] ?? ''));
+        if ($carePlanIdTetap !== '') {
+            $bundle['entry'] = [$bundle['entry'][0]];
+            $bundle['entry'][0]['resource']['basedOn'] = [['reference' => 'CarePlan/' . $carePlanIdTetap]];
+        }
+
+        return $this->rujukanRequest('POST', '', $bundle);
+    }
+
+    /**
+     * Hash isi CarePlan — CarePlan yang sama hanya sah dipakai lagi bila yang
+     * DIRENCANAKAN tidak berubah. Faskes tujuan & identifier sengaja tidak ikut:
+     * justru itu yang berganti antar Task.
+     */
+    protected function rujukanHashIsiCarePlan(array $konteks): string
+    {
+        return md5(json_encode(array_map(
+            fn($kunci) => (string) ($konteks[$kunci] ?? ''),
+            ['taskKandidatId', 'jalur', 'deskripsi', 'specialityCode', 'specialityDisplay', 'encounterId', 'patientUuid', 'practitionerUuid']
+        )));
+    }
+
+    /**
+     * Kirim tugas rujukan. Satu kunjungan = SATU CarePlan; yang berganti hanya Task.
+     *
+     * Tim SATUSEHAT 21/09/26: saat semua tujuan menolak lalu permintaan dikirim ke
+     * faskes lain, "seharusnya tetap merefer ke 1 careplan". Contoh resminya hanya
+     * N Task + 1 CarePlan dalam SATU Bundle; bentuk "Task saja menunjuk CarePlan
+     * yang sudah ada" belum pernah dicontohkan. Maka: bila kunjungan sudah punya
+     * CarePlan dan hash isinya sama, kirim Task saja; bila server MENOLAK bentuk itu,
+     * jatuh ke Bundle lengkap (CarePlan baru) sambil membawa alasannya. Gangguan
+     * koneksi/5xx TIDAK dijatuhkan — status kirimnya tak pasti.
+     *
+     * @return array{respon:array,hashIsi:string,carePlanIdTetap:string,catatan:string}
+     *         carePlanIdTetap terisi = CarePlan yang ada dipakai (Bundle tanpa entri CarePlan)
+     */
+    protected function rujukanKirimTugas(array $konteks, string $carePlanId, string $hashIsiCarePlan): array
+    {
+        $hashIsi = $this->rujukanHashIsiCarePlan($konteks);
+        $hasil = ['hashIsi' => $hashIsi, 'carePlanIdTetap' => '', 'catatan' => ''];
+
+        $carePlanId = trim($carePlanId);
+        if ($carePlanId !== '' && $hashIsiCarePlan === $hashIsi) {
+            $respon = $this->rujukanBundleApproval($konteks + ['carePlanIdTetap' => $carePlanId]);
+            $berhasilHttp = $respon['code'] >= 200 && $respon['code'] < 300;
+            $entriGagal = $berhasilHttp ? $this->rujukanEntriBundleGagal($respon['body']) : '';
+
+            if ($berhasilHttp && $entriGagal === '') {
+                return ['respon' => $respon, 'carePlanIdTetap' => $carePlanId] + $hasil;
+            }
+            if ($respon['code'] === 0 || $respon['code'] >= 500) {
+                return ['respon' => $respon] + $hasil;
+            }
+
+            $alasan = $entriGagal !== '' ? $entriGagal : ('HTTP ' . $respon['code']);
+            $hasil['catatan'] = 'Task baru tidak diterima menunjuk CarePlan ' . $carePlanId . ' — ' . mb_substr($alasan, 0, 200) . ' — dibuat CarePlan baru.';
+        }
+
+        return ['respon' => $this->rujukanBundleApproval($konteks)] + $hasil;
+    }
+
+    /**
+     * Pesan entri Bundle transaction-response yang GAGAL; '' bila semua 2xx.
+     *
+     * SATUSEHAT membalas HTTP 200 walau salah satu entri ditolak — penolakannya
+     * hanya ada di entry[].response.status + OperationOutcome di entry[].resource,
+     * lengkap dengan resourceID yang TIDAK PERNAH tersimpan. Memungut id itu
+     * membuat ServiceRequest berikutnya mentok "reference target(s) not found".
+     */
+    protected function rujukanEntriBundleGagal($body): string
+    {
+        foreach ((is_array($body) ? $body['entry'] ?? [] : []) as $entry) {
+            $status = trim((string) ($entry['response']['status'] ?? ''));
+            if ($status === '' || str_starts_with($status, '2')) {
+                continue;
+            }
+            $pesan = collect($entry['resource']['issue'] ?? [])->pluck('diagnostics')->filter()->first();
+            // Ekor teknis "; resource=… sisrute_operation=…" memakan jatah toast
+            // sampai alasan aslinya terpotong; jejak lengkapnya tetap di web_log_status.
+            $pesan = $pesan ? preg_replace('/;\s*resource=.*$/s', '', (string) $pesan) : $pesan;
+
+            return ($entry['response']['resourceType'] ?? 'Entri') . ' ' . $status . ($pesan ? ': ' . $pesan : '');
+        }
+
+        return '';
+    }
+
+    /**
+     * Ambil id resource hasil Bundle transaction-response per tipe.
+     */
+    protected function rujukanIdDariBundleResponse($body, string $resourceType): string
+    {
+        foreach ((is_array($body) ? $body['entry'] ?? [] : []) as $entry) {
+            $resource = $entry['resource'] ?? [];
+            if (($resource['resourceType'] ?? '') === $resourceType && !empty($resource['id'])) {
+                return (string) $resource['id'];
+            }
+
+            // location bisa datang tiga bentuk: relatif ('CarePlan/<id>'), relatif
+            // ber-riwayat ('CarePlan/<id>/_history/1'), atau URL absolut
+            // ('https://…/fhir-r4/v1/CarePlan/<id>/_history/1'). Pencocokan lama
+            // hanya menangani bentuk pertama, sehingga id-nya hilang diam-diam
+            // padahal Bundle-nya sukses.
+            $idResource = $this->rujukanIdDariLokasi((string) ($entry['response']['location'] ?? ''), $resourceType)
+                ?: $this->rujukanIdDariLokasi((string) ($entry['fullUrl'] ?? ''), $resourceType);
+            if ($idResource !== '') {
+                return $idResource;
+            }
+        }
+
+        return '';
+    }
+
+    /** Pungut '<id>' dari referensi '<Tipe>/<id>[/_history/n]', relatif maupun URL penuh. */
+    private function rujukanIdDariLokasi(string $lokasi, string $resourceType): string
+    {
+        $lokasi = trim($lokasi);
+        if ($lokasi === '') {
+            return '';
+        }
+
+        // urn:uuid: dipakai untuk referensi INTERNAL bundle (belum id server) —
+        // memungutnya akan menghasilkan id palsu yang tidak pernah ada di SATUSEHAT.
+        if (str_starts_with($lokasi, 'urn:uuid:')) {
+            return '';
+        }
+
+        if (!preg_match('#(?:^|/)' . preg_quote($resourceType, '#') . '/([A-Za-z0-9._-]+)#', $lokasi, $bagian)) {
+            return '';
+        }
+
+        return $bagian[1] === '_history' ? '' : $bagian[1];
+    }
+
+    /* ═══════════════════════════════════════
+     | 5. SERVICEREQUEST (pengiriman rujukan)
+     | $konteks: identifier, carePlanId, jalur, deskripsi, patientUuid, encounterId,
+     |     orgTujuanId, orgTujuanNama, taskKandidatId + taskApprovalId (masuk supportingInfo)
+    ═══════════════════════════════════════ */
+    protected function rujukanServiceRequest(array $konteks): array
+    {
+        $kode = $konteks['jalur'] === 'igd'
+            ? ['code' => '385868005', 'display' => 'Emergency treatment management']
+            : ['code' => '737481003', 'display' => 'Inpatient care management'];
+
+        $serviceRequest = [
+            'resourceType' => 'ServiceRequest',
+            'identifier' => [[
+                'system' => 'http://sys-ids.kemkes.go.id/servicerequest/' . $this->rujukanOrgId(),
+                'value' => $konteks['identifier'],
+            ]],
+            'basedOn' => [['reference' => 'CarePlan/' . $konteks['carePlanId']]],
+            'status' => 'active',
+            'intent' => 'original-order',
+            'priority' => 'stat',
+            'category' => [['coding' => [[
+                'system' => 'http://snomed.info/sct',
+                'code' => '3457005',
+                'display' => 'Patient referral',
+            ]]]],
+            'code' => [
+                'coding' => [array_merge(['system' => 'http://snomed.info/sct'], $kode)],
+                'text' => $konteks['deskripsi'],
+            ],
+            'subject' => ['reference' => 'Patient/' . $konteks['patientUuid']],
+            'encounter' => ['reference' => 'Encounter/' . $konteks['encounterId']],
+            // occurrenceDateTime = KAPAN PASIEN DIRENCANAKAN DILAYANI di faskes
+            // tujuan, bukan jam kita menekan kirim. Contoh resmi memakai tanggal
+            // sesudah authoredOn Task/CarePlan-nya, jadi mengisinya dengan now()
+            // membuat rujukan terbaca "dilayani saat ini juga" untuk pasien yang
+            // dijadwalkan besok. Fallback ke now() hanya kalau pemanggil lupa.
+            'occurrenceDateTime' => $konteks['occurrenceDateTime'] ?? $this->rujukanNowIso(),
+            'requester' => [
+                'reference' => 'Organization/' . $this->rujukanOrgId(),
+                'display' => (string) config('satusehat.organization_name'),
+            ],
+            'performer' => [[
+                'reference' => 'Organization/' . $konteks['orgTujuanId'],
+                'display' => $konteks['orgTujuanNama'],
+            ]],
+            'locationCode' => [['coding' => [[
+                'system' => 'http://terminology.hl7.org/CodeSystem/v3-RoleCode',
+                'code' => 'HOSP',
+                'display' => 'Hospital',
+            ]]]],
+            'patientInstruction' => 'Rujukan ke ' . $konteks['orgTujuanNama'],
+        ];
+
+        // Jenis Tenaga Kesehatan Pelaksana Rujukan (playbook v6.0). Opsional —
+        // lihat RujukanKompetensiOptions::PERFORMER_TYPE kenapa daftarnya belum lengkap.
+        if (!empty($konteks['performerTypeKode'])) {
+            $serviceRequest['performerType'] = ['coding' => [[
+                'system' => 'http://snomed.info/sct',
+                'code' => $konteks['performerTypeKode'],
+                'display' => RujukanKompetensiOptions::PERFORMER_TYPE[$konteks['performerTypeKode']] ?? '',
+            ]]];
+        }
+
+        // Diagnosis Rujukan = ServiceRequest.reasonReference → resource Condition.
+        // Dipungut dari Condition yang SUDAH terkirim di kunjungan ini; kalau modul
+        // SATUSEHAT Condition belum dijalankan, daftarnya kosong dan field ini
+        // tidak dikirim — jangan mengarang reference ke resource yang tak ada,
+        // itu ditolak validator sebagai reference_not_found.
+        $conditionIds = array_values(array_filter((array) ($konteks['conditionIds'] ?? [])));
+        if ($conditionIds !== []) {
+            $serviceRequest['reasonReference'] = array_map(
+                fn($conditionId) => ['reference' => 'Condition/' . $conditionId],
+                $conditionIds
+            );
+        }
+
+        // Aturan staging 22/09/26: supportingInfo WAJIB memuat Task
+        // request-referral-candidate — tanpa itu balasannya 201 berisi Bundle yang
+        // entrinya 400, dan nomor rujukan tak pernah terbit.
+        $supportingInfo = [];
+        if (!empty($konteks['taskKandidatId'])) {
+            $supportingInfo[] = [
+                'display' => 'Task Pencarian Kandidat Faskes Rujukan',
+                'reference' => 'Task/' . $konteks['taskKandidatId'],
+            ];
+        }
+        if (!empty($konteks['taskApprovalId'])) {
+            $supportingInfo[] = [
+                'display' => 'Task Respon Kandidat Faskes Rujukan',
+                'reference' => 'Task/' . $konteks['taskApprovalId'],
+            ];
+        }
+        if ($supportingInfo !== []) {
+            $serviceRequest['supportingInfo'] = $supportingInfo;
+        }
+
+        return $this->rujukanRequest('POST', 'ServiceRequest', $serviceRequest);
+    }
+
+    /**
+     * Nomor rujukan SATUSEHAT dari identifier ServiceRequest response.
+     * Tanpa nomor ini = GAGAL walau resource terbentuk.
+     */
+    protected function rujukanNomorDariServiceRequest($body): string
+    {
+        foreach ((is_array($body) ? $body['identifier'] ?? [] : []) as $identifier) {
+            if (str_contains((string) ($identifier['system'] ?? ''), 'referral-number-satusehat')) {
+                return (string) ($identifier['value'] ?? '');
+            }
+        }
+        return '';
+    }
+
+    /* ═══════════════════════════════════════
+     | 6. BATAL — PATCH Task status=cancelled (JSON Patch)
+    ═══════════════════════════════════════ */
+    protected function rujukanTaskCancel(string $taskId): array
+    {
+        return $this->rujukanRequest(
+            'PATCH',
+            'Task/' . $taskId,
+            [['op' => 'replace', 'path' => '/status', 'value' => 'cancelled']],
+            'application/json-patch+json'
+        );
+    }
+
+    /* ═══════════════════════════════════════
+     | 7. SISI FASKES TUJUAN — persetujuan/penolakan tugas rujukan MASUK
+     | Postman: "Faskes Rujukan - Persetujuan/Penolakan Tugas Rujukan"
+     | (ada di use case Rawat Inap & Rawat Darurat; Rawat Jalan tidak lewat sini)
+    ═══════════════════════════════════════ */
+
+    /**
+     * Sisi PERUJUK — baca keputusan accepted/rejected dari faskes tujuan.
+     * Parameter `encounter` sah sebagai filter (konfirmasi tim SATUSEHAT 14/08/26),
+     * jadi tak perlu menyapu seluruh Task RS untuk memantau satu kunjungan.
+     *
+     * `_include=Task:based-on` ikut seperti di kotak masuk: nama pasien, layanan yang
+     * diminta, dan penanda jalur hanya ada di CarePlan, tidak pernah di Task. Di arah
+     * KELUAR ini CarePlan-nya kita sendiri yang membuat, jadi mestinya tidak kena
+     * sensor consent seperti rujukan masuk — tapi penanganan tersensor tetap dipakai
+     * supaya layar tidak bohong kalau ternyata kena juga.
+     */
+    protected function rujukanTaskByRequester(?string $encounterId = null): array
+    {
+        $endpoint = 'Task?code=referral-approval-request&requester=' . urlencode($this->rujukanOrgId())
+            . '&_include=Task:based-on';
+        if (!empty($encounterId)) {
+            $endpoint .= '&encounter=' . urlencode($encounterId);
+        }
+
+        return $this->rujukanRequest('GET', $endpoint);
+    }
+
+    /**
+     * Temukan kembali tugas rujukan yang SUDAH terkirim untuk satu kunjungan.
+     *
+     * Dipakai memulihkan keadaan ketika Bundle diterima SATUSEHAT tapi id-nya
+     * gagal dibaca dari response: Task & CarePlan-nya sudah ada di sana, jadi
+     * mengirim ulang hanya akan menumpuk duplikat di faskes tujuan.
+     *
+     * @return array{taskId:string,carePlanId:string,ownerOrgId:string,ditemukan:bool}
+     */
+    protected function rujukanPulihkanTugasTerakhir(string $encounterId): array
+    {
+        $tidakDitemukan = ['taskId' => '', 'carePlanId' => '', 'ownerOrgId' => '', 'ditemukan' => false];
+        if ($encounterId === '') {
+            return $tidakDitemukan;
+        }
+
+        $respon = $this->rujukanTaskByRequester($encounterId);
+        if ($respon['code'] < 200 || $respon['code'] >= 300) {
+            return $tidakDitemukan;
+        }
+
+        $kandidatTask = [];
+        foreach (($respon['body']['entry'] ?? []) as $entry) {
+            $resource = $entry['resource'] ?? [];
+            if (($resource['resourceType'] ?? '') === 'Task' && !empty($resource['id'])) {
+                $kandidatTask[] = $resource;
+            }
+        }
+        if ($kandidatTask === []) {
+            return $tidakDitemukan;
+        }
+
+        // Satu kunjungan bisa punya beberapa percobaan; ambil yang PALING BARU.
+        usort($kandidatTask, fn($tugasPertama, $tugasKedua) => strcmp((string) ($tugasKedua['authoredOn'] ?? ''), (string) ($tugasPertama['authoredOn'] ?? '')));
+        $task = $kandidatTask[0];
+
+        $status = (string) ($task['status'] ?? '');
+        // Ditolak tercatat sebagai status 'completed' + output 'rejected' — statusnya
+        // saja tidak cukup. Tugas yang ditolak sudah final; mengadopsinya akan
+        // mengunci kunjungan dari pengiriman ke faskes lain.
+        $keputusan = $this->rujukanKeputusanDariTask($task);
+
+        return [
+            'taskId' => (string) $task['id'],
+            'carePlanId' => str_replace('CarePlan/', '', (string) ($task['basedOn'][0]['reference'] ?? '')),
+            'ownerOrgId' => str_replace('Organization/', '', (string) ($task['owner']['reference'] ?? '')),
+            'status' => $status,
+            // 'aktif' = tugas ini masih mewakili kunjungan tsb, jadi TIDAK boleh
+            // ditimpa tugas baru. 'completed' ikut aktif: sudah dijawab faskes
+            // tujuan, dan mengirim tugas kedua justru menganulir jawabannya.
+            // Yang mati cuma yang memang sudah ditutup/rusak.
+            'aktif' => !in_array($status, ['cancelled', 'entered-in-error', 'failed', 'rejected'], true) && $keputusan !== 'rejected',
+            'ditemukan' => true,
+        ];
+    }
+
+    /**
+     * Keputusan yang sudah tercatat di Task.output — '' berarti belum dijawab.
+     */
+    protected function rujukanKeputusanDariTask(array $task): string
+    {
+        foreach ($task['output'] ?? [] as $output) {
+            $kode = strtolower((string) ($output['valueCoding']['code'] ?? ''));
+            if ($kode === 'accepted' || $kode === 'rejected') {
+                return $kode;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Nama RS dari Organization. Di-cache 1 hari; kegagalan TIDAK di-cache
+     * supaya gangguan sesaat tidak membuat kolom perujuk kosong seharian.
+     */
+    protected function rujukanNamaOrganisasi(string $orgId): string
+    {
+        if ($orgId === '') {
+            return '';
+        }
+
+        $kunci = 'satusehat_rujukan_org_' . $orgId;
+        $tersimpan = Cache::get($kunci);
+        if (is_string($tersimpan) && $tersimpan !== '') {
+            return $tersimpan;
+        }
+
+        $hasil = $this->rujukanRequest('GET', 'Organization/' . urlencode($orgId));
+        $nama = $hasil['code'] === 200 && is_array($hasil['body']) ? (string) ($hasil['body']['name'] ?? '') : '';
+        if ($nama !== '') {
+            Cache::put($kunci, $nama, 86400);
+        }
+
+        return $nama;
+    }
+
+    /**
+     * Alamat RS dari Organization.address (line, kecamatan, kab/kota, provinsi, kode pos).
+     * Dipakai surat pengantar rujukan — PMK 16/2024 Pasal 17 mensyaratkan identitas
+     * fasyankes penerima. Cache & aturan kegagalan sama dengan rujukanNamaOrganisasi().
+     */
+    protected function rujukanAlamatOrganisasi(string $orgId): string
+    {
+        if ($orgId === '') {
+            return '';
+        }
+
+        $kunci = 'satusehat_rujukan_org_alamat_' . $orgId;
+        $tersimpan = Cache::get($kunci);
+        if (is_string($tersimpan) && $tersimpan !== '') {
+            return $tersimpan;
+        }
+
+        $hasil = $this->rujukanRequest('GET', 'Organization/' . urlencode($orgId));
+        $alamat = $hasil['code'] === 200 && is_array($hasil['body']) ? ($hasil['body']['address'][0] ?? []) : [];
+        $district = trim((string) ($alamat['district'] ?? ''));
+        $teks = collect(array_merge(
+            (array) ($alamat['line'] ?? []),
+            [$district !== '' ? 'Kec. ' . $district : '', $alamat['city'] ?? '', $alamat['state'] ?? '', $alamat['postalCode'] ?? ''],
+        ))->map(fn ($bagian) => trim((string) $bagian))->filter()->implode(', ');
+        if ($teks !== '') {
+            Cache::put($kunci, $teks, 86400);
+        }
+
+        return $teks;
+    }
+}
