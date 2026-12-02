@@ -225,4 +225,4 @@ Pasien siap diperiksa dokter. **Pasien BPJS** yang Pendaftaran PCare-nya belum t
 
 ---
 
-Berikutnya: Bagian 8 — Pemeriksaan Dokter *(segera)*.
+Berikutnya: [Bagian 8 — Pemeriksaan Dokter](08-pemeriksaan-dokter.md)

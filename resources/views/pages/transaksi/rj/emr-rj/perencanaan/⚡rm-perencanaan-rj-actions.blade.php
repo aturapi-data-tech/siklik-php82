@@ -362,11 +362,16 @@ new class extends Component {
                 // 2. Set data perencanaan
                 $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['drPemeriksa'] = $drDesc;
 
-                // Auto-isi waktu pemeriksaan jika belum diisi
-                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['waktuPemeriksaan'] ??= Carbon::now()->format('d/m/Y H:i:s');
-
-                // Auto-isi selesai pemeriksaan jika belum diisi
-                $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['selesaiPemeriksaan'] ??= Carbon::now()->format('d/m/Y H:i:s');
+                // Auto-isi waktu & selesai pemeriksaan bila belum diisi. Bukan `??=`: nilai bawaannya '' (bukan null),
+                // jadi `??=` tak pernah mengisi — sampai 2 Des 2026 keduanya selalu kosong setelah TTD-E.
+                // Waktu mulai = jam masuk poli (TaskId4) bila tercatat, selain itu sekarang.
+                $sekarang = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
+                if (blank($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['waktuPemeriksaan'] ?? null)) {
+                    $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['waktuPemeriksaan'] = ($this->dataDaftarPoliRJ['taskIdPelayanan']['taskId4'] ?? '') ?: $sekarang;
+                }
+                if (blank($this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['selesaiPemeriksaan'] ?? null)) {
+                    $this->dataDaftarPoliRJ['perencanaan']['pengkajianMedis']['selesaiPemeriksaan'] = $sekarang;
+                }
 
                 // 3. Update erm_status di header — dalam satu transaksi dengan JSON update
                 $this->dataDaftarPoliRJ['ermStatus'] = 'L';
