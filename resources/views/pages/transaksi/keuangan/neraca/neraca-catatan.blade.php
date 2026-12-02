@@ -1,6 +1,6 @@
 {{--
     Panel "Cara pakai" + catatan (partial ⚡neraca).
-    Butuh dari @include: $tahun, $labelTanggal, $hppSudahTerjurnal, $hppTahunan, $hppWajar.
+    Butuh dari @include: $tahun, $labelTanggal.
     Butuh Alpine `caraPakai` dari x-data root halaman.
     Partial TIDAK mewarisi `use` blok atas — semua nilai sudah dihitung di komponen.
 
@@ -24,21 +24,9 @@
                         karena saldo awal akun belum diisi atau salah — itu masalah data, bukan rumus laporan.
                     </li>
                     <li>
-                        <strong>HPP (harga pokok penjualan) baru dihitung per tahun</strong>, jadi Laba Tahun Berjalan
-                        s/d {{ $labelTanggal }} belum dikurangi HPP — angkanya masih terlalu besar.
-                        @if (! ($hppOtomatis ?? false))
-                            HPP otomatis <u>dimatikan</u> sampai stock opname dilakukan rutin — nilai stok akhir belum bisa
-                            dipercaya; isi HPP manual di Laporan Laba Rugi bila perlu.
-                        @elseif (! $hppWajar)
-                            HPP {{ $tahun }} terhitung minus
-                            (<span class="font-mono">Rp {{ number_format($hppTahunan, 0, ',', '.') }}</span>) karena nilai
-                            stok akhir terlalu besar, sehingga estimasi HPP tidak dipakai — rapikan stock opname / saldo
-                            awal persediaan dulu.
-                        @else
-                            Nyalakan <em>Sertakan HPP tahunan estimasi</em> untuk memasukkan HPP
-                            <span class="font-mono">Rp {{ number_format($hppTahunan, 0, ',', '.') }}</span>
-                            sebagai biaya sekaligus mengurangi persediaan, sehingga neraca tetap seimbang.
-                        @endif
+                        <strong>HPP (harga pokok penjualan) tidak dihitung di menu keuangan</strong> — nilai stok belum bisa
+                        dipercaya sebelum stock opname rutin. Laba Tahun Berjalan s/d {{ $labelTanggal }} = pendapatan − biaya,
+                        <u>belum dikurangi HPP</u>.
                     </li>
                     <li>
                         <strong>Laba Tahun Berjalan</strong> dihitung dari semua akun pendapatan &amp; biaya, jadi bisa
@@ -60,8 +48,7 @@
                             label <em>nonaktif</em>.</li>
                         <li>Tanda di kanan atas: Aktiva − (Hutang + Ekuitas + Laba Berjalan). Kalau tidak seimbang,
                             periksa saldo awal tahun dulu, lalu akun yang masuk grup yang salah.</li>
-                        <li>Kalau tanggalnya sebelum 1 Desember, pertimbangkan menyalakan estimasi HPP supaya modal tidak
-                            terlalu optimistis.</li>
+                        <li>Ingat: laba berjalan belum dikurangi HPP, jadi modal tampil lebih besar dari sebenarnya.</li>
                     </ol>
                 </div>
             </div>

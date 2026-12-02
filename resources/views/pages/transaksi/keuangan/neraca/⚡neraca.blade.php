@@ -1,6 +1,5 @@
 <?php
 
-use App\Support\Keuangan\Hpp;
 use App\Support\Keuangan\Jurnal;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,14 +16,12 @@ use Livewire\Component;
  * tabel transaksi langsung, tanpa skview_accounts dan tanpa join di atas jurnal.
  *
  * Laba (Rugi) Tahun Berjalan = Σ (K − D) arus YTD SEMUA akun grup 4 PENDAPATAN & 5 BEBAN.
- * HPP baru terjurnal 1 Desember (cabang semu Hpp); untuk cutoff sebelum itu tersedia toggle
- * "sertakan HPP tahunan estimasi" yang menambahkan Hpp::nilai sebagai beban.
+ * HPP TIDAK diproses di menu keuangan (keputusan user 2026-12-02 — nilai stok belum bisa dipercaya
+ * sebelum stock opname rutin): tanpa estimasi HPP, laba berjalan murni dari jurnal (denganHpp = false).
  */
 new class extends Component
 {
     public string $tanggal = '';
-    /** Tambahkan HPP tahunan estimasi sebagai beban pada laba tahun berjalan. */
-    public bool $sertakanHppEstimasi = false;
 
     public function mount(): void
     {
@@ -49,58 +46,10 @@ new class extends Component
         return sprintf('%04d-01-01', $this->tahun);
     }
 
-    /** Tanggal jurnal HPP tahunan (1 Desember) sudah terlewati oleh cutoff. */
-    #[Computed]
-    public function hppSudahTerjurnal(): bool
-    {
-        return $this->tanggalValid && $this->tanggal >= sprintf('%04d-12-01', $this->tahun);
-    }
-
-    /** Akun persediaan (skacc_confacctxns conf_id 2) — lawan jurnal HPP. */
-    #[Computed]
-    public function akunPersediaan(): ?string
-    {
-        return Jurnal::akunKonfigurasiId(Hpp::CONF_PERSEDIAAN);
-    }
-
     #[Computed]
     public function labelTanggal(): string
     {
         return $this->tanggalValid ? Carbon::parse($this->tanggal)->format('d/m/Y') : '';
-    }
-
-    #[Computed]
-    public function hppTahunan(): float
-    {
-        return Hpp::nilai($this->tahun);
-    }
-
-    /** HPP negatif mustahil — tanda stok akhir / saldo awal persediaan masih kacau. */
-    #[Computed]
-    public function hppWajar(): bool
-    {
-        return $this->hppTahunan > 0;
-    }
-
-    /** HPP otomatis aktif (config keuangan.hpp_otomatis) — mati sampai stock opname rutin (keputusan user). */
-    #[Computed]
-    public function hppOtomatis(): bool
-    {
-        return (bool) config('keuangan.hpp_otomatis', false);
-    }
-
-    /** Estimasi HPP hanya boleh ditambahkan bila HPP otomatis aktif, nilainya wajar, dan belum terjurnal. */
-    #[Computed]
-    public function hppEstimasiTersedia(): bool
-    {
-        return $this->hppOtomatis && $this->hppWajar && $this->akunPersediaan !== null;
-    }
-
-    /** Estimasi HPP sedang dipakai — dijurnalkan semu: persediaan turun, laba berjalan turun. */
-    #[Computed]
-    public function hppEstimasiDipakai(): bool
-    {
-        return $this->sertakanHppEstimasi && $this->hppEstimasiTersedia;
     }
 
     /**
@@ -130,8 +79,7 @@ new class extends Component
             ->get();
         $accIdList = $akunRows->pluck('acc_id')->map(fn ($accId) => (string) $accId)->all();
 
-        // denganHpp=false: cabang semu HPP 1 Desember tidak dipakai (lihat catatan halaman);
-        // HPP dijurnalkan semu di tingkat halaman lewat toggle estimasi, dua sisi sekaligus.
+        // denganHpp=false: HPP tidak diproses di menu keuangan (cabang semu HPP 1 Desember tidak dipakai).
         $saldoAwalList = Jurnal::saldoAwalPerAkun($accIdList, $this->tahun);
         $arusList = Jurnal::arusPerAkun($accIdList, $this->awalTahun, $this->tanggal, false);
         $nol = ['debit' => 0.0, 'kredit' => 0.0];
@@ -152,9 +100,6 @@ new class extends Component
                 : $arus['debit'] - $arus['kredit'];
             $saldo = $saldoAwalNatural + $mutasiNatural;
             $aktif = (string) ($akun->active_status ?? '1') === '1';
-            // Jurnal HPP semu: persediaan dikredit sebesar HPP (sisi lawan dari beban HPP di ekuitas).
-            $hppEstimasi = $this->hppEstimasiDipakai && $accId === $this->akunPersediaan ? $this->hppTahunan : 0.0;
-            $saldo -= $hppEstimasi;
 
             // Akun nonaktif tanpa saldo dan tanpa mutasi tidak perlu tampil.
             if (! $aktif && abs($saldo) < 0.5 && abs($arus['debit']) < 0.5 && abs($arus['kredit']) < 0.5) {
@@ -168,9 +113,8 @@ new class extends Component
                 'aktif' => $aktif,
                 'saldoAwal' => $saldoAwalNatural,
                 'arusDebit' => (float) $arus['debit'],
-                'arusKredit' => (float) $arus['kredit'] + $hppEstimasi,
+                'arusKredit' => (float) $arus['kredit'],
                 'saldo' => $saldo,
-                'hppEstimasi' => $hppEstimasi,
             ];
             $sisiList[$kunci]['total'] += $saldo;
         }
@@ -183,7 +127,7 @@ new class extends Component
             'totalPasiva' => $totalPasiva, 'selisih' => $totalAktiva - $totalPasiva];
     }
 
-    /** Σ (K − D) arus YTD semua akun grup 4 & 5, dikurangi HPP tahunan estimasi bila toggle aktif. */
+    /** Σ (K − D) arus YTD semua akun grup 4 & 5 (tanpa HPP). */
     private function hitungLabaBerjalan(): float
     {
         $accIdLabaRugi = DB::table('skacc_accountses')
@@ -195,9 +139,6 @@ new class extends Component
         $laba = 0.0;
         foreach (Jurnal::arusPerAkun($accIdLabaRugi, $this->awalTahun, $this->tanggal, false) as $arus) {
             $laba += $arus['kredit'] - $arus['debit'];
-        }
-        if ($this->hppEstimasiDipakai) {
-            $laba -= $this->hppTahunan;
         }
 
         return $laba;
@@ -229,10 +170,6 @@ new class extends Component
             @include('pages::transaksi.keuangan.neraca.neraca-catatan', [
                 'tahun' => $this->tahun,
                 'labelTanggal' => $this->labelTanggal,
-                'hppSudahTerjurnal' => $this->hppSudahTerjurnal,
-                'hppTahunan' => $this->hppTahunan,
-                'hppWajar' => $this->hppWajar,
-                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             <div class="sticky z-30 px-4 py-3 bg-white border-b border-gray-200 top-20 dark:bg-gray-900 dark:border-gray-700">
@@ -246,23 +183,6 @@ new class extends Component
                             <input type="checkbox" x-model="tampilkanRincian" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
                             Tampilkan saldo awal &amp; mutasi
                         </label>
-                        <div class="flex items-center gap-2 pb-1">
-                            <x-toggle wire:model.live="sertakanHppEstimasi" :trueValue="true" :falseValue="false"
-                                :disabled="! $this->hppEstimasiTersedia" />
-                            <span class="text-sm text-gray-700 dark:text-gray-200">
-                                Sertakan HPP tahunan estimasi
-                                <span class="block text-[10px] text-gray-500 dark:text-gray-400">
-                                    @if (! $this->hppOtomatis)
-                                        HPP otomatis dimatikan sampai stock opname rutin
-                                    @elseif (! $this->hppWajar)
-                                        HPP {{ $this->tahun }} keluar negatif — tidak dipakai
-                                    @else
-                                        beban {{ number_format($this->hppTahunan, 0, ',', '.') }},
-                                        persediaan turun sebesar itu juga
-                                    @endif
-                                </span>
-                            </span>
-                        </div>
                         <button type="button" x-on:click="caraPakai = !caraPakai"
                             class="pb-2 text-sm text-left text-blue-700 underline dark:text-blue-300">Cara pakai</button>
                     </div>
@@ -325,9 +245,6 @@ new class extends Component
                                                 @unless ($akun['aktif'])
                                                     <span class="px-1 ml-1 text-[9px] text-gray-600 bg-gray-200 rounded dark:bg-gray-700 dark:text-gray-300">nonaktif</span>
                                                 @endunless
-                                                @if ($akun['hppEstimasi'] > 0)
-                                                    <span class="px-1 ml-1 text-[9px] rounded bg-amber-200 text-amber-800">− HPP estimasi {{ number_format($akun['hppEstimasi'], 0, ',', '.') }}</span>
-                                                @endif
                                             </td>
                                             <td class="text-xs text-right ds-td-token" x-show="tampilkanRincian">{{ number_format($akun['saldoAwal'], 0, ',', '.') }}</td>
                                             <td class="text-xs text-right ds-td-token" x-show="tampilkanRincian">{{ number_format($akun['arusDebit'], 0, ',', '.') }}</td>
@@ -352,12 +269,7 @@ new class extends Component
                                             <td class="pl-8 text-xs">
                                                 Laba (Rugi) Tahun Berjalan s/d {{ $this->labelTanggal }}
                                                 <span class="ml-1 text-[10px] font-normal text-gray-500 dark:text-gray-400">
-                                                    Σ (K − D) arus YTD grup 4 &amp; 5
-                                                    @if ($this->hppEstimasiDipakai)
-                                                        · dikurangi HPP estimasi {{ number_format($this->hppTahunan, 0, ',', '.') }}
-                                                    @else
-                                                        · HPP {{ $this->tahun }} belum terjurnal
-                                                    @endif
+                                                    pendapatan − biaya (belum dikurangi HPP)
                                                 </span>
                                             </td>
                                             <td colspan="3" x-show="tampilkanRincian"></td>

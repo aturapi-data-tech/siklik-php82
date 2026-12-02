@@ -16,8 +16,8 @@ use Livewire\Component;
  * bukan acc_dk_status master: K → kredit − debit, D → debit − kredit. Pos Harga Pokok
  * Penjualan dikecualikan — akun HPP (skacc_confacctxns conf_id 9) hanya mendapat cabang semu
  * dari App\Support\Keuangan\Hpp pada 1 Desember, jadi arus jurnalnya nol untuk bulan sebelum
- * Desember. Halaman memakai HPP TAHUNAN (Hpp::nilai) + rincian rumusnya, dan menyediakan
- * override manual (state komponen saja, tidak ditulis ke DB) karena stock opname belum rutin.
+ * Desember. HPP TIDAK diproses di halaman ini (keputusan user 2026-12-02) — hanya override manual
+ * (state komponen saja, tidak ditulis ke DB); tanpa isian HPP = 0.
  * Laba kotor = Σ pendapatan − HPP; laba bersih = laba kotor − Σ beban.
  */
 new class extends Component
@@ -167,7 +167,7 @@ new class extends Component
         }
         $semuaAkun = array_values(array_unique($semuaAkun));
 
-        // denganHpp=false: HPP ditangani di tingkat halaman (nilai tahunan + override), bukan lewat
+        // denganHpp=false: HPP tidak diproses (hanya override manual di tingkat halaman), bukan lewat
         // cabang semu 1 Desember — supaya tidak dobel dan tidak kena ORA-01790 (lihat catatan bawah).
         $arusBulan = Jurnal::arusPerAkun($semuaAkun, $this->bulanStart, $this->bulanEnd, false);
         $arusYtd = Jurnal::arusPerAkun($semuaAkun, $this->ytdStart, $this->bulanEnd, false);
@@ -210,47 +210,21 @@ new class extends Component
         return $laporan;
     }
 
-    /** Rincian rumus HPP tahunan (saldo awal persediaan + arus − stok akhir). */
-    #[Computed]
-    public function rincianHpp(): array
-    {
-        return Hpp::rincian($this->tahun);
-    }
-
-    #[Computed]
-    public function hppTahunan(): float
-    {
-        return (float) $this->rincianHpp['hpp'];
-    }
-
-    /** HPP otomatis aktif (config keuangan.hpp_otomatis) — mati sampai stock opname rutin (keputusan user). */
-    #[Computed]
-    public function hppOtomatis(): bool
-    {
-        return (bool) config('keuangan.hpp_otomatis', false);
-    }
-
-    /** HPP otomatis boleh dipakai: saklar aktif DAN nilainya positif (negatif = stok akhir masih kacau). */
-    #[Computed]
-    public function hppWajar(): bool
-    {
-        return $this->hppOtomatis && $this->hppTahunan > 0;
-    }
+    /*
+     * HPP TIDAK diproses di menu keuangan (keputusan user 2026-12-02): nilai stok belum bisa dipercaya sebelum
+     * stock opname rutin, jadi tidak ada HPP otomatis — HPP hanya dari isian Override manual petugas (0 bila kosong).
+     */
 
     #[Computed]
     public function hppBulan(): float
     {
-        return $this->hppManualAktif
-            ? (float) ($this->hppManualBulan ?: 0)
-            : ($this->hppWajar ? $this->hppTahunan : 0.0);
+        return $this->hppManualAktif ? (float) ($this->hppManualBulan ?: 0) : 0.0;
     }
 
     #[Computed]
     public function hppYtd(): float
     {
-        return $this->hppManualAktif
-            ? (float) ($this->hppManualYtd ?: 0)
-            : ($this->hppWajar ? $this->hppTahunan : 0.0);
+        return $this->hppManualAktif ? (float) ($this->hppManualYtd ?: 0) : 0.0;
     }
 
     #[Computed]
@@ -280,7 +254,7 @@ new class extends Component
 ?>
 
 {{-- tampilkanAkun & rincian HPP dipegang Alpine — baris tetap dirender, tidak memicu hitung ulang server --}}
-<div x-data="{ tampilkanAkun: false, tampilkanHpp: false, caraPakai: false }">
+<div x-data="{ tampilkanAkun: false, caraPakai: false }">
     <x-page-title
         title="Laporan Laba Rugi"
         subtitle="Pendapatan, harga pokok penjualan, dan beban untuk bulan terpilih plus akumulasi tahun berjalan. Nilai dibaca langsung dari tabel transaksi." />
@@ -290,16 +264,12 @@ new class extends Component
 
             @include('pages::transaksi.keuangan.laba-rugi.laba-rugi-catatan', [
                 'tahun' => $this->tahun,
-                'rincianHpp' => $this->rincianHpp,
-                'hppWajar' => $this->hppWajar,
-                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             @include('pages::transaksi.keuangan.laba-rugi.laba-rugi-toolbar', [
                 'labelRentang' => $this->labelRentang,
                 'labaBersihBulan' => $this->labaBersihBulan,
                 'labaBersihYtd' => $this->labaBersihYtd,
-                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             <div class="flex flex-col flex-1 min-h-0 mt-4 bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
@@ -327,7 +297,7 @@ new class extends Component
                                             <span class="px-1 ml-1 text-[9px] rounded {{ $pos['dkStatus'] === 'K' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700' }}"
                                                 title="grup akun {{ $pos['graId'] }} {{ $pos['graDesc'] }}">{{ $pos['dkStatus'] }}</span>
                                             @if ($pos['peran'] === 'hpp')
-                                                <span class="px-1 ml-1 text-[9px] normal-case rounded bg-amber-200 text-amber-800">HPP tahunan</span>
+                                                <span class="px-1 ml-1 text-[9px] normal-case rounded bg-amber-200 text-amber-800">isian manual</span>
                                             @endif
                                         </td>
                                         <td></td>
@@ -342,19 +312,6 @@ new class extends Component
                                         </tr>
                                     @endforeach
 
-                                    @if ($pos['peran'] === 'hpp')
-                                        <tr wire:key="lr-hpp-rincian" x-show="tampilkanHpp && {{ $this->hppOtomatis ? 'true' : 'false' }}" class="text-xs italic text-gray-500 dark:text-gray-400">
-                                            <td></td>
-                                            <td class="pl-8" colspan="3">
-                                                HPP tahunan {{ $this->tahun }} = saldo awal persediaan
-                                                {{ number_format($this->rincianHpp['saldoAwal'], 0, ',', '.') }}
-                                                + arus persediaan {{ number_format($this->rincianHpp['arus'], 0, ',', '.') }}
-                                                − stok akhir {{ number_format($this->rincianHpp['stokAkhir'], 0, ',', '.') }}
-                                                = <span class="font-semibold">{{ number_format($this->hppTahunan, 0, ',', '.') }}</span>
-                                                (akun persediaan {{ $this->rincianHpp['akunPersediaan'] ?? '—' }})
-                                            </td>
-                                        </tr>
-                                    @endif
 
                                     <tr wire:key="lr-sub-{{ $pos['id'] }}" class="font-semibold {{ $pos['peran'] === 'hpp' && $hppManualAktif ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-gray-50 dark:bg-gray-800/40' }}">
                                         <td></td>
@@ -363,13 +320,9 @@ new class extends Component
                                             @if ($pos['peran'] === 'hpp')
                                                 <span class="ml-1 text-[10px] normal-case text-amber-700 dark:text-amber-300">
                                                     @if ($hppManualAktif)
-                                                        (override manual)
-                                                    @elseif ($this->hppWajar)
-                                                        (HPP tahunan {{ $this->tahun }})
-                                                    @elseif (! $this->hppOtomatis)
-                                                        (belum diisi — isi lewat Override HPP manual)
+                                                        (isian manual)
                                                     @else
-                                                        (HPP tahunan {{ $this->tahun }} negatif — dianggap 0, isi override manual)
+                                                        (tidak dihitung — isi lewat Override HPP manual bila perlu)
                                                     @endif
                                                 </span>
                                             @endif

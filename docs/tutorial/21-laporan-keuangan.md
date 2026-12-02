@@ -39,10 +39,9 @@ Susunannya: **Penjualan** − **Harga Pokok Penjualan (HPP)** = **laba kotor**; 
 ![Laba kotor & laba bersih](img/195-laba-rugi-laba.jpg)
 
 **Penting tentang HPP.** HPP (stok awal + pembelian − stok akhir, [Alur Stok](00-cara-kerja-emr.md#alur-stok-kas-backoffice))
-**tidak dihitung otomatis** selama stock opname belum rutin — nilai stok akhir belum bisa dipercaya (tahun 2026
+**tidak dihitung** di menu keuangan selama stock opname belum rutin — nilai stok akhir belum bisa dipercaya (tahun 2026
 terhitung minus puluhan miliar). Pos HPP bertuliskan *belum diisi*. Bila HPP sebenarnya diketahui, nyalakan **Override
 HPP manual** dan isi HPP Bulan Ini & YTD; laba kotor & bersih langsung memakai angka itu (hanya di layar, tidak disimpan).
-Setelah opname rutin, HPP otomatis dapat dinyalakan kembali oleh admin sistem.
 
 ---
 
@@ -66,7 +65,3 @@ saldo awal & mutasi** untuk mencari akun penyebabnya.
 2. **Laba Rugi**: bulan & YTD; HPP diisi manual (override) sampai opname rutin
 3. **Neraca**: per tanggal; harus SEIMBANG — bila tidak, cek saldo awal
 4. Akhir tahun → [Tutup Buku](22-tutup-buku-tahunan.md)
-
----
-
-Berikutnya: [Bagian 22 — Tutup Buku Tahunan](22-tutup-buku-tahunan.md).
