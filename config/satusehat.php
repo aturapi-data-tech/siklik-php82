@@ -38,6 +38,11 @@ return [
     // Batas waktu panggilan SATUSEHAT (detik).
     'timeout' => (int) env('SATUSEHAT_HTTP_TIMEOUT', 10),
 
+    // Mode simulasi Rujukan FHIR langsung (rujuk IGD / Rawat Inap RS, SatuSehatRujukanTrait):
+    // jawaban tiruan staging dari App\Support\SatuSehat\RujukanFhirSimulasi, TANPA jaringan.
+    // Untuk latihan & uji panel; JANGAN dinyalakan di produksi.
+    'rujukan_simulasi' => filter_var(env('SATUSEHAT_RUJUKAN_SIMULASI', false), FILTER_VALIDATE_BOOL),
+
     // Penanggung jawab unit penunjang — dipakai App\Support\PenanggungJawabPenunjang
     // sebagai ServiceRequest.performer (WAJIB, RuleNumber 10377).
     //

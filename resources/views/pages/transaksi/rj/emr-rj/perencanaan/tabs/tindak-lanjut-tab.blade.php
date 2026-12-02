@@ -87,6 +87,13 @@
             </div>
         </div>
 
+        {{-- Rujuk ke IGD / Rawat Inap RS — Rujukan Kompetensi jalur FHIR langsung SATUSEHAT (pola sirus,
+             versi FKTP): Pra Permintaan → kandidat → tugas rujukan (Task+CarePlan) → ServiceRequest.
+             Tidak lewat BPJS; tidak tergantung status pulang. Kartu ringkas → tombol → modal. --}}
+        <livewire:pages::transaksi.rj.emr-rj.rujukan-kompetensi.rm-rujukan-kompetensi-fhir-rj-actions
+            :rjNo="$rjNo"
+            wire:key="rujukan-kompetensi-fhir-rj-{{ $rjNo ?? 'init' }}" />
+
         {{-- Panel Rujukan Berbasis Kompetensi — HANYA untuk status pulang "4"
              (Rujuk Vertikal, terverifikasi di ref_bpjs_table kategori "Status
              Pulang RJ"). Kunjungan berstatus ini TIDAK dikirim lewat endpoint

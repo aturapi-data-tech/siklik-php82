@@ -1,0 +1,2683 @@
+{
+    "sumber": "Postman resmi \"Satu Sehat Rujukan FKTP (PCARE)\" — Questionnaire JejaringWilayah (kode BPS)",
+    "propinsi": [
+        {
+            "kode": "11",
+            "nama": "ACEH"
+        },
+        {
+            "kode": "12",
+            "nama": "SUMATERA UTARA"
+        },
+        {
+            "kode": "13",
+            "nama": "SUMATERA BARAT"
+        },
+        {
+            "kode": "14",
+            "nama": "RIAU"
+        },
+        {
+            "kode": "15",
+            "nama": "JAMBI"
+        },
+        {
+            "kode": "16",
+            "nama": "SUMATERA SELATAN"
+        },
+        {
+            "kode": "17",
+            "nama": "BENGKULU"
+        },
+        {
+            "kode": "18",
+            "nama": "LAMPUNG"
+        },
+        {
+            "kode": "19",
+            "nama": "KEPULAUAN BANGKA BELITUNG"
+        },
+        {
+            "kode": "21",
+            "nama": "KEPULAUAN RIAU"
+        },
+        {
+            "kode": "31",
+            "nama": "DKI JAKARTA"
+        },
+        {
+            "kode": "32",
+            "nama": "JAWA BARAT"
+        },
+        {
+            "kode": "33",
+            "nama": "JAWA TENGAH"
+        },
+        {
+            "kode": "34",
+            "nama": "DAERAH ISTIMEWA YOGYAKARTA"
+        },
+        {
+            "kode": "35",
+            "nama": "JAWA TIMUR"
+        },
+        {
+            "kode": "36",
+            "nama": "BANTEN"
+        },
+        {
+            "kode": "51",
+            "nama": "BALI"
+        },
+        {
+            "kode": "52",
+            "nama": "NUSA TENGGARA BARAT"
+        },
+        {
+            "kode": "53",
+            "nama": "NUSA TENGGARA TIMUR"
+        },
+        {
+            "kode": "61",
+            "nama": "KALIMANTAN BARAT"
+        },
+        {
+            "kode": "62",
+            "nama": "KALIMANTAN TENGAH"
+        },
+        {
+            "kode": "63",
+            "nama": "KALIMANTAN SELATAN"
+        },
+        {
+            "kode": "64",
+            "nama": "KALIMANTAN TIMUR"
+        },
+        {
+            "kode": "65",
+            "nama": "KALIMANTAN UTARA"
+        },
+        {
+            "kode": "71",
+            "nama": "SULAWESI UTARA"
+        },
+        {
+            "kode": "72",
+            "nama": "SULAWESI TENGAH"
+        },
+        {
+            "kode": "73",
+            "nama": "SULAWESI SELATAN"
+        },
+        {
+            "kode": "74",
+            "nama": "SULAWESI TENGGARA"
+        },
+        {
+            "kode": "75",
+            "nama": "GORONTALO"
+        },
+        {
+            "kode": "76",
+            "nama": "SULAWESI BARAT"
+        },
+        {
+            "kode": "81",
+            "nama": "MALUKU"
+        },
+        {
+            "kode": "82",
+            "nama": "MALUKU UTARA"
+        },
+        {
+            "kode": "91",
+            "nama": "PAPUA"
+        },
+        {
+            "kode": "92",
+            "nama": "PAPUA BARAT"
+        }
+    ],
+    "kabupaten": [
+        {
+            "kode": "1101",
+            "nama": "ACEH SELATAN",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1102",
+            "nama": "ACEH TENGGARA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1103",
+            "nama": "ACEH TIMUR",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1104",
+            "nama": "ACEH TENGAH",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1105",
+            "nama": "ACEH BARAT",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1106",
+            "nama": "ACEH BESAR",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1107",
+            "nama": "PIDIE",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1108",
+            "nama": "ACEH UTARA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1109",
+            "nama": "SIMEULUE",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1110",
+            "nama": "ACEH SINGKIL",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1111",
+            "nama": "BIREUEN",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1112",
+            "nama": "ACEH BARAT DAYA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1113",
+            "nama": "GAYO LUES",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1114",
+            "nama": "ACEH JAYA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1115",
+            "nama": "NAGAN RAYA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1116",
+            "nama": "ACEH TAMIANG",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1117",
+            "nama": "BENER MERIAH",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1118",
+            "nama": "PIDIE JAYA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1171",
+            "nama": "BANDA ACEH",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1172",
+            "nama": "SABANG",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1173",
+            "nama": "LHOKSEUMAWE",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1174",
+            "nama": "LANGSA",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1175",
+            "nama": "SUBULUSSALAM",
+            "kodePropinsi": "11"
+        },
+        {
+            "kode": "1201",
+            "nama": "TAPANULI TENGAH",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1202",
+            "nama": "TAPANULI UTARA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1203",
+            "nama": "TAPANULI SELATAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1204",
+            "nama": "NIAS",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1205",
+            "nama": "LANGKAT",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1206",
+            "nama": "KARO",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1207",
+            "nama": "DELI SERDANG",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1208",
+            "nama": "SIMALUNGUN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1209",
+            "nama": "ASAHAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1210",
+            "nama": "LABUAN BATU",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1211",
+            "nama": "DAIRI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1212",
+            "nama": "TOBA SAMOSIR",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1213",
+            "nama": "MANDAILING NATAL",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1214",
+            "nama": "NIAS SELATAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1215",
+            "nama": "PAKPAK BHARAT",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1216",
+            "nama": "HUMBANG HASUNDUTAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1217",
+            "nama": "SAMOSIR",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1218",
+            "nama": "SERDANG BEDAGAI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1219",
+            "nama": "BATU BARA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1220",
+            "nama": "PADANG LAWAS UTARA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1221",
+            "nama": "PADANG LAWAS",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1222",
+            "nama": "LABUAN BATU SELATAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1223",
+            "nama": "LABUAN BATU UTARA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1224",
+            "nama": "NIAS UTARA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1225",
+            "nama": "NIAS BARAT",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1271",
+            "nama": "MEDAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1272",
+            "nama": "PEMATANG SIANTAR",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1273",
+            "nama": "SIBOLGA",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1274",
+            "nama": "TANJUNG BALAI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1275",
+            "nama": "BINJAI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1276",
+            "nama": "TEBING TINGGI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1277",
+            "nama": "PADANG SIDEMPUAN",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1278",
+            "nama": "GUNUNGSITOLI",
+            "kodePropinsi": "12"
+        },
+        {
+            "kode": "1301",
+            "nama": "PESISIR SELATAN",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1302",
+            "nama": "SOLOK",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1303",
+            "nama": "SAWAHLUNTOH-SIJUNJUNG",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1304",
+            "nama": "TANAH DATAR",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1305",
+            "nama": "PADANG PARIAMAN",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1306",
+            "nama": "AGAM",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1307",
+            "nama": "LIMA PULUH KOTO",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1308",
+            "nama": "PASAMAN",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1309",
+            "nama": "KEPULAUAN MENTAWAI",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1310",
+            "nama": "DHARMASRAYA",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1311",
+            "nama": "SOLOK SELATAN",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1312",
+            "nama": "PASAMAN BARAT",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1371",
+            "nama": "PADANG",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1372",
+            "nama": "SOLOK",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1373",
+            "nama": "SAWAH LUNTO",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1374",
+            "nama": "PADANG PANJANG",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1375",
+            "nama": "BUKIT TINGGI",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1376",
+            "nama": "PAYAKUMBUH",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1377",
+            "nama": "PARIAMAN",
+            "kodePropinsi": "13"
+        },
+        {
+            "kode": "1401",
+            "nama": "KAMPAR",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1402",
+            "nama": "INDRAGIRI HULU",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1403",
+            "nama": "BENGKALIS",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1404",
+            "nama": "INDRAGIRI HILIR",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1405",
+            "nama": "PELALAWAN",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1406",
+            "nama": "ROKAN HULU",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1407",
+            "nama": "ROKAN HILIR",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1408",
+            "nama": "SIAK",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1409",
+            "nama": "KUANTAN SINGINGI",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1410",
+            "nama": "PULAU MERANTI",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1471",
+            "nama": "PEKANBARU",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1472",
+            "nama": "DUMAI",
+            "kodePropinsi": "14"
+        },
+        {
+            "kode": "1501",
+            "nama": "KERINCI",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1502",
+            "nama": "MERANGIN",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1503",
+            "nama": "SAROLANGUN",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1504",
+            "nama": "BATANG HARI",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1505",
+            "nama": "MUARO JAMBI",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1506",
+            "nama": "TANJUNG JABUNG BARAT",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1507",
+            "nama": "TANJUNG JABUNG TIMUR",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1508",
+            "nama": "BUNGO",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1509",
+            "nama": "TEBO",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1571",
+            "nama": "JAMBI",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1572",
+            "nama": "SUNGAI PENUH",
+            "kodePropinsi": "15"
+        },
+        {
+            "kode": "1601",
+            "nama": "OGAN KOMERING ULU",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1602",
+            "nama": "OGAN KOMERING ILIR",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1603",
+            "nama": "MUARA ENIM",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1604",
+            "nama": "LAHAT",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1605",
+            "nama": "MUSI RAWAS",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1606",
+            "nama": "MUSI BANYUASIN",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1607",
+            "nama": "BANYUASIN",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1608",
+            "nama": "OGAN KOMERING ULU TIMUR",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1609",
+            "nama": "OGAN KOMERING ULU SELATAN",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1610",
+            "nama": "OGAN ILIR",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1611",
+            "nama": "EMPAT LAWANG",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1671",
+            "nama": "PALEMBANG",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1672",
+            "nama": "PAGAR ALAM",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1673",
+            "nama": "LUBUK LINGGAU",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1674",
+            "nama": "PRABUMULIH",
+            "kodePropinsi": "16"
+        },
+        {
+            "kode": "1701",
+            "nama": "BENGKULU SELATAN",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1702",
+            "nama": "REJANG LEBONG",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1703",
+            "nama": "BENGKULU UTARA",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1704",
+            "nama": "KAUR",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1705",
+            "nama": "SELUMA",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1706",
+            "nama": "MUKO-MUKO",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1707",
+            "nama": "LEBONG",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1708",
+            "nama": "KEPAHIANG",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1709",
+            "nama": "BENGKULU TENGAH",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1771",
+            "nama": "BENGKULU",
+            "kodePropinsi": "17"
+        },
+        {
+            "kode": "1801",
+            "nama": "LAMPUNG SELATAN",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1802",
+            "nama": "LAMPUNG TENGAH",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1803",
+            "nama": "LAMPUNG UTARA",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1804",
+            "nama": "LAMPUNG BARAT",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1805",
+            "nama": "TULANG BAWANG",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1806",
+            "nama": "TANGGAMUS",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1807",
+            "nama": "LAMPUNG TIMUR",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1808",
+            "nama": "WAY KANAN",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1809",
+            "nama": "PESAWARAN",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1810",
+            "nama": "PRINGSEWU",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1811",
+            "nama": "MESUJI",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1812",
+            "nama": "TULANG BAWANG BARAT",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1871",
+            "nama": "BANDAR LAMPUNG",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1872",
+            "nama": "METRO",
+            "kodePropinsi": "18"
+        },
+        {
+            "kode": "1901",
+            "nama": "BANGKA",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1902",
+            "nama": "BELITUNG",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1903",
+            "nama": "BANGKA SELATAN",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1904",
+            "nama": "BANGKA TENGAH",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1905",
+            "nama": "BANGKA BARAT",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1906",
+            "nama": "BELITUNG TIMUR",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "1971",
+            "nama": "PANGKAL PINANG",
+            "kodePropinsi": "19"
+        },
+        {
+            "kode": "2101",
+            "nama": "KEPULAUAN RIAU",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2102",
+            "nama": "KARIMUN",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2103",
+            "nama": "NATUNA",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2104",
+            "nama": "LINGGA",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2105",
+            "nama": "KEPULAUAN ANAMBAS",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2171",
+            "nama": "BATAM",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "2172",
+            "nama": "TANJUNG PINANG",
+            "kodePropinsi": "21"
+        },
+        {
+            "kode": "3101",
+            "nama": "KEPULAUAN SERIBU",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3171",
+            "nama": "JAKARTA PUSAT",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3172",
+            "nama": "JAKARTA UTARA",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3173",
+            "nama": "JAKARTA BARAT",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3174",
+            "nama": "JAKARTA SELATAN",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3175",
+            "nama": "JAKARTA TIMUR",
+            "kodePropinsi": "31"
+        },
+        {
+            "kode": "3201",
+            "nama": "BOGOR",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3202",
+            "nama": "KAB SUKABUMI",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3203",
+            "nama": "CIANJUR",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3204",
+            "nama": "KAB BANDUNG",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3205",
+            "nama": "GARUT",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3206",
+            "nama": "TASIKMALAYA",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3207",
+            "nama": "CIAMIS",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3208",
+            "nama": "KUNINGAN",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3209",
+            "nama": "CIREBON",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3210",
+            "nama": "MAJALENGKA",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3211",
+            "nama": "SUMEDANG",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3212",
+            "nama": "INDRAMAYU",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3213",
+            "nama": "SUBANG",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3214",
+            "nama": "PURWAKARTA",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3215",
+            "nama": "KARAWANG",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3216",
+            "nama": "BEKASI",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3217",
+            "nama": "BANDUNG BARAT",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3218",
+            "nama": "PANGADARAN",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3271",
+            "nama": "BOGOR",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3272",
+            "nama": "KOTA SUKABUMI",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3273",
+            "nama": "KOTA BANDUNG",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3274",
+            "nama": "CIREBON",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3275",
+            "nama": "BEKASI",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3276",
+            "nama": "DEPOK",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3277",
+            "nama": "CIMAHI",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3278",
+            "nama": "TASIKMALAYA",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3279",
+            "nama": "BANJAR",
+            "kodePropinsi": "32"
+        },
+        {
+            "kode": "3301",
+            "nama": "CILACAP",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3302",
+            "nama": "BANYUMAS",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3303",
+            "nama": "PURBALINGGA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3304",
+            "nama": "BANJARNEGARA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3305",
+            "nama": "KEBUMEN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3306",
+            "nama": "PURWOREJO",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3307",
+            "nama": "WONOSOBO",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3308",
+            "nama": "KAB MAGELANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3309",
+            "nama": "BOYOLALI",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3310",
+            "nama": "KLATEN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3311",
+            "nama": "SUKOHARJO",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3312",
+            "nama": "WONOGIRI",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3313",
+            "nama": "KARANGANYAR",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3314",
+            "nama": "SRAGEN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3315",
+            "nama": "GROBOGAN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3316",
+            "nama": "BLORA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3317",
+            "nama": "REMBANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3318",
+            "nama": "PATI",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3319",
+            "nama": "KUDUS",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3320",
+            "nama": "JEPARA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3321",
+            "nama": "DEMAK",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3322",
+            "nama": "SEMARANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3323",
+            "nama": "TEMANGGUNG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3324",
+            "nama": "KENDAL",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3325",
+            "nama": "BATANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3326",
+            "nama": "PEKALONGAN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3327",
+            "nama": "PEMALANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3328",
+            "nama": "TEGAL",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3329",
+            "nama": "BREBES",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3371",
+            "nama": "KOTA MAGELANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3372",
+            "nama": "SURAKARTA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3373",
+            "nama": "SALATIGA",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3374",
+            "nama": "SEMARANG",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3375",
+            "nama": "PEKALONGAN",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3376",
+            "nama": "TEGAL",
+            "kodePropinsi": "33"
+        },
+        {
+            "kode": "3401",
+            "nama": "KULONPROGO",
+            "kodePropinsi": "34"
+        },
+        {
+            "kode": "3402",
+            "nama": "BANTUL",
+            "kodePropinsi": "34"
+        },
+        {
+            "kode": "3403",
+            "nama": "GUNUNG KIDUL",
+            "kodePropinsi": "34"
+        },
+        {
+            "kode": "3404",
+            "nama": "SLEMAN",
+            "kodePropinsi": "34"
+        },
+        {
+            "kode": "3471",
+            "nama": "YOGYAKARTA",
+            "kodePropinsi": "34"
+        },
+        {
+            "kode": "3501",
+            "nama": "PACITAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3502",
+            "nama": "PONOROGO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3503",
+            "nama": "TRENGGALEK",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3504",
+            "nama": "TULUNGAGUNG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3505",
+            "nama": "BLITAR",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3506",
+            "nama": "KEDIRI",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3507",
+            "nama": "MALANG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3508",
+            "nama": "LUMAJANG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3509",
+            "nama": "JEMBER",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3510",
+            "nama": "BANYUWANGI",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3511",
+            "nama": "BONDOWOSO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3512",
+            "nama": "SITUBONDO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3513",
+            "nama": "PROBOLINGGO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3514",
+            "nama": "PASURUAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3515",
+            "nama": "SIDOARJO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3516",
+            "nama": "MOJOKERTO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3517",
+            "nama": "JOMBANG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3518",
+            "nama": "NGANJUK",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3519",
+            "nama": "MADIUN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3520",
+            "nama": "MAGETAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3521",
+            "nama": "NGAWI",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3522",
+            "nama": "BOJONEGORO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3523",
+            "nama": "TUBAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3524",
+            "nama": "LAMONGAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3525",
+            "nama": "GRESIK",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3526",
+            "nama": "BANGKALAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3527",
+            "nama": "SAMPANG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3528",
+            "nama": "PAMEKASAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3529",
+            "nama": "SUMENEP",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3571",
+            "nama": "KEDIRI",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3572",
+            "nama": "BLITAR",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3573",
+            "nama": "MALANG",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3574",
+            "nama": "PROBOLINGGO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3575",
+            "nama": "PASURUAN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3576",
+            "nama": "MOJOKERTO",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3577",
+            "nama": "MADIUN",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3578",
+            "nama": "SURABAYA",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3579",
+            "nama": "BATU",
+            "kodePropinsi": "35"
+        },
+        {
+            "kode": "3601",
+            "nama": "PANDEGLANG",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3602",
+            "nama": "LEBAK",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3603",
+            "nama": "TANGERANG",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3604",
+            "nama": "SERANG",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3671",
+            "nama": "TANGERANG",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3672",
+            "nama": "CILEGON",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3673",
+            "nama": "SERANG",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "3674",
+            "nama": "TANGERANG SELATAN",
+            "kodePropinsi": "36"
+        },
+        {
+            "kode": "5101",
+            "nama": "JEMBRANA",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5102",
+            "nama": "TABANAN",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5103",
+            "nama": "BADUNG",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5104",
+            "nama": "GIANYAR",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5105",
+            "nama": "KLUNGKUNG",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5106",
+            "nama": "BANGLI",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5107",
+            "nama": "KARANG ASEM",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5108",
+            "nama": "BULELENG",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5171",
+            "nama": "DENPASAR",
+            "kodePropinsi": "51"
+        },
+        {
+            "kode": "5201",
+            "nama": "LOMBOK BARAT",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5202",
+            "nama": "LOMBOK TENGAH",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5203",
+            "nama": "LOMBOK TIMUR",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5204",
+            "nama": "SUMBAWA",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5205",
+            "nama": "DOMPU",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5206",
+            "nama": "BIMA",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5207",
+            "nama": "SUMBAWA BARAT",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5208",
+            "nama": "LOMBOK UTARA",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5271",
+            "nama": "MATARAM",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5272",
+            "nama": "BIMA",
+            "kodePropinsi": "52"
+        },
+        {
+            "kode": "5301",
+            "nama": "KUPANG",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5302",
+            "nama": "TIMOR TENGAH SELATAN",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5303",
+            "nama": "TIMOR TENGAH UTARA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5304",
+            "nama": "BELU",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5305",
+            "nama": "ALOR",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5306",
+            "nama": "FLORES TIMUR",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5307",
+            "nama": "SIKA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5308",
+            "nama": "ENDE",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5309",
+            "nama": "NGADA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5310",
+            "nama": "MANGGARAI",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5311",
+            "nama": "SUMBA TIMUR",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5312",
+            "nama": "SUMBA BARAT",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5313",
+            "nama": "LEMBATA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5314",
+            "nama": "ROTENDAO",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5315",
+            "nama": "MANGGARAI BARAT",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5316",
+            "nama": "NAGEKO",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5317",
+            "nama": "SUMBA TENGAH",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5318",
+            "nama": "SUMBA BARAT DAYA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5319",
+            "nama": "MANGGARAI TIMUR",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5320",
+            "nama": "SABU RAIJUA",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5371",
+            "nama": "KUPANG",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "5372",
+            "nama": "MANGGARAI TIMUR",
+            "kodePropinsi": "53"
+        },
+        {
+            "kode": "6101",
+            "nama": "SAMBAS",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6102",
+            "nama": "PONTIANAK",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6103",
+            "nama": "SANGGAU",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6104",
+            "nama": "KETAPANG",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6105",
+            "nama": "SINTANG",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6106",
+            "nama": "KAPUAS HULU",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6107",
+            "nama": "BENGKAYANG",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6108",
+            "nama": "LANDAK",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6109",
+            "nama": "SEKADAU",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6110",
+            "nama": "MELAWI",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6111",
+            "nama": "KAYONG UTARA",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6112",
+            "nama": "KUBU RAYA",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6171",
+            "nama": "PONTIANAK",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6172",
+            "nama": "SINGKAWANG",
+            "kodePropinsi": "61"
+        },
+        {
+            "kode": "6201",
+            "nama": "WARINGIN BARAT",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6202",
+            "nama": "WARINGIN TIMUR",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6203",
+            "nama": "KAPUAS",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6204",
+            "nama": "BARITO SELATAN",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6205",
+            "nama": "BARITO UTARA",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6206",
+            "nama": "KATINGAN",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6207",
+            "nama": "SERUYAN",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6208",
+            "nama": "SUKAMARA",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6209",
+            "nama": "LAMANDAU",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6210",
+            "nama": "GUNUNG MAS",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6211",
+            "nama": "PULANG PISAU",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6212",
+            "nama": "MURUNG RAYA",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6213",
+            "nama": "BARITO TIMUR",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6271",
+            "nama": "PALANGKARAYA",
+            "kodePropinsi": "62"
+        },
+        {
+            "kode": "6301",
+            "nama": "TANAH LAUT",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6302",
+            "nama": "BARU",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6303",
+            "nama": "BANJAR",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6304",
+            "nama": "BARITO KUALA",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6305",
+            "nama": "TAPIN",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6306",
+            "nama": "HULU SUNGAI SELATAN",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6307",
+            "nama": "HULU SUNGAI TENGAH",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6308",
+            "nama": "HULU SUNGAI UTARA",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6309",
+            "nama": "TABALONG",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6310",
+            "nama": "TANAH BUMBU",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6311",
+            "nama": "BALANGAN",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6371",
+            "nama": "BANJARMASIN",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6372",
+            "nama": "BANJAR BARU",
+            "kodePropinsi": "63"
+        },
+        {
+            "kode": "6401",
+            "nama": "PASER",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6402",
+            "nama": "KUTAI KERTANEGARA",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6403",
+            "nama": "BERAU",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6404",
+            "nama": "BULUNGAN",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6405",
+            "nama": "NUNUKAN",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6406",
+            "nama": "MALINAU",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6407",
+            "nama": "KUTAI BARAT",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6408",
+            "nama": "KUTAI TIMUR",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6409",
+            "nama": "PENAJAM PASER UTAMA",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6410",
+            "nama": "TANAH TIDUNG",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6471",
+            "nama": "BALIKPAPAN",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6472",
+            "nama": "SAMARINDA",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6473",
+            "nama": "TARAKAN",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6474",
+            "nama": "BONTANG",
+            "kodePropinsi": "64"
+        },
+        {
+            "kode": "6501",
+            "nama": "BULUNGAN",
+            "kodePropinsi": "65"
+        },
+        {
+            "kode": "6502",
+            "nama": "MALINAU",
+            "kodePropinsi": "65"
+        },
+        {
+            "kode": "6503",
+            "nama": "NUNUKAN",
+            "kodePropinsi": "65"
+        },
+        {
+            "kode": "6504",
+            "nama": "TANA TIDUNG",
+            "kodePropinsi": "65"
+        },
+        {
+            "kode": "6571",
+            "nama": "TARAKAN",
+            "kodePropinsi": "65"
+        },
+        {
+            "kode": "7101",
+            "nama": "BOLAANG MONGONDO",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7102",
+            "nama": "MINAHASA",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7103",
+            "nama": "KEPULAUAN SANGIHE",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7104",
+            "nama": "KEPULAUAN TALAUD",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7105",
+            "nama": "MINAHASA SELATAN",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7106",
+            "nama": "MINAHSA UTARA",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7107",
+            "nama": "MINAHASA TENGGARA",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7108",
+            "nama": "BOLMONG UTARA",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7109",
+            "nama": "SITARO",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7110",
+            "nama": "BOLAANG MONGONDOW TIMUR",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7111",
+            "nama": "BOLAANG MONGONDO SELATAN",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7171",
+            "nama": "MANADO",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7172",
+            "nama": "BITUNG",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7173",
+            "nama": "TOMOHON",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7174",
+            "nama": "MOBAGO",
+            "kodePropinsi": "71"
+        },
+        {
+            "kode": "7201",
+            "nama": "BANGGAI",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7202",
+            "nama": "POSO",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7203",
+            "nama": "DONGGALA",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7204",
+            "nama": "TOLI-TOLI",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7205",
+            "nama": "BUOL",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7206",
+            "nama": "MOROWALI",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7207",
+            "nama": "BANGGAI KEPULAUAN",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7208",
+            "nama": "PARIMO",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7209",
+            "nama": "TOJO UNA-UNA",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7210",
+            "nama": "SIGI",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7271",
+            "nama": "PALU",
+            "kodePropinsi": "72"
+        },
+        {
+            "kode": "7301",
+            "nama": "KEPULAUAN SELAYAR",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7302",
+            "nama": "BULUKUMBA",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7303",
+            "nama": "BANTAENG",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7304",
+            "nama": "JENEPONTO",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7305",
+            "nama": "TAKALAR",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7306",
+            "nama": "GOWA",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7307",
+            "nama": "SINJAI",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7308",
+            "nama": "BONE",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7309",
+            "nama": "MAROS",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7310",
+            "nama": "PANGKAJENE KEPULAUAN",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7311",
+            "nama": "BARRU",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7312",
+            "nama": "SOPPENG",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7313",
+            "nama": "WAJO",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7314",
+            "nama": "SIDENRENG RAPANG",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7315",
+            "nama": "PINRANG",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7316",
+            "nama": "ENREKANG",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7317",
+            "nama": "LUWU",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7318",
+            "nama": "TANA TORAJA",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7322",
+            "nama": "LUWU UTARA",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7324",
+            "nama": "LUWU TIMUR",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7326",
+            "nama": "TORAJA UTARA",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7371",
+            "nama": "MAKASSAR",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7372",
+            "nama": "PARE-PARE",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7373",
+            "nama": "PALOPO",
+            "kodePropinsi": "73"
+        },
+        {
+            "kode": "7401",
+            "nama": "KOLAKA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7402",
+            "nama": "KENDARI",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7403",
+            "nama": "MUNA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7404",
+            "nama": "BUTON",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7405",
+            "nama": "KONAWE SELATAN",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7406",
+            "nama": "BOMBANA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7407",
+            "nama": "WAKATOBI",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7408",
+            "nama": "KOLAKA UTARA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7409",
+            "nama": "KONAWE UTARA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7410",
+            "nama": "BUTON UTARA",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7411",
+            "nama": "KOLAKA TIMUR",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7412",
+            "nama": "KONAWE KEPULAUAN",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7413",
+            "nama": "MUNA BARAT",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7414",
+            "nama": "BUTON TENGAH",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7415",
+            "nama": "BUTON SELATAN",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7471",
+            "nama": "KENDARI",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7472",
+            "nama": "BAU BAU",
+            "kodePropinsi": "74"
+        },
+        {
+            "kode": "7501",
+            "nama": "GORONTALO",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7502",
+            "nama": "BOALEMO",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7503",
+            "nama": "BONE BOLANGO",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7504",
+            "nama": "POHUWATO",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7505",
+            "nama": "GORONTALO UTARA",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7571",
+            "nama": "GORONTALO",
+            "kodePropinsi": "75"
+        },
+        {
+            "kode": "7601",
+            "nama": "MAMUJU UTARA",
+            "kodePropinsi": "76"
+        },
+        {
+            "kode": "7602",
+            "nama": "MAMUJU",
+            "kodePropinsi": "76"
+        },
+        {
+            "kode": "7603",
+            "nama": "MAMASA",
+            "kodePropinsi": "76"
+        },
+        {
+            "kode": "7604",
+            "nama": "POLEWALI MANDAR",
+            "kodePropinsi": "76"
+        },
+        {
+            "kode": "7605",
+            "nama": "MAJENE",
+            "kodePropinsi": "76"
+        },
+        {
+            "kode": "8101",
+            "nama": "MALUKU TENGAH",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8102",
+            "nama": "MALUKU TENGGARA",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8103",
+            "nama": "MALUKU TENGGARA BARAT",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8104",
+            "nama": "BURU",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8105",
+            "nama": "KEPULAUAN ARU",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8106",
+            "nama": "SERAM BAGIAN BARAT",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8107",
+            "nama": "SERAM BAGIAN TIMUR",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8108",
+            "nama": "MALUKU BARAT DAYA",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8109",
+            "nama": "BURU SELATAN",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8171",
+            "nama": "AMBON",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8172",
+            "nama": "TUAL",
+            "kodePropinsi": "81"
+        },
+        {
+            "kode": "8201",
+            "nama": "HALMAHERA BARAT",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8202",
+            "nama": "HALMAHERA TENGAH",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8203",
+            "nama": "HALMAHERA UTARA",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8204",
+            "nama": "HALMAHERA SELATAN",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8205",
+            "nama": "KEPULAUAN SULA",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8206",
+            "nama": "HALMAHERA TIMUR",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8207",
+            "nama": "PULAU MOROTAI",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8271",
+            "nama": "TERNATE",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "8272",
+            "nama": "TIDORE",
+            "kodePropinsi": "82"
+        },
+        {
+            "kode": "9101",
+            "nama": "MERAUKE",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9102",
+            "nama": "JAYAWIJAYA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9103",
+            "nama": "JAYAPURA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9104",
+            "nama": "NABIRE",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9105",
+            "nama": "KEPULAUAN YAPEN",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9106",
+            "nama": "BIAK NUMFOR",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9107",
+            "nama": "PUNCAK JAYA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9108",
+            "nama": "PANIAI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9109",
+            "nama": "MIMIKA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9110",
+            "nama": "SARMI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9111",
+            "nama": "KEEROM",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9112",
+            "nama": "PEG. BINTANG",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9113",
+            "nama": "YAHUKIMO",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9114",
+            "nama": "TOLIKARA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9115",
+            "nama": "WAROPEN",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9116",
+            "nama": "BOVEN DIGUL",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9117",
+            "nama": "MAPPI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9118",
+            "nama": "ASMAT",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9119",
+            "nama": "SUPIORI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9120",
+            "nama": "MAMBERAMO RAYA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9121",
+            "nama": "MABERAMO TENGAH",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9122",
+            "nama": "YALIMO",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9123",
+            "nama": "LANNY JAYA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9124",
+            "nama": "DUGA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9125",
+            "nama": "PUNCAK",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9126",
+            "nama": "DOGIYAI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9127",
+            "nama": "INTAN JAYA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9128",
+            "nama": "DEIYAI",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9171",
+            "nama": "JAYAPURA",
+            "kodePropinsi": "91"
+        },
+        {
+            "kode": "9201",
+            "nama": "SORONG",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9202",
+            "nama": "MANOKWARI",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9203",
+            "nama": "FAKFAK",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9204",
+            "nama": "SORONG SELATAN",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9205",
+            "nama": "RAJA AMPAT",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9206",
+            "nama": "TELUK BINTUNI",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9207",
+            "nama": "TELUK WONDAMA",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9208",
+            "nama": "KAIMANA",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9209",
+            "nama": "TAMBRAUW",
+            "kodePropinsi": "92"
+        },
+        {
+            "kode": "9271",
+            "nama": "SORONG",
+            "kodePropinsi": "92"
+        }
+    ]
+}
