@@ -20,20 +20,19 @@ Jangan edit berkas SQL di folder ini secara manual; ubah generator lalu jalankan
 
 | Modul                        | Tabel  |
 |------------------------------|--------|
-| Rawat Jalan                  |     13 |
+| Rawat Jalan                  |     14 |
 | Laboratorium                 |      7 |
 | Pasien & Klinik              |     16 |
 | Tarif & Jasa                 |      9 |
 | Wilayah                      |      4 |
 | Terminologi SATUSEHAT        |      2 |
 | Akuntansi                    |      8 |
-| Kas & Hutang-Piutang         |     13 |
-| Apotek & Gudang (master)     |     14 |
-| Apotek & Gudang (transaksi)  |     14 |
-| Aplikasi & Identitas         |      5 |
+| Kas & Hutang-Piutang         |     15 |
+| Apotek & Gudang (master)     |     15 |
+| Apotek & Gudang (transaksi)  |     16 |
+| Aplikasi & Identitas         |      8 |
 | BPJS & Log                   |      4 |
 | Sistem Laravel               |     15 |
-| Lain-lain                    |      9 |
 
 ## Cara pakai
 

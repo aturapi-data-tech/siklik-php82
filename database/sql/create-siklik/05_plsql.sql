@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 5 — Type / function / procedure / package PL/SQL
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Dibutuhkan view tertentu (mis. STRING_AGG). "created with compilation errors" tidak menghentikan skrip — periksa SHOW ERRORS.
 -- ============================================================

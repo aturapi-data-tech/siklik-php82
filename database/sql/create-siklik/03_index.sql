@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 3 — Index lepas (bukan pendukung PK/UK)
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Termasuk index fungsi UPPER(...) untuk pencarian LOINC/SNOMED.
 -- ============================================================

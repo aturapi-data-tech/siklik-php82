@@ -31,7 +31,8 @@ class KamusData
         }
 
         $hasil = [];
-        foreach (DB::select('select table_name, num_rows from user_tables') as $r) {
+        // BAK_* = salinan cadangan sebelum migrasi data, bukan bagian skema program
+        foreach (DB::select("select table_name, num_rows from user_tables where table_name not like 'BAK\\_%' escape '\\'") as $r) {
             $hasil[] = self::baris($r->table_name, 'TABLE', $jumlahKolom, $r->num_rows === null ? null : (int) $r->num_rows);
         }
         foreach (DB::select('select view_name from user_views') as $r) {

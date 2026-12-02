@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 2 — Foreign key antar tabel
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Semua tabel dari 01 harus sudah ada. Urutan bebas karena FK ditambah setelah semua tabel dibuat.
 -- ============================================================
