@@ -130,6 +130,13 @@ trait PcareKirimRJTrait
             return;
         }
 
+        // Rujuk Horizontal / APS butuh tujuan rujukan (rujukLanjut) yang belum didukung — jangan kirim
+        // kunjungan tanpa tujuan. Sementara rujukan lewat Rujukan Kompetensi (status 4).
+        if (EmrPcare::rujukBelumDidukung($this->dataDaftarPoliRJ)) {
+            $this->dispatch('toast', type: 'error', message: 'Status pulang Rujuk Horizontal / APS belum didukung. Ubah Status Pulang di EMR ke "4 — Rujuk Vertikal" dan kirim lewat panel Rujukan Kompetensi.', title: 'Rujukan Belum Didukung', duration: 8000);
+            return;
+        }
+
         // Tanda vital sebenarnya dikirim DI SINI (pendaftaran boleh 0) — jadi wajib lengkap.
         $kurangTtv = EmrPcare::tandaVitalKurang($this->dataDaftarPoliRJ);
         if ($kurangTtv !== []) {

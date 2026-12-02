@@ -16,15 +16,29 @@ namespace App\Support\Pcare;
  *   pemeriksaan.nutrisi.{bb, tb, liPerut}
  *   anamnesa.keluhanUtama.keluhanUtama
  *   perencanaan.terapi.{terapi, terapiNonObat}
- *   perencanaan.tindakLanjut.tindakLanjut   ← kode "Status Pulang RJ" BPJS (ref_bpjs_table)
+ *   perencanaan.kdStatusPulang              ← kode "Status Pulang RJ" BPJS (ref_bpjs_table); EMR kini
+ *                                              menulis NAMA di perencanaan.tindakLanjut.tindakLanjut
  *
- * Key lama (`pemeriksaanFisik.*`, `perencanaan.kdStatusPulang`) tetap dibaca sebagai cadangan
- * supaya record dari siklik-lite tidak kosong.
+ * Key lama tetap dibaca sebagai cadangan supaya record siklik-lite tidak kosong: `pemeriksaanFisik.*`,
+ * dan `perencanaan.tindakLanjut.tindakLanjut` yang dulu berisi KODE (lihat statusPulang()).
  */
 final class EmrPcare
 {
     /** kdStatusPulang PCare "Rujuk Vertikal" — kunjungan WAJIB lewat Sisrute/postKunjungan (RBKP). */
     public const STATUS_RUJUK_VERTIKAL = '4';
+
+    /**
+     * Status pulang yang butuh `rujukLanjut` (tujuan rujukan) tetapi belum didukung siklik:
+     * 6 Rujuk Horizontal, A Rujuk Atas Permintaan Sendiri. Format resminya belum terverifikasi
+     * (katalog PCare tak tersedia, referensi Provider hanya berisi RS) — keputusan user 2 Des 2026:
+     * sementara semua rujukan lewat Rujukan Berbasis Kompetensi (status 4).
+     */
+    public const STATUS_RUJUK_BELUM_DIDUKUNG = ['6', 'A'];
+
+    public static function rujukBelumDidukung(array $dataRJ): bool
+    {
+        return in_array(self::statusPulang($dataRJ), self::STATUS_RUJUK_BELUM_DIDUKUNG, true);
+    }
 
     /**
      * Tanda vital + antropometri dalam bentuk field PCare.
@@ -91,13 +105,24 @@ final class EmrPcare
         return self::teks(($dataRJ['perencanaan']['terapi']['terapiNonObat'] ?? ($dataRJ['perencanaan']['terapiNonObat'] ?? '')));
     }
 
-    /** Kode Status Pulang RJ BPJS dari Tindak Lanjut EMR; '' = belum diisi dokter. */
+    /**
+     * Kode Status Pulang RJ BPJS dari Tindak Lanjut EMR; '' = belum diisi dokter.
+     *
+     * EMR sekarang menulis KODE di `perencanaan.kdStatusPulang` dan NAMA di `tindakLanjut.tindakLanjut`;
+     * data lama (siklik-lite) menulis KODE di `tindakLanjut.tindakLanjut`. Jadi kdStatusPulang didahulukan —
+     * dulu urutannya terbalik sehingga kunjungan baru mengirim nama ("Berobat Jalan") sebagai kode
+     * (temuan 2 Des 2026).
+     */
     public static function statusPulang(array $dataRJ): string
     {
-        $tindakLanjut = $dataRJ['perencanaan']['tindakLanjut'] ?? null;
-        $kode = is_array($tindakLanjut) ? ($tindakLanjut['tindakLanjut'] ?? '') : '';
+        $kode = self::teks(($dataRJ['perencanaan']['kdStatusPulang'] ?? ''));
+        if ($kode !== '') {
+            return $kode;
+        }
 
-        return self::teks(($kode !== '' ? $kode : ($dataRJ['perencanaan']['kdStatusPulang'] ?? '')));
+        $tindakLanjut = $dataRJ['perencanaan']['tindakLanjut'] ?? null;
+
+        return self::teks((is_array($tindakLanjut) ? ($tindakLanjut['tindakLanjut'] ?? '') : ''));
     }
 
     /** Nomor rujukan RBKP sudah terbit (node rujukanKompetensi). */

@@ -12,8 +12,10 @@
                 class="w-full mt-1">
                 <option value="">— Pilih Status Pulang —</option>
                 @foreach ($opts as $opt)
-                    <option value="{{ $opt['kd'] }}">
-                        {{ $opt['kd'] }} — {{ $opt['nm'] }}
+                    @php $belumDidukung = in_array((string) $opt['kd'], \App\Support\Pcare\EmrPcare::STATUS_RUJUK_BELUM_DIDUKUNG, true); @endphp
+                    {{-- Rujuk Horizontal/APS: belum didukung → pakai 4 (Rujukan Kompetensi). --}}
+                    <option value="{{ $opt['kd'] }}" @disabled($belumDidukung)>
+                        {{ $opt['kd'] }} — {{ $opt['nm'] }}{{ $belumDidukung ? ' (belum tersedia — pakai 4 Rujuk Vertikal / Rujukan Kompetensi)' : '' }}
                     </option>
                 @endforeach
             </x-select-input>

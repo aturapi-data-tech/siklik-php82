@@ -23,7 +23,8 @@ class EmrPcareTest extends TestCase
         'pemeriksaan.tandaVital.frekuensiNafas', 'pemeriksaan.tandaVital.suhu', 'pemeriksaan.tandaVital.tingkatKesadaran',
         'pemeriksaan.tandaVital.gda', 'pemeriksaan.nutrisi.bb', 'pemeriksaan.nutrisi.tb', 'pemeriksaan.nutrisi.liPerut',
         'anamnesa.keluhanUtama.keluhanUtama', 'perencanaan.terapi.terapi', 'perencanaan.terapi.terapiNonObat',
-        'perencanaan.tindakLanjut.tindakLanjut',
+        // Kode Status Pulang — EMR sejak 12cf131 (Apr 2026) menulis KODE di sini, NAMA di tindakLanjut.
+        'perencanaan.kdStatusPulang',
         'rujukanKompetensi.hasil.noRujukanSatuSehat', 'rujukanKompetensi.hasil.noKunjunganPcare',
         'taskIdPelayanan.pcareKunjungan.code', 'taskIdPelayanan.pcareKunjungan.noKunjungan',
         'taskIdPelayanan.pcarePendaftaran.code', 'taskIdPelayanan.pcarePendaftaran.noUrut',
@@ -35,7 +36,8 @@ class EmrPcareTest extends TestCase
         'pemeriksaanFisik.respirasi', 'pemeriksaanFisik.suhu', 'pemeriksaanFisik.kdSadar', 'pemeriksaanFisik.beratBadan',
         'pemeriksaanFisik.tinggiBadan', 'pemeriksaanFisik.lingkarPerut',
         'tandaVital.sistole', 'tandaVital.diastole', 'tandaVital.nadi', 'tandaVital.suhu', 'tandaVital.kdSadar',
-        'perencanaan.kdStatusPulang', 'perencanaan.terapiObat', 'perencanaan.terapiNonObat',
+        // siklik-lite menulis KODE status pulang di tindakLanjut.tindakLanjut.
+        'perencanaan.tindakLanjut.tindakLanjut', 'perencanaan.terapiObat', 'perencanaan.terapiNonObat',
     ];
 
     /** Simpul tengah yang kadang dirusak jadi skalar. */
@@ -158,24 +160,25 @@ class EmrPcareTest extends TestCase
     }
 
     /**
-     * Bug 8960bd7: kode Status Pulang dibaca dari `perencanaan.tindakLanjut.tindakLanjut`.
-     * Bila terisi, nilai `perencanaan.kdStatusPulang` (key lama) apa pun tidak berpengaruh.
+     * Temuan 2 Des 2026: kode Status Pulang dibaca dari `perencanaan.kdStatusPulang` (EMR menulis KODE di
+     * sana dan NAMA di `tindakLanjut.tindakLanjut`). Bila terisi, isi tindakLanjut apa pun — nama "Berobat
+     * Jalan", kode lama, sampah — tidak berpengaruh. Dulu (8960bd7) urutannya terbalik → PCare menerima nama.
      */
-    public function test_status_pulang_dibaca_dari_tindak_lanjut(): void
+    public function test_status_pulang_dibaca_dari_kd_status_pulang(): void
     {
         Acak::untukSetiap(self::N, function () {
             $kode = Acak::bool(80) ? Acak::pilih(self::KODE_STATUS_PULANG) : Acak::teks(4, 'ABCDEFGH0123456789', 1);
-            $emr = Acak::pasang(self::emrAcak(), 'perencanaan.tindakLanjut.tindakLanjut', Acak::spasi() . $kode . Acak::spasi());
+            $emr = Acak::pasang(self::emrAcak(), 'perencanaan.kdStatusPulang', Acak::spasi() . $kode . Acak::spasi());
 
             return [$emr, $kode];
         }, function (array $kasus) {
             [$emr, $kode] = $kasus;
             $this->assertSame($kode, EmrPcare::statusPulang($emr));
-            foreach ([null, '4', ' 4 ', '0', Acak::skalar()] as $lama) {
-                $emrLain = $lama === null
-                    ? Acak::buang($emr, 'perencanaan.kdStatusPulang')
-                    : Acak::pasang($emr, 'perencanaan.kdStatusPulang', $lama);
-                $this->assertSame($kode, EmrPcare::statusPulang($emrLain), 'kdStatusPulang lama ikut berpengaruh');
+            foreach ([null, 'Berobat Jalan', 'Rujuk Vertikal', '4', ' 4 ', '0', Acak::skalar()] as $lain) {
+                $emrLain = $lain === null
+                    ? Acak::buang($emr, 'perencanaan.tindakLanjut.tindakLanjut')
+                    : Acak::pasang($emr, 'perencanaan.tindakLanjut.tindakLanjut', $lain);
+                $this->assertSame($kode, EmrPcare::statusPulang($emrLain), 'isi tindakLanjut ikut berpengaruh');
             }
         });
     }
@@ -189,7 +192,11 @@ class EmrPcareTest extends TestCase
         Acak::untukSetiap(self::N, function () {
             $emr = Acak::buang(self::emrAcak(false), 'rujukanKompetensi');
 
-            return Acak::pasang($emr, 'perencanaan.tindakLanjut.tindakLanjut', Acak::pilih(['0', '1', '2', '3', '6', '9', 'A', '']));
+            // Status non-4 di kdStatusPulang; tindakLanjut berisi NAMA (seperti tulisan EMR) — termasuk
+            // "Rujuk Vertikal" sebagai nama: tetap bukan kode '4'.
+            $emr = Acak::pasang($emr, 'perencanaan.tindakLanjut.tindakLanjut', Acak::pilih(['Berobat Jalan', 'Sembuh', 'Rujuk Vertikal']));
+
+            return Acak::pasang($emr, 'perencanaan.kdStatusPulang', Acak::pilih(['0', '1', '2', '3', '6', '9', 'A']));
         }, function (array $emr) {
             $this->assertFalse(EmrPcare::dirujukVertikal($emr));
             $this->assertNotSame(EmrPcare::STATUS_RUJUK_VERTIKAL, EmrPcare::statusPulang($emr));
@@ -231,7 +238,7 @@ class EmrPcareTest extends TestCase
             $emr = Acak::pasang($emr, 'anamnesa.keluhanUtama.keluhanUtama', Acak::teks(10, 'abc', 1));
             $emr = Acak::pasang($emr, 'perencanaan.terapi.terapi', Acak::teks(10, 'xyz', 1));
             $emr = Acak::pasang($emr, 'perencanaan.terapi.terapiNonObat', Acak::teks(10, 'xyz'));
-            $emr = Acak::pasang($emr, 'perencanaan.tindakLanjut.tindakLanjut', Acak::pilih(self::KODE_STATUS_PULANG));
+            $emr = Acak::pasang($emr, 'perencanaan.kdStatusPulang', Acak::pilih(self::KODE_STATUS_PULANG));
 
             $lama = [];
             foreach (self::DAUN_LAMA as $jalur) {
@@ -268,7 +275,7 @@ class EmrPcareTest extends TestCase
                 'nadi' => mt_rand(1, 200),
             ];
         }, function (array $k) {
-            $emr = ['perencanaan' => ['kdStatusPulang' => ' ' . $k['kode'] . ' '], 'pemeriksaanFisik' => ['sistole' => $k['sistole'], 'nadi' => (string) $k['nadi']]];
+            $emr = ['perencanaan' => ['tindakLanjut' => ['tindakLanjut' => ' ' . $k['kode'] . ' ']], 'pemeriksaanFisik' => ['sistole' => $k['sistole'], 'nadi' => (string) $k['nadi']]];
             $this->assertSame($k['kode'], EmrPcare::statusPulang($emr));
             $this->assertSame($k['sistole'], EmrPcare::tandaVital($emr)['sistole']);
             $this->assertSame($k['nadi'], EmrPcare::tandaVital($emr)['heartRate']);

@@ -95,7 +95,7 @@ dan `kdStatusPulang` jatuh ke '4' (Rujuk Vertikal) untuk semua pasien.
 | `beratBadan` / `tinggiBadan` / `lingkarPerut` | `pemeriksaan.nutrisi.{bb, tb, liPerut}` |
 | `keluhan`, `anamnesa` | `anamnesa.keluhanUtama.keluhanUtama` |
 | `terapiObat` / `terapiNonObat` | `perencanaan.terapi.{terapi, terapiNonObat}` |
-| `kdStatusPulang` | `perencanaan.tindakLanjut.tindakLanjut` (kosong → kunjungan ditolak, tidak ditebak) |
+| `kdStatusPulang` | `perencanaan.kdStatusPulang` (kode; EMR menulis NAMA di `tindakLanjut.tindakLanjut`) → cadangan `tindakLanjut.tindakLanjut` untuk data siklik-lite yang berisi kode. Kosong → kunjungan ditolak, tidak ditebak. **6 Rujuk Horizontal & A APS belum didukung** (tak ada `rujukLanjut`) — dipilih di EMR ditolak; rujukan sementara lewat Rujukan Kompetensi (4) |
 | `tglPulang` | tanggal kunjungan (`rjDate`), bukan hari kirim |
 
 Key lama siklik-lite (`pemeriksaanFisik.*`) tetap dibaca sebagai cadangan.

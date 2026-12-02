@@ -89,6 +89,12 @@ new class extends Component {
      */
     public function changeStatusPulang(string $kdStatusPulang): void
     {
+        // Rujuk Horizontal / APS belum didukung (tak ada tujuan rujukan) — pakai 4 + Rujukan Kompetensi.
+        if (in_array($kdStatusPulang, \App\Support\Pcare\EmrPcare::STATUS_RUJUK_BELUM_DIDUKUNG, true)) {
+            $this->dispatch('toast', type: 'error', message: 'Rujuk Horizontal / APS belum tersedia. Pilih "4 — Rujuk Vertikal" lalu kirim lewat panel Rujukan Kompetensi.');
+            return;
+        }
+
         $opts = $this->statusPulangOptions;
         $found = collect($opts)->firstWhere('kd', $kdStatusPulang);
         $nm = $found['nm'] ?? '';
