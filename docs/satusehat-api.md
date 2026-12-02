@@ -143,7 +143,7 @@ mana yang kosong — tidak mengirim apa pun.
 | 6 | Chief Complaint | `Condition` / `problem-list-item` | **SNOMED CT** | `anamnesa.keluhanUtama` { `keluhanUtama`, `snomedCode`, `snomedDisplayEn`, `snomedDisplayId` } |
 | 7 | Allergy Intolerance | `AllergyIntolerance` | **SNOMED CT** | `anamnesa.alergi` { `adaAlergi`, `alergi`, `snomedCode`, `snomedDisplayEn`, `snomedDisplayId` } |
 | 8 | Nyeri & Kesadaran | `Observation` / `survey` + `exam` | SNOMED + **LOINC** | `penilaian.nyeri[]` { `nyeri.nyeriMetode.{nyeriMetode,nyeriMetodeScore}` } dan `pemeriksaan.tandaVital.tingkatKesadaran` |
-| 9 | Telaah Resep | `QuestionnaireResponse` **Q0007** | clinical-term Kemkes | `telaahResep` (10 butir + `penanggungJawab`) |
+| 9 | Telaah Resep | `QuestionnaireResponse` **Q0007** | clinical-term Kemkes | `telaahResep` (15 butir + `penanggungJawab`) |
 | 10 | MedicationDispense | `MedicationDispense` + contained `Medication` | **KFA** | `satusehat.medicationRequestItems[]` (peta resep→penyerahan) |
 | 11 | Penunjang Lab | `ServiceRequest` → `Specimen` → `Observation`(laboratory) → `DiagnosticReport` | **LOINC** | DB: `sktxn_rjlabs` + `sktxn_checkuphdrs/dtls` + `skmst_clabitems` |
 | 12 | Penunjang Radiologi | `ServiceRequest` → `Observation`(imaging) → `DiagnosticReport` | **LOINC** | DB: `sktxn_rjrads` + `skmst_radiologis` |
@@ -301,8 +301,9 @@ bukan dari `adaAlergi` — kode itulah yang masuk payload.
    `screening.kesadaran` (node itu tidak ada di siklik), dan isinya **kode BPJS PCare**
    `kdSadar` — 200/200 kunjungan terbaru memakai `'01'` (Compos mentis), bukan teks AVPU
    yang masih terdaftar di `tingkatKesadaranOptions` form perawat. `NyeriKesadaranObservationMap`
-   menerjemahkan kodenya ke teks dan mengirimnya sebagai `valueCodeableConcept` **tanpa
-   `coding`** — sah di FHIR, dan jauh lebih jujur daripada mengarang kode.
+   menerjemahkan kodenya ke teks + SNOMED AVPU (port sirus 3 Des 2026: Compos mentis 248234008,
+   Somnolence 300202002, Sopor 450847001, Coma 422768004; kategori `vital-signs`). Gelisah/bingung
+   tanpa padanan → teks saja (sah di FHIR).
 2. `penilaian.nyeri` di data nyata **selalu bentuk LAMA** (satu entri assoc, `nyeriMetode`
    berupa STRING, skor di `skalaNyeri` atau `vas.vas`); 0 record memakai `nyeriMetodeScore`
    yang ditulis form baru. Semua pembacaan wajib lewat `NyeriOptions::daftarEntri()`.
@@ -313,15 +314,14 @@ jumlahnya disebut di kartu & toast. Catatan: contoh resmi "Observation - BPS" di
 justru Wong-Baker FACES (skala anak), instrumen yang berbeda sama sekali dari Behavioral
 Pain Scale di dropdown siklik, jadi BPS siklik sengaja **tidak** dipetakan ke sana.
 
-**Telaah Resep (Q0007).** Telaah siklik hanya **10 butir**, sirus 15. Lima pertanyaan
-Q0007 tidak punya sumber data di siklik (`1.2` identitas & paraf dokter, `1.3` tanggal
-resep, `1.4` ruangan asal resep, `2.3` stabilitas obat, `3.1` ketepatan indikasi) dan
-**sengaja tidak dikirim — bukan dijawab "Sesuai"**: mengarang jawaban atas pertanyaan yang
-tak pernah diajukan ke apoteker lalu menuliskannya ke rekam medis nasional jauh lebih buruk
-daripada kuesioner yang tidak lengkap. Sebaliknya butir siklik `kejelasanTulisanResep`
-tidak punya linkId Q0007 dan ikut tidak terkirim; kartu menyebutkan keduanya.
+**Telaah Resep (Q0007).** Sejak 3 Des 2026 telaah siklik **15 butir = sirus**: lima butir
+tambahan `identitasDokter` (1.2), `tanggalResep` (1.3), `ruanganAsalResep` (1.4),
+`stabilitasObat` (2.3), `ketepatanIndikasi` (3.1) ada di form apotek dan cetak e-resep.
+Telaah lama (10 butir) yang sudah ditandatangani tidak punya kelima nilai itu dan **ditolak
+kirim** (`butirBelumDijawab`) — tidak pernah dijawab "Sesuai" karangan. Butir siklik
+`kejelasanTulisanResep` tidak punya linkId Q0007 dan tidak terkirim; kartu menyebutkannya.
 
-Yang dikirim: `1.1`←`bbPasienAnak`, `2.1`←`tepatObat`, `2.2`←`tepatDosis`,
+Yang dikirim: `1.1`←`bbPasienAnak`, `1.2`–`1.4`, `2.1`←`tepatObat`, `2.2`←`tepatDosis`, `2.3`, `3.1`,
 `2.4`←`tepatRute`+`tepatWaktu` (keduanya harus 'Ya'), `3.2`←`duplikasi`,
 `3.3`←`alergi`, `3.4`←`kontraIndikasiLain`, `3.5`←`interaksiObat`, dan `4` (reference
 MedicationRequest) hanya bila resepnya sudah terbit di SATUSEHAT. Bentuk bersarangnya
@@ -631,7 +631,7 @@ mewarisi bug yang sama dan sudah dibetulkan:
 | MedicationRequest | `kfaCode` / `product_id_satusehat` di item e-resep | lookup master obat lewat `productId` (kolom KFA belum ada — §5.3) |
 | Nyeri & Kesadaran | `screening.kesadaran` (node sirus, tak ada di siklik) | `pemeriksaan.tandaVital.tingkatKesadaran` — isinya **kode BPJS** `kdSadar` |
 | Nyeri (skor) | `nyeri.nyeriMetode.nyeriMetodeScore` langsung | selalu lewat `NyeriOptions::daftarEntri()`; data nyata masih bentuk lama (`nyeriMetode` string + `skalaNyeri`/`vas.vas`) |
-| Telaah Resep | 15 butir telaah sirus | `telaahResep` hanya **10 butir**; 5 pertanyaan Q0007 tidak dikirim (§5.4) |
+| Telaah Resep | 15 butir telaah sirus | `telaahResep` 15 butir = sirus sejak 3 Des 2026 (§5.4) |
 
 Acuan peta key yang benar: `app/Http/Traits/Txn/Rj/EmrCompletenessRJTrait.php` (dipakai
 untuk menghitung kelengkapan EMR, jadi key-nya pasti yang benar-benar ditulis EMR).
@@ -690,12 +690,10 @@ bisa di-finish. Keduanya ditulis
 11. **Kode "Tidak Sesuai" Q0007 belum diketahui** (§5.4) — telaah yang memuat jawaban
     "Tidak" pada butir ber-`valueCoding` belum bisa dikirim. Begitu kodenya didapat dari
     Lampiran Terminologi SATUSEHAT, cukup isi konstanta `TelaahResepQ0007::TIDAK_SESUAI`.
-12. **Lima pertanyaan Q0007 tak punya sumber data** (§5.4). Kalau validator Kemkes ternyata
-    mewajibkan seluruh linkId, pilihannya adalah **menambah butirnya ke form Telaah Resep**
-    — bukan mengisinya dengan jawaban karangan.
-13. **Padanan SNOMED tingkat kesadaran belum ada** untuk keempat kode BPJS (Compos mentis /
-    Somnolence / Sopor / Coma); sementara ini dikirim sebagai teks. Isi `'code'` di
-    `NyeriKesadaranObservationMap::KESADARAN` begitu padanan resminya terbit.
+12. ~~Lima pertanyaan Q0007 tak punya sumber data~~ — **selesai 3 Des 2026**: butirnya ditambah
+    ke form Telaah Resep (= sirus).
+13. ~~Padanan SNOMED tingkat kesadaran~~ — **selesai 3 Des 2026**: kode AVPU sirus
+    (`NyeriKesadaranObservationMap::KESADARAN`).
 14. **VAS, FLACC, BPS belum punya kode Observation resmi** — entri nyeri yang memakainya
     tidak ikut terkirim (dilaporkan di kartu, bukan disembunyikan).
 15. **IHS apoteker belum ada pemetaannya** — `telaahResep.penanggungJawab.userLogCode` =

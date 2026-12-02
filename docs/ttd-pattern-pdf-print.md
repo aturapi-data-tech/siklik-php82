@@ -225,8 +225,8 @@ $ttdDokterPath = TtdUser::pathBerkasDariKode($consent['dokterCode'] ?? null);   
 
 | Format | Contoh nilai | Berkas nyata |
 |---|---|---|
-| path relatif (dipakai data siklik sekarang & Kelola User) | `UserTtd/HdKLG....webp`, `ttd/ttd_40002_1712.png` | `public/storage/<nilai>` |
-| nama berkas saja (format baru, dipakai sirus) | `08052026081302.png` | `public/storage/UserTtd/<nilai>` |
+| path relatif (Kelola User; sisa lama `UserTtd/…` sebelum `siklik:satukan-folder-ttd`) | `ttd/ttd_40002_1712.png` | `public/storage/<nilai>` |
+| nama berkas saja (format sirus) | `08052026081302.png` | `public/storage/ttd/<nilai>` (folder baku sejak 3 Des 2026) |
 
 Penyusunan manual `public_path('storage/' . $nilai)` benar untuk format pertama, tetapi
 untuk format kedua mencari `storage/08052026081302.png` yang tidak ada → `file_exists`

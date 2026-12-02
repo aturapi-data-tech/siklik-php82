@@ -81,6 +81,11 @@ Dibuat otomatis `php artisan siklik:audit-skema` pada 11/09/2026 08:42 dari DB y
 
 ## 3. Tabel tanpa primary key (laporan saja)
 
+> **Selesai 3 Des 2026 (dev)**: ke-12 tabel di bawah diberi PK oleh
+> `database/sql/2026_12_03_primary_key_tabel_sisa.sql` (kunci per tabel tertulis di kepala skrip;
+> PASIEN dapat kolom `ID` + `PASIEN_SEQ` + trigger, SKTXN_RJOBATRACIKANS = `RJ_NO, RJOBAT_DTL`).
+> Daftar ini adalah keadaan saat audit dibuat; generate ulang `siklik:audit-skema` akan mengosongkannya.
+
 - `INSTALL_TOKOKU` — Lain-lain
 - `PASIEN` — BPJS & Log
 - `REFERENSI_MOBILEJKN_BPJS` — BPJS & Log

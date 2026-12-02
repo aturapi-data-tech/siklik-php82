@@ -74,14 +74,6 @@ new class extends Component {
             ];
         }
 
-        // Pertanyaan Q0007 yang tak punya sumber data di siklik ikut ditampilkan
-        // supaya petugas tahu kuesioner yang berangkat memang tidak lengkap.
-        $baris[] = [
-            'label' => 'Butir Q0007 tak terisi',
-            'nilai' => implode(', ', TelaahResepQ0007::LINKID_TAK_TERISI),
-            'ket'   => 'tidak ada sumber datanya di telaah siklik — tidak dikirim, bukan dijawab "Sesuai"',
-        ];
-
         return $baris;
     }
 
@@ -213,9 +205,12 @@ new class extends Component {
             if ($authorId === '') { $catatan[] = 'IHS apoteker tidak ditemukan sehingga kuesioner terkirim tanpa author'; }
             $tanpaPadanan = TelaahResepQ0007::butirTanpaPadanan($telaah);
             if ($tanpaPadanan !== []) { $catatan[] = 'butir "' . implode('", "', $tanpaPadanan) . '" tidak punya padanan Q0007'; }
-            $catatan[] = count(TelaahResepQ0007::LINKID_TAK_TERISI) . ' pertanyaan Q0007 tidak dikirim karena tak ada sumber datanya di siklik';
 
-            $this->dispatch('toast', type: 'warning', message: 'Telaah resep terkirim — ' . implode('; ', $catatan) . '.');
+            if ($catatan === []) {
+                $this->dispatch('toast', type: 'success', message: 'Telaah resep terkirim lengkap.');
+            } else {
+                $this->dispatch('toast', type: 'warning', message: 'Telaah resep terkirim — ' . implode('; ', $catatan) . '.');
+            }
             $this->dispatch('rj-satu-sehat.refresh', rjNo: $rjNo);
         } catch (\Throwable $e) {
             $this->dispatch('toast', type: 'error', message: 'Telaah resep gagal: ' . $this->ringkasErrorSatuSehat($e));
@@ -269,11 +264,6 @@ new class extends Component {
                     @else
                         Telaah lengkap &amp; sudah ditandatangani apoteker.
                     @endif
-                </div>
-                {{-- Yang tak terkirim tidak boleh hilang diam-diam --}}
-                <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                    {{ count(\App\Support\Terminologi\TelaahResepQ0007::LINKID_TAK_TERISI) }} pertanyaan Q0007
-                    tidak dikirim &mdash; tak ada sumber datanya di telaah siklik (10 butir).
                 </div>
                 @if (!empty($tanpaPadanan))
                     <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">

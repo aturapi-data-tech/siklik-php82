@@ -9,7 +9,22 @@ SET ECHO ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
 -- Cek dulu tidak ada objek yang masih bergantung pada synonym:
--- SELECT name, type, referenced_name FROM user_dependencies WHERE referenced_type = 'SYNONYM';
+-- SELECT name, type, referenced_name FROM user_dependencies WHERE referenced_type = 'SYNONYM' AND referenced_owner = 'SIKLIK';
+-- Di dev (3 Des 2026) satu-satunya: prosedur TK_BACKUP_DB → DIMST_IDENTITASES. Ditulis ulang ke nama baru
+-- di bawah supaya tidak jadi INVALID setelah synonym dibuang (tambahan manual, bukan hasil generator).
+
+CREATE OR REPLACE PROCEDURE tk_backup_db IS
+  vbackup_db VARCHAR2(4000);
+BEGIN
+  -- oracle 10g base on UBUNTU
+  SELECT tk_decrypt(backup_db) INTO vbackup_db FROM skmst_identitases;
+  dbms_scheduler.create_job(job_name => 'myjob', job_type => 'executable', job_action => '/bin/sh',
+                            number_of_arguments => 2, auto_drop => TRUE);
+  dbms_scheduler.set_job_argument_value('myjob', 1, '-c');
+  dbms_scheduler.set_job_argument_value('myjob', 2, vbackup_db);
+  dbms_scheduler.run_job('myjob');
+END;
+/
 
 DROP SYNONYM DIMST_APPLICATIONS;
 DROP SYNONYM DIMST_IDENTITASES;
@@ -144,3 +159,16 @@ DROP SYNONYM TKVIEW_SALDOAWALSTOCKS;
 DROP SYNONYM TKVIEW_SALDOSTOCK_LIST;
 DROP SYNONYM TKVIEW_SLSHDRS;
 DROP SYNONYM TKVIEW_SLSPAYS;
+
+-- Kompilasi ulang objek yang mungkin INVALID setelah synonym dibuang (sesudahnya harus 0 baris):
+-- SELECT object_name, object_type FROM user_objects WHERE status = 'INVALID';
+BEGIN
+  FOR v IN (SELECT object_name, object_type FROM user_objects
+             WHERE status = 'INVALID' AND object_type IN ('VIEW', 'PROCEDURE', 'FUNCTION')) LOOP
+    BEGIN
+      EXECUTE IMMEDIATE 'ALTER ' || v.object_type || ' ' || v.object_name || ' COMPILE';
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+  END LOOP;
+END;
+/

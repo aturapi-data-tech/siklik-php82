@@ -254,6 +254,12 @@ new class extends Component {
             'interaksiObat' => ['interaksiObat' => 'Tidak', 'desc' => ''],
             'bbPasienAnak' => ['bbPasienAnak' => 'Ya', 'desc' => ''],
             'kontraIndikasiLain' => ['kontraIndikasiLain' => 'Tidak', 'desc' => ''],
+            // 5 butir tambahan = sirus (Q0007 1.2, 1.3, 1.4, 2.3, 3.1) — 3 Des 2026
+            'identitasDokter' => ['identitasDokter' => 'Ya', 'desc' => ''],
+            'tanggalResep' => ['tanggalResep' => 'Ya', 'desc' => ''],
+            'ruanganAsalResep' => ['ruanganAsalResep' => 'Ya', 'desc' => ''],
+            'stabilitasObat' => ['stabilitasObat' => 'Ya', 'desc' => ''],
+            'ketepatanIndikasi' => ['ketepatanIndikasi' => 'Ya', 'desc' => ''],
         ];
     }
 
@@ -410,6 +416,11 @@ new class extends Component {
                                 'interaksiObat' => 'Interaksi Obat',
                                 'bbPasienAnak' => 'BB Pasien Anak',
                                 'kontraIndikasiLain' => 'Kontra Indikasi Lain',
+                                'identitasDokter' => 'Identitas & Paraf Dokter',
+                                'tanggalResep' => 'Tanggal Resep',
+                                'ruanganAsalResep' => 'Ruangan/Unit Asal Resep',
+                                'stabilitasObat' => 'Stabilitas Obat',
+                                'ketepatanIndikasi' => 'Ketepatan Indikasi & Waktu Penggunaan',
                             ];
                         @endphp
 

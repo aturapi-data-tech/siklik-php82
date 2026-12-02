@@ -10,17 +10,15 @@ namespace App\Support\Terminologi;
  * dan butir 4 BERSARANG di dalam grup 1, bukan bersaudara. Terlihat aneh, tapi
  * validator Kemkes itu kotak hitam: menyimpang dari contoh resmi berarti menebak.
  *
- * ================= PERBEDAAN SIKLIK vs SIRUS — WAJIB DIBACA =================
- * Telaah resep siklik hanya punya SEPULUH butir (defaultTelaahResep di
- * ⚡antrian-apotek-rj-actions), sirus lima belas. Lima pertanyaan Q0007 karena itu
- * TIDAK PUNYA sumber data di siklik dan SENGAJA TIDAK DIKIRIM — bukan dijawab
- * "Sesuai":
- *     1.2 identitas & paraf dokter · 1.3 tanggal resep · 1.4 ruangan asal resep
- *     2.3 stabilitas obat          · 3.1 ketepatan indikasi/dosis/waktu
- * Mengirimnya sebagai "Sesuai" berarti SIMRS mengarang jawaban atas pertanyaan
- * yang tak pernah diajukan ke apoteker, lalu menuliskannya ke rekam medis nasional.
+ * ================= SIKLIK = SIRUS (sejak 3 Des 2026) =================
+ * Telaah resep siklik kini LIMA BELAS butir seperti sirus (defaultTelaahResep di
+ * ⚡antrian-apotek-rj-actions): lima butir tambahan identitasDokter (1.2),
+ * tanggalResep (1.3), ruanganAsalResep (1.4), stabilitasObat (2.3),
+ * ketepatanIndikasi (3.1). Telaah lama (10 butir) yang sudah ditandatangani tidak
+ * punya kelima nilai itu → butirBelumDijawab() menolak kirim, sama dengan sirus;
+ * jawaban TIDAK PERNAH dikarang "Sesuai".
  *
- * Sebaliknya siklik punya satu butir yang TIDAK ADA padanannya di Q0007:
+ * Siklik punya satu butir yang TIDAK ADA padanannya di Q0007:
  * `kejelasanTulisanResep`. Ia tidak ikut terkirim, dan kartu Kirim menyebutkannya
  * (lihat butirTanpaPadanan()) supaya kehilangan itu terlihat, bukan senyap.
  * ===========================================================================
@@ -63,9 +61,14 @@ class TelaahResepQ0007
      */
     private const PILIHAN = [
         '1.1' => ['Apakah nama, umur, jenis kelamin, berat badan dan tinggi badan pasien sudah sesuai?', ['bbPasienAnak']],
+        '1.2' => ['Apakah nama, nomor ijin, alamat dan paraf dokter sudah sesuai?', ['identitasDokter']],
+        '1.3' => ['Apakah tanggal resep sudah sesuai?', ['tanggalResep']],
+        '1.4' => ['Apakah ruangan/unit asal resep sudah sesuai?', ['ruanganAsalResep']],
         '2.1' => ['Apakah nama obat, bentuk dan kekuatan sediaan sudah sesuai?', ['tepatObat']],
         '2.2' => ['Apakah dosis dan jumlah obat sudah sesuai?', ['tepatDosis']],
+        '2.3' => ['Apakah stabilitas obat sudah sesuai?', ['stabilitasObat']],
         '2.4' => ['Apakah aturan dan cara penggunaan obat sudah sesuai?', ['tepatRute', 'tepatWaktu']],
+        '3.1' => ['Apakah ketepatan indikasi, dosis, dan waktu penggunaan obat sudah sesuai?', ['ketepatanIndikasi']],
     ];
 
     /**
@@ -86,12 +89,6 @@ class TelaahResepQ0007
      */
     private const TANPA_PADANAN = ['kejelasanTulisanResep'];
 
-    /**
-     * Pertanyaan Q0007 yang TIDAK punya sumber data di siklik. Hanya untuk
-     * dilaporkan di kartu & dokumentasi — tidak pernah masuk payload.
-     */
-    public const LINKID_TAK_TERISI = ['1.2', '1.3', '1.4', '2.3', '3.1'];
-
     /** Label untuk pesan penolakan — supaya petugas tahu butir mana yang menghalangi. */
     private const LABEL = [
         'bbPasienAnak' => 'BB / Identitas Pasien',
@@ -104,6 +101,11 @@ class TelaahResepQ0007
         'kontraIndikasiLain' => 'Kontra Indikasi Lain',
         'interaksiObat' => 'Interaksi Obat',
         'kejelasanTulisanResep' => 'Kejelasan Tulisan Resep',
+        'identitasDokter' => 'Identitas & Paraf Dokter',
+        'tanggalResep' => 'Tanggal Resep',
+        'ruanganAsalResep' => 'Ruangan/Unit Asal Resep',
+        'stabilitasObat' => 'Stabilitas Obat',
+        'ketepatanIndikasi' => 'Ketepatan Indikasi & Waktu Penggunaan',
     ];
 
     /**
@@ -113,9 +115,9 @@ class TelaahResepQ0007
      * "tidak ada masalah" (valueBoolean): SIMRS mengarang jawaban atas pertanyaan
      * yang tidak pernah diajukan ke apoteker. Jauh lebih buruk daripada tidak mengirim.
      *
-     * Hanya butir yang PUNYA padanan Q0007 yang diperiksa — lima pertanyaan yang
-     * tak punya sumber data di siklik memang tidak dikirim sama sekali, jadi bukan
-     * "belum dijawab".
+     * Kasus nyatanya: telaah yang dibuat SEBELUM lima butir tambahan (3 Des 2026)
+     * hanya menyimpan 10 butir; yang sudah ditandatangani formnya terkunci, jadi
+     * kelima key baru tak pernah ikut tersimpan → ditolak kirim (pola sirus).
      *
      * @return array<int, string> label butir; kosong = semua terjawab
      */

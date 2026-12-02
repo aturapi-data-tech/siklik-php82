@@ -359,9 +359,8 @@ Tiga modul RJ sudah diselaraskan ke §3–§6a (komponen baku `x-modul-dokumen.*
 
 ### Backlog (sengaja belum dikerjakan)
 
-1. **Kelola User menyimpan TTD ke folder `ttd/`**, sedangkan data nyata di kolom
-   `myuser_ttd_image` memakai `UserTtd/…`. Keduanya terbaca (`TtdUser` menangani nilai
-   ber-slash apa pun), tapi dua folder untuk satu keperluan sebaiknya disatukan.
+1. ~~Dua folder TTD (`ttd/` vs `UserTtd/`)~~ — **selesai 3 Des 2026**: folder baku `ttd/`
+   (`TtdUser::FOLDER`); data lama dipindah dengan `php artisan siklik:satukan-folder-ttd --jalankan`.
 2. **Isi modal hub Modul Dokumen sudah lazy** (`@if ($rjNo)` di `⚡modul-dokumen-rj`, anak memuat
    dari prop di `mount()`), tetapi tiga tab di dalamnya masih Alpine `x-show` (semua anak mounted
    saat modal terbuka) — sengaja, karena komponen dokumen ringan (lihat `docs/standar-ui-komponen.md` §1b).
