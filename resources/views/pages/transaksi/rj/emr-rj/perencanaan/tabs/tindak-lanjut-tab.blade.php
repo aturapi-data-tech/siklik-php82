@@ -14,7 +14,9 @@
                 @foreach ($opts as $opt)
                     @php $belumDidukung = in_array((string) $opt['kd'], \App\Support\Pcare\EmrPcare::STATUS_RUJUK_BELUM_DIDUKUNG, true); @endphp
                     {{-- Rujuk Horizontal/APS: belum didukung → pakai 4 (Rujukan Kompetensi). --}}
-                    <option value="{{ $opt['kd'] }}" @disabled($belumDidukung)>
+                    {{-- @selected: atribut value pada <select> diabaikan browser → dulu status tersimpan tampil kosong. --}}
+                    <option value="{{ $opt['kd'] }}" @disabled($belumDidukung)
+                        @selected((string) ($dataDaftarPoliRJ['perencanaan']['kdStatusPulang'] ?? '') === (string) $opt['kd'])>
                         {{ $opt['kd'] }} — {{ $opt['nm'] }}{{ $belumDidukung ? ' (belum tersedia — pakai 4 Rujuk Vertikal / Rujukan Kompetensi)' : '' }}
                     </option>
                 @endforeach

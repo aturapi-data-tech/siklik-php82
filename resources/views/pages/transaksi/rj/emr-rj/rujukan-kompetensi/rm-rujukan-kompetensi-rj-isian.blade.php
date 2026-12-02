@@ -1,10 +1,9 @@
-{{-- Formulir Rujukan Kompetensi — kelompok isian Langkah 1 & 2.
+{{-- Formulir Rujukan Kompetensi — tiga langkah sejajar kiri→kanan (pola sirus, 2 Des 2026),
+    menumpuk kembali di layar < 1280px. Tombol langkah ada di kepala langkahnya (Ambil Kriteria,
+    Cari Kandidat); Kirim Rujukan tetap di footer yang selalu menempel.
 
     Partial ini di-@include dari ⚡rm-rujukan-kompetensi-rj-actions.blade.php dan
     TIDAK mewarisi blok `use` komponennya — nama kelas ditulis lengkap.
-
-    Tombol aksinya TIDAK di sini: semua ada di footer sticky modal, supaya
-    urutannya (Ambil Kriteria → Cari Kandidat → Kirim) selalu terlihat.
 --}}
 
 @php
@@ -13,16 +12,29 @@
     $kabupatenOpsi = $this->kabupatenPropinsiIni();
 @endphp
 
-<div class="grid items-start grid-cols-1 gap-4 xl:grid-cols-2">
+<div class="grid items-start grid-cols-1 gap-4 xl:grid-cols-3">
 
     {{-- ══ LANGKAH 1 — DIAGNOSA & KRITERIA ══ --}}
     <div class="p-3 space-y-3 border rounded-lg bg-canvas border-hairline dark:bg-gray-800 dark:border-gray-700">
-        <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
-            <x-step-number :n="1" /><span class="ml-0.5">Diagnosa &amp; Kriteria Rujukan</span>
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                <x-step-number :n="1" /><span class="ml-0.5">Diagnosa &amp; Kriteria</span>
+            </p>
+            <x-secondary-button type="button" wire:click="ambilKriteria" wire:loading.attr="disabled"
+                wire:target="ambilKriteria" :disabled="$isFormLocked"
+                title="Langkah 1 — tarik daftar kriteria sesuai diagnosa">
+                <span wire:loading.remove wire:target="ambilKriteria" class="inline-flex items-center gap-2">
+                    <x-ikon nama="muat-ulang" />
+                    {{ ($formRujukan['kriteriaSumber'] ?? '') === 'server' ? 'Muat Ulang Kriteria' : 'Ambil Kriteria' }}
+                </span>
+                <span wire:loading wire:target="ambilKriteria" class="inline-flex items-center gap-1">
+                    <x-loading /> Memuat...
+                </span>
+            </x-secondary-button>
+        </div>
 
         {{-- Diagnosa: bawaannya diagnosa utama EMR, boleh diganti lewat LOV. --}}
-        <div class="max-w-md">
+        <div>
             <livewire:lov.diagnosa.lov-diagnosa label="Diagnosa Rujukan (ICD-10)"
                 target="rujukanKompetensiDiagnosaRJ"
                 :initialDiagnosaId="$formRujukan['kodeDiagnosa'] ?: null"
@@ -72,7 +84,7 @@
                 {{-- ICD-9-CM wajib untuk Tindakan Medis: kodenya ikut menentukan
                      kandidat, jadi dipilih lewat LOV master — bukan diketik bebas. --}}
                 @if ($butuhIcd9)
-                    <div class="max-w-md space-y-2">
+                    <div class="space-y-2">
                         <livewire:lov.procedure.lov-procedure label="Tindakan Rujukan (ICD-9-CM)"
                             target="rujukanKompetensiIcd9RJ"
                             :initialProcedureId="$formRujukan['kriteriaIcd9'] ?: null"
@@ -91,19 +103,28 @@
             </div>
         @else
             <p class="text-sm text-muted-soft">
-                Kriteria belum dimuat. Tekan <strong>Ambil Kriteria</strong> di bawah setelah diagnosa dipilih.
+                Kriteria belum dimuat. Tekan <strong>Ambil Kriteria</strong> setelah diagnosa dipilih.
             </p>
         @endif
     </div>
 
     {{-- ══ LANGKAH 2 — TUJUAN & KANDIDAT ══ --}}
     <div class="p-3 space-y-3 border rounded-lg bg-canvas border-hairline dark:bg-gray-800 dark:border-gray-700">
-        <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
-            <x-step-number :n="2" /><span class="ml-0.5">Tujuan Rujukan &amp; Kandidat Faskes</span>
-        </p>
-
-        <x-rujukan-kompetensi.identitas-kiriman :encounterId="$this->encounterUuid()"
-            :noKunjungan="'RJ-' . $rjNo" :kodeFaskes="$this->kodeFaskesSatuSehat()" />
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                <x-step-number :n="2" /><span class="ml-0.5">Tujuan &amp; Kandidat Faskes</span>
+            </p>
+            <x-secondary-button type="button" wire:click="cariKandidat" wire:loading.attr="disabled"
+                wire:target="cariKandidat" :disabled="$isFormLocked"
+                title="Langkah 2 — cari faskes tujuan yang mampu menangani">
+                <span wire:loading.remove wire:target="cariKandidat" class="inline-flex items-center gap-2">
+                    <x-ikon nama="cari" /> Cari Kandidat
+                </span>
+                <span wire:loading wire:target="cariKandidat" class="inline-flex items-center gap-1">
+                    <x-loading /> Mencari...
+                </span>
+            </x-secondary-button>
+        </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {{-- Wilayah: pilihannya datang dari server bersama kriteria, bukan dari
@@ -121,6 +142,8 @@
                 </x-select-input>
                 @if (empty($formRujukan['wilayahList']))
                     <p class="mt-1 text-xs text-muted-soft">Terisi setelah Ambil Kriteria dijalankan.</p>
+                @elseif (filled(config('bpjs.sisrute.wilayah_propinsi')))
+                    <p class="mt-1 text-xs text-muted-soft">Bawaan wilayah klinik (Pengaturan Integrasi → SISRUTE).</p>
                 @endif
             </div>
 
@@ -187,12 +210,6 @@
             </div>
         </div>
 
-        <div>
-            <x-input-label value="Catatan Rujukan" class="mb-1" />
-            <x-text-input wire:model.blur="formRujukan.catatan" placeholder="Catatan untuk faskes tujuan"
-                :disabled="$isFormLocked" class="w-full" />
-        </div>
-
         @if ($infoKandidat !== '')
             <p class="text-sm {{ str_starts_with($infoKandidat, '✓') || str_starts_with($infoKandidat, 'Tujuan:') ? 'text-green-700 dark:text-green-300' : 'text-muted-soft' }}">
                 {{ $infoKandidat }}
@@ -201,6 +218,33 @@
 
         <x-rujukan-kompetensi.kandidat-tabel :rows="$formRujukan['kandidatList'] ?? []"
             :selectedIndex="$formRujukan['kandidatIdx'] ?? null" :disabled="$isFormLocked" />
+    </div>
+
+    {{-- ══ LANGKAH 3 — KIRIM ══ --}}
+    <div class="p-3 space-y-3 border rounded-lg bg-canvas border-hairline dark:bg-gray-800 dark:border-gray-700">
+        <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
+            <x-step-number :n="3" /><span class="ml-0.5">Kirim Rujukan</span>
+        </p>
+
+        {{-- No. kunjungan PCare baru terbit SAAT rujukan dikirim — sebelum itu barisnya disembunyikan
+             (dulu menampilkan 'RJ-<rjNo>' karangan yang dikira nomor PCare). --}}
+        <x-rujukan-kompetensi.identitas-kiriman :encounterId="$this->encounterUuid()"
+            :noKunjungan="\App\Support\Pcare\EmrPcare::noKunjungan($dataDaftarPoliRJ ?? []) ?: null" :kodeFaskes="$this->kodeFaskesSatuSehat()" />
+
+        <div>
+            <x-input-label value="Catatan Rujukan" class="mb-1" />
+            <x-text-input wire:model.blur="formRujukan.catatan" placeholder="Catatan untuk faskes tujuan"
+                :disabled="$isFormLocked" class="w-full" />
+        </div>
+
+        <div class="px-3 py-2 text-xs border rounded-lg text-muted dark:text-gray-400 bg-surface-soft border-hairline dark:bg-gray-900 dark:border-gray-700">
+            <p class="font-semibold text-gray-700 dark:text-gray-200">Yang terkirim saat <strong>Kirim Rujukan</strong> (footer):</p>
+            <ul class="mt-1 ml-4 space-y-0.5 list-disc">
+                <li>Kunjungan PCare (status pulang 4) + tujuan rujukan</li>
+                <li>BPJS meneruskan ke SATUSEHAT → terbit No. Rujukan PCare &amp; SATUSEHAT</li>
+                <li>Setelah terbit isian terkunci; Cetak Surat Rujukan untuk pasien</li>
+            </ul>
+        </div>
     </div>
 
 </div>

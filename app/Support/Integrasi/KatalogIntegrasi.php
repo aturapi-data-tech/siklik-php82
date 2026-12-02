@@ -49,6 +49,8 @@ final class KatalogIntegrasi
                         'ket' => 'Kosong di server DEV, application/json di produksi.'],
                     'bpjs.sisrute.timeout' => ['label' => 'Timeout (detik)', 'env' => 'SISRUTE_HTTP_TIMEOUT', 'tipe' => 'angka'],
                     'bpjs.sisrute.simulasi' => ['label' => 'Mode simulasi', 'env' => 'SISRUTE_SIMULASI', 'tipe' => 'bool'],
+                    'bpjs.sisrute.wilayah_propinsi' => ['label' => 'Wilayah rujukan bawaan — kode provinsi (BPS, mis. 35)', 'env' => 'SISRUTE_WILAYAH_PROPINSI', 'tipe' => 'teks'],
+                    'bpjs.sisrute.wilayah_kabupaten' => ['label' => 'Wilayah rujukan bawaan — kode kab/kota (BPS, mis. 3504)', 'env' => 'SISRUTE_WILAYAH_KABUPATEN', 'tipe' => 'teks'],
                 ],
             ],
             'antrean' => [

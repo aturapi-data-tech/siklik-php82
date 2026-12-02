@@ -39,6 +39,10 @@ SISRUTE_SIMULASI=true</pre>
                 <td class="px-4 py-2 font-mono text-xs">sisruteDeleteKunjungan()</td>
                 <td class="px-4 py-2 font-mono text-xs">database/fixtures/sisrute/delete-kunjungan.json</td>
             </tr>
+            <tr>
+                <td class="px-4 py-2 font-mono text-xs">muatSubSpesialis() (referensi PCare)</td>
+                <td class="px-4 py-2 font-mono text-xs">database/fixtures/sisrute/referensi-subspesialis.json</td>
+            </tr>
         </tbody>
     </table>
 </div>

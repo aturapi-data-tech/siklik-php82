@@ -214,6 +214,31 @@ new class extends Component {
         $this->simpanNode();
     }
 
+    /**
+     * Wilayah bawaan klinik (config bpjs.sisrute.wilayah_*, mis. 35 / 3504 Tulungagung) dipasang
+     * setelah Ambil Kriteria bila petugas belum memilih — hanya kode yang memang ada di daftar
+     * server (kode harus persis yang dikenal gateway). Petugas tetap bisa menggantinya.
+     */
+    private function pasangWilayahBawaan(): void
+    {
+        if (trim((string) ($this->formRujukan['kodePropinsi'] ?? '')) !== '') {
+            return;
+        }
+
+        $kodePropinsi = trim((string) config('bpjs.sisrute.wilayah_propinsi', ''));
+        $propinsi = collect($this->formRujukan['wilayahList'])->firstWhere('kode', $kodePropinsi);
+        if ($kodePropinsi === '' || !$propinsi) {
+            return;
+        }
+        $this->formRujukan['kodePropinsi'] = (string) $propinsi['kode'];
+        $this->formRujukan['namaPropinsi'] = (string) $propinsi['nama'];
+
+        $kodeKabupaten = trim((string) config('bpjs.sisrute.wilayah_kabupaten', ''));
+        $kabupaten = collect($this->kabupatenPropinsiIni())->firstWhere('kode', $kodeKabupaten);
+        $this->formRujukan['kodeKabupaten'] = $kabupaten ? (string) $kabupaten['kode'] : '';
+        $this->formRujukan['namaKabupaten'] = $kabupaten ? (string) $kabupaten['nama'] : '';
+    }
+
     #[Authorize('pintu.emr-rj.rekam-medis.open')]
     public function pilihKabupaten(string $kode): void
     {
@@ -336,6 +361,7 @@ new class extends Component {
         $this->formRujukan['kriteriaIcd9Desc'] = '';
         $this->formRujukan['wilayahList'] = $wilayah['propinsiList'];
         $this->formRujukan['kabupatenList'] = $wilayah['kabupatenList'];
+        $this->pasangWilayahBawaan();
         $this->lupakanKandidat();
         $this->simpanNode('Rujukan Kompetensi — ambil kriteria diagnosa ' . $kodeDiagnosa);
 

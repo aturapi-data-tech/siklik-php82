@@ -1,0 +1,15 @@
+{
+    "_catatan": "FIXTURE MODE SIMULASI — referensi subspesialis PCare (spesialis/{kode}/subspesialis) untuk latihan panel Rujukan Kompetensi tanpa jaringan. Kode & nama DUMMY berawalan 'CONTOH'; daftar yang sama dipakai untuk semua spesialis. Bentuk mengikuti response PCare: {count, list[]}.",
+    "metaData": {
+        "code": 200,
+        "message": "OK"
+    },
+    "response": {
+        "count": 3,
+        "list": [
+            { "kdSubSpesialis": "901", "nmSubSpesialis": "CONTOH SUBSPESIALIS UMUM", "kdPoliRujuk": "INT" },
+            { "kdSubSpesialis": "902", "nmSubSpesialis": "CONTOH SUBSPESIALIS RESPIRASI", "kdPoliRujuk": "INT" },
+            { "kdSubSpesialis": "903", "nmSubSpesialis": "CONTOH SUBSPESIALIS INFEKSI", "kdPoliRujuk": "INT" }
+        ]
+    }
+}

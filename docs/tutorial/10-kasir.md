@@ -141,4 +141,4 @@ Pasien selesai — **pulang**.
 
 ---
 
-Berikutnya: Bagian 11 — PCare kunjungan akhir & rujukan *(segera)*.
+Berikutnya: [Bagian 11 — PCare Kunjungan Akhir & Rujukan](11-pcare-rujukan.md).

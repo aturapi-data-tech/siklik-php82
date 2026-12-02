@@ -95,6 +95,12 @@ return [
         // Kosong = header tidak dikirim sama sekali.
         'content_type' => env('SISRUTE_CONTENT_TYPE', ''),
 
+        // Wilayah bawaan tujuan rujukan (kode BPS, sama dengan Jejaring Wilayah gateway): dipilih
+        // otomatis setelah Ambil Kriteria bila ada di daftar server. Klinik di Tulungagung → 35 / 3504.
+        // Bisa ditimpa dari Pengaturan Integrasi. Kosong = petugas memilih sendiri.
+        'wilayah_propinsi'  => env('SISRUTE_WILAYAH_PROPINSI', '35'),
+        'wilayah_kabupaten' => env('SISRUTE_WILAYAH_KABUPATEN', '3504'),
+
         // Kode aplikasi pada X-authorization "Basic base64(user:pass:kdAplikasi)".
         // PCare FKTP memakai 095 — pcare-sisrute mewarisi aturan header PCare.
         'kd_aplikasi' => env('SISRUTE_KD_APLIKASI', '095'),

@@ -237,8 +237,15 @@ trait RujukanKompetensiRJTrait
             return;
         }
 
-        $respon = $this->responFromPcare(fn() => $this->getReferensiSubSpesialis($kodeSpesialis));
-        $list = $respon['response']['list'] ?? ($respon['response'] ?? []);
+        // Mode simulasi SISRUTE = latihan tanpa jaringan: referensi subspesialis ikut dari berkas contoh
+        // (dulu tetap memanggil PCare sungguhan di tengah latihan).
+        if ((bool) config('bpjs.sisrute.simulasi', false)) {
+            $fixture = json_decode((string) @file_get_contents(database_path('fixtures/sisrute/referensi-subspesialis.json')), true);
+            $list = $fixture['response']['list'] ?? [];
+        } else {
+            $respon = $this->responFromPcare(fn() => $this->getReferensiSubSpesialis($kodeSpesialis));
+            $list = $respon['response']['list'] ?? ($respon['response'] ?? []);
+        }
 
         // Ejaan kunci pernah berbeda antar rilis gateway (kdSubSpesialis vs kdSubspesialis).
         $this->subSpesialisList = $this->opsiKodeNama(

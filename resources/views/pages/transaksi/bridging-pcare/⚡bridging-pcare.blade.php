@@ -343,7 +343,7 @@ new class extends Component {
                             <option value="belum">Belum dikirim</option>
                             <option value="gagal">Gagal</option>
                             <option value="lengkap">Lengkap</option>
-                            <option value="rujuk">Dirujuk (RBKP)</option>
+                            <option value="rujuk">Rujukan RBKP belum dikirim</option>
                         </x-select-input>
                     </div>
                     <div class="flex items-center gap-2 ml-auto">
@@ -366,7 +366,7 @@ new class extends Component {
                     <x-badge variant="success">Lengkap {{ $this->rekap['lengkap'] }}</x-badge>
                     <x-badge variant="warning">Belum {{ $this->rekap['belum'] }}</x-badge>
                     <x-badge variant="danger">Gagal {{ $this->rekap['gagal'] }}</x-badge>
-                    <x-badge variant="purple">Dirujuk {{ $this->rekap['rujuk'] }}</x-badge>
+                    <x-badge variant="purple">Rujukan belum dikirim {{ $this->rekap['rujuk'] }}</x-badge>
                 </div>
 
                 @if ($pesan !== '')
