@@ -161,4 +161,4 @@ Kas yang berkurang dipilih petugas di layar transaksi (lewat Cara Bayar).
 
 ---
 
-Berikutnya: Bagian 5 — Dokter, Poli & Pasien *(segera)*.
+Berikutnya: [Bagian 5 — Poli, Dokter & Pasien](05-dokter-poli-pasien.md)

@@ -82,6 +82,11 @@ new class extends Component {
             $this->isFormLocked = true;
         }
 
+        // Kunjungan yang masih bisa diubah: tarif dokter kosong langsung diisi supaya kasir melihat angka benar.
+        if (!$this->isFormLocked && $this->isiTarifDokterBilaKosong($rjNo)['diisi'] > 0) {
+            $this->dispatch('toast', type: 'info', message: 'Tarif poli & RS admin diisi dari Master Dokter. Periksa bila perlu.');
+        }
+
         $this->sumAll();
 
         $this->editRsAdmin = $this->sumRsAdmin;
@@ -154,31 +159,10 @@ new class extends Component {
             $data['rjAdmin'] = 0;
         }
 
-        // ── RS Admin ──
-        // Klinik pratama: 1 tarif (poli_price). Tdk ada poli_price_bpjs.
-        $dokter = DB::table('skmst_doctors')
-            ->select('rs_admin', 'poli_price')
-            ->where('dr_id', $data['drId'] ?? '')
-            ->first();
-
-        $data['rsAdmin'] = isset($data['rsAdmin']) ? (int) ($hdr->rs_admin ?? 0) : (int) ($dokter->rs_admin ?? 0);
-
-        if (!isset($data['rsAdmin'])) {
-            DB::table('sktxn_rjhdrs')
-                ->where('rj_no', $rjNo)
-                ->update(['rs_admin' => $data['rsAdmin']]);
-        }
-
-        // ── Poli Price ──
-        $dokterPoliPrice = (int) ($dokter->poli_price ?? 0);
-
-        $data['poliPrice'] = isset($data['poliPrice']) ? (int) ($hdr->poli_price ?? 0) : (int) $dokterPoliPrice;
-
-        if (!isset($data['poliPrice'])) {
-            DB::table('sktxn_rjhdrs')
-                ->where('rj_no', $rjNo)
-                ->update(['poli_price' => $data['poliPrice']]);
-        }
+        // ── RS Admin & Tarif Poli (header = sumber tagihan kasir) ──
+        $tarif = $this->isiTarifDokterBilaKosong($rjNo);
+        $data['rsAdmin'] = $tarif['rs_admin'];
+        $data['poliPrice'] = $tarif['poli_price'];
 
         // ── Status Resep ──
         $this->statusResep = $data['statusResep'] ?? ['status' => null, 'keterangan' => ''];
@@ -187,6 +171,36 @@ new class extends Component {
         }
 
         return $data;
+    }
+
+    /**
+     * Klinik pratama: 1 tarif (poli_price) untuk semua penjamin, seperti data lama. Kolom header yang masih NULL
+     * (kunjungan baru dari web — pendaftaran tidak mengisinya) disalin dari master dokter; nilai yang sudah ada,
+     * termasuk 0 / hasil edit kasir, dihormati. Dulu syaratnya `!isset($data[..])` sesudah $data[..] diisi → tak
+     * pernah benar → kunjungan web tertagih tarif poli Rp0. Pola sirus backfillAdminPricesIfNull.
+     *
+     * @return array{rs_admin:int, poli_price:int, diisi:int}
+     */
+    private function isiTarifDokterBilaKosong(int $rjNo): array
+    {
+        $hdr = DB::table('sktxn_rjhdrs')->select('rs_admin', 'poli_price', 'dr_id')->where('rj_no', $rjNo)->first();
+        $isi = [];
+        if ($hdr && (is_null($hdr->rs_admin) || is_null($hdr->poli_price))) {
+            $dokter = DB::table('skmst_doctors')->select('rs_admin', 'poli_price')->where('dr_id', $hdr->dr_id ?? '')->first();
+            if (is_null($hdr->rs_admin)) {
+                $isi['rs_admin'] = (int) ($dokter->rs_admin ?? 0);
+            }
+            if (is_null($hdr->poli_price)) {
+                $isi['poli_price'] = (int) ($dokter->poli_price ?? 0);
+            }
+            DB::table('sktxn_rjhdrs')->where('rj_no', $rjNo)->update($isi);
+        }
+
+        return [
+            'rs_admin'   => $isi['rs_admin'] ?? (int) ($hdr->rs_admin ?? 0),
+            'poli_price' => $isi['poli_price'] ?? (int) ($hdr->poli_price ?? 0),
+            'diisi'      => count($isi),
+        ];
     }
 
     /* ===============================
