@@ -9,7 +9,7 @@ trait SnomedTrait
 {
     /**
      * Base URL of the FHIR server, defaults to tx.fhir.org
-     * Defined in config/txfhir.base_url
+     * Defined in config/txfhir.snomed_base_url (jatuh ke txfhir.base_url)
      * Example: http://tx.fhir.org/r4
      *
      * @var string
@@ -30,7 +30,7 @@ trait SnomedTrait
      */
     public function initializeTxFhir(): void
     {
-        $this->txFhirBaseUrl = config('txfhir.base_url', 'http://tx.fhir.org/r4');
+        $this->txFhirBaseUrl = config('txfhir.snomed_base_url') ?: config('txfhir.base_url', 'http://tx.fhir.org/r4');
         $this->snomedVersion = config('txfhir.snomed_version') ?: null;
     }
 

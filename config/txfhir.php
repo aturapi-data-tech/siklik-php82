@@ -16,6 +16,17 @@ return [
     'base_url' => env('TXFHIR_BASE_URL', 'http://tx.fhir.org/r4'),
 
     /*
+    | Server terminologi khusus SNOMED (SnomedTrait). Sejak Des 2026 tx.fhir.org masih
+    | MENCANTUMKAN edisi International 20240201 tetapi menolak memakainya ($expand & $lookup:
+    | "CodeSystem … version … could not be found"), sehingga LOV SNOMED selalu "tidak
+    | ditemukan". Kemenkes masih memakai edisi 2024, jadi pin di bawah TIDAK dimajukan —
+    | servernya yang dipindah ke Ontoserver publik CSIRO, yang masih melayani 20240201
+    | (diuji 2 Des 2026: 4834000 ada; 1306548008 ber-effective 2024-04-01 ditolak, sesuai pin).
+    | LOINC tetap lewat base_url di atas.
+    */
+    'snomed_base_url' => env('TXFHIR_SNOMED_BASE_URL', 'https://r4.ontoserver.csiro.au/fhir'),
+
+    /*
     |--------------------------------------------------------------------------
     | Pin edisi SNOMED CT (filter effectiveTime)
     |--------------------------------------------------------------------------

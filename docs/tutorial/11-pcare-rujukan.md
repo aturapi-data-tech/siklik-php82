@@ -240,4 +240,4 @@ Cek status kepesertaan BPJS dengan **No. Kartu** (13 digit) atau NIK.
 
 ---
 
-Berikutnya: Bagian 12 — Coding SATUSEHAT *(segera)*.
+Berikutnya: [Bagian 12 — Coding SATUSEHAT](12-coding-satusehat.md).

@@ -66,6 +66,9 @@ Sekali saja, tapi wajib.
   penunjang belum punya IHS.
 - **SNOMED**: pin edisi lewat `config/txfhir.php` `snomed_version`, kalau tidak konsep baru
   ditolak `RuleNumber 10003`. Cache lama: `php artisan snomed:bersihkan-cache --dry-run`.
+  Kemenkes masih edisi **20240201** — JANGAN majukan pin. Sejak Des 2026 tx.fhir.org menolak
+  edisi itu (LOV selalu "tidak ditemukan"), maka SNOMED lewat `txfhir.snomed_base_url` =
+  Ontoserver publik CSIRO (`https://r4.ontoserver.csiro.au/fhir`); LOINC tetap `txfhir.base_url`.
 
 ## 3. Jangan biarkan id hangus
 
