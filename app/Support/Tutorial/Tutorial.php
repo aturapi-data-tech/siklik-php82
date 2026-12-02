@@ -38,6 +38,69 @@ final class Tutorial
         return $hasil;
     }
 
+    /**
+     * SESI BELAJAR — bagian dikelompokkan per peserta/topik supaya mudah dipelajari bertahap (permintaan user
+     * 2026-12-02). Kunci = nomor depan berkas; urutan di dalam sesi = urutan belajar (boleh beda dari nomor).
+     * Nama berkas TIDAK diubah (tautan & gambar tetap). Bagian baru yang belum dipetakan masuk sesi "Lainnya".
+     */
+    public const SESI = [
+        ['judul' => 'Mulai di Sini', 'untuk' => 'Semua petugas', 'bagian' => ['00']],
+        ['judul' => 'Sesi 1 · Persiapan Data', 'untuk' => 'Admin (sekali di awal)', 'bagian' => ['01', '02', '03', '04', '05', '99']],
+        ['judul' => 'Sesi 2 · Pelayanan Rawat Jalan', 'untuk' => 'Pendaftaran, perawat, dokter, lab, apoteker, kasir', 'bagian' => ['06', '07', '08', '14', '09', '10']],
+        ['judul' => 'Sesi 3 · BPJS & SATUSEHAT', 'untuk' => 'Dokter, rekam medis, admin', 'bagian' => ['11', '12', '13']],
+        ['judul' => 'Sesi 4 · Gudang & Stok', 'untuk' => 'Petugas gudang, apoteker', 'bagian' => ['18', '17']],
+        ['judul' => 'Sesi 5 · Keuangan Harian', 'untuk' => 'Kasir, TU, keuangan', 'bagian' => ['15', '16', '20', '19']],
+        ['judul' => 'Sesi 6 · Laporan & Tutup Buku', 'untuk' => 'Keuangan, pimpinan', 'bagian' => ['21', '22', '23']],
+    ];
+
+    /**
+     * Daftar bagian dikelompokkan per sesi (urutan belajar).
+     *
+     * @return list<array{judul: string, untuk: string, bagian: array<string, string>}>  bagian = slug => judul
+     */
+    public static function sesi(): array
+    {
+        $semua = self::daftar();
+        $perNomor = [];
+        foreach (array_keys($semua) as $slug) {
+            $perNomor[substr($slug, 0, 2)] = $slug;
+        }
+
+        $hasil = [];
+        $terpakai = [];
+        foreach (self::SESI as $s) {
+            $bagian = [];
+            foreach ($s['bagian'] as $nomor) {
+                if (isset($perNomor[$nomor])) {
+                    $slug = $perNomor[$nomor];
+                    $bagian[$slug] = $semua[$slug];
+                    $terpakai[$slug] = true;
+                }
+            }
+            if ($bagian !== []) {
+                $hasil[] = ['judul' => $s['judul'], 'untuk' => $s['untuk'], 'bagian' => $bagian];
+            }
+        }
+
+        $sisa = array_diff_key($semua, $terpakai);
+        if ($sisa !== []) {
+            $hasil[] = ['judul' => 'Lainnya', 'untuk' => '', 'bagian' => $sisa];
+        }
+
+        return $hasil;
+    }
+
+    /** @return array<string, string> slug => judul, urut sesi belajar (untuk tombol sebelum/berikutnya) */
+    public static function daftarUrutBelajar(): array
+    {
+        $hasil = [];
+        foreach (self::sesi() as $s) {
+            $hasil += $s['bagian'];
+        }
+
+        return $hasil;
+    }
+
     public static function ada(?string $slug): bool
     {
         return $slug !== null && preg_match(self::POLA_BAGIAN, $slug) === 1

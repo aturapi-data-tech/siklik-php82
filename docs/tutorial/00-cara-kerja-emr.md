@@ -27,6 +27,22 @@
 - **Biaya terkumpul otomatis**: jasa dari EMR, obat dari apotek, lab dari modul lab — kasir tinggal menagih.
 - **Kiriman ke luar** (BPJS PCare, rujukan, SATUSEHAT) dilakukan **sesudah** pelayanan, dari panelnya masing-masing.
 
+## Belajar per sesi
+
+Tutorial dikelompokkan menjadi sesi — pelajari sesi yang sesuai tugas Anda, berurutan dari atas. Daftar di kiri layar
+mengikuti sesi yang sama, dan tombol **berikutnya** di bawah tiap bagian mengikuti urutan belajar.
+
+| Sesi | Untuk | Bagian |
+|---|---|---|
+| **1 · Persiapan Data** | Admin (sekali di awal) | [1 Setup](01-setup-dan-master.md) · [2 Lab](02-master-laboratorium.md) · [3 Obat](03-master-produk-apotek.md) · [4 Akuntansi](04-master-akuntansi.md) · [5 Dokter, Poli, Pasien](05-dokter-poli-pasien.md) · [Ceklis](99-ceklis-data-sebelum-operasional.md) |
+| **2 · Pelayanan Rawat Jalan** | Pendaftaran, perawat, dokter, lab, apoteker, kasir | [6 Pendaftaran](06-pendaftaran-rawat-jalan.md) · [7 Perawat](07-pemeriksaan-perawat.md) · [8 Dokter](08-pemeriksaan-dokter.md) · [14 Laboratorium](14-laboratorium.md) · [9 Apotek](09-apotek.md) · [10 Kasir](10-kasir.md) |
+| **3 · BPJS & SATUSEHAT** | Dokter, rekam medis, admin | [11 PCare & Rujukan](11-pcare-rujukan.md) · [12 Coding SATUSEHAT](12-coding-satusehat.md) · [13 Kirim SATUSEHAT](13-kirim-satusehat.md) |
+| **4 · Gudang & Stok** | Petugas gudang, apoteker | [18 Penerimaan Barang](18-penerimaan-barang.md) · [17 Kartu Stock](17-kartu-stock.md) |
+| **5 · Keuangan Harian** | Kasir, TU, keuangan | [15 Kas Masuk & Keluar](15-kas-masuk-keluar.md) · [16 Saldo & Arus Kas](16-saldo-arus-kas.md) · [20 Piutang](20-pembayaran-piutang.md) · [19 Hutang & DP](19-hutang-dan-uang-muka.md) |
+| **6 · Laporan & Tutup Buku** | Keuangan, pimpinan | [21 Laporan Keuangan](21-laporan-keuangan.md) · [22 Tutup Buku](22-tutup-buku-tahunan.md) · [23 Laporan Kunjungan & Pendapatan](23-laporan-manajemen.md) |
+
+Sesi 4–6 sebaiknya diawali membaca gambar **Alur stok & kas** di bawah.
+
 ## Alur stok & kas (backoffice)
 
 Dua gambar konsep untuk petugas gudang dan keuangan — baca dulu sebelum Bagian 15–23.

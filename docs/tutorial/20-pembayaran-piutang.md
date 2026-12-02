@@ -73,7 +73,3 @@ Tombol **Riwayat Pembayaran & Kwitansi** di panel kiri menampilkan semua pembaya
 1. Pasien bayar sebagian di Kasir → sisanya menjadi **piutang**
 2. **Pembayaran Piutang RJ** → cari pasien → centang nota → **Proses Pembayaran** → konfirmasi → kwitansi
 3. Salah catat → **Riwayat** → hapus pembayaran (label Piutang)
-
----
-
-Berikutnya: [Bagian 21 — Laporan Keuangan](21-laporan-keuangan.md).

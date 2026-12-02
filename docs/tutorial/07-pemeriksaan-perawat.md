@@ -222,7 +222,3 @@ Pasien siap diperiksa dokter. **Pasien BPJS** yang Pendaftaran PCare-nya belum t
 4. Tanda vital & nutrisi — sistolik, diastolik, nadi, nafas jangan sampai kosong
 5. Penilaian nyeri & risiko jatuh (masing-masing **Simpan Penilaian …**)
 6. **Simpan**
-
----
-
-Berikutnya: [Bagian 8 — Pemeriksaan Dokter](08-pemeriksaan-dokter.md)

@@ -79,7 +79,3 @@ Setiap tutup hari, hitung uang di laci lalu bandingkan dengan **Saldo** kas hari
 2. **Riwayat** → arus kas harian/bulanan: masuk, keluar, lawan akun, saldo berjalan
 3. Tutup hari: cocokkan dengan uang fisik; beda → cari di Riwayat
 4. **Cetak Rekap** / **Unduh Excel** untuk laporan
-
----
-
-Berikutnya: [Bagian 17 — Kartu Stock](17-kartu-stock.md).

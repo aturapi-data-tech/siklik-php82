@@ -11,14 +11,21 @@ new class extends Component {
 
     public function mount(?string $bagian = null): void
     {
-        $daftar = Tutorial::daftar();
+        $daftar = Tutorial::daftarUrutBelajar();
         $this->bagian = Tutorial::ada($bagian) ? $bagian : (string) array_key_first($daftar);
     }
 
+    /** slug => judul, urut sesi belajar (tombol sebelum/berikutnya ikut urutan ini). */
     #[Computed]
     public function daftar(): array
     {
-        return Tutorial::daftar();
+        return Tutorial::daftarUrutBelajar();
+    }
+
+    #[Computed]
+    public function sesi(): array
+    {
+        return Tutorial::sesi();
     }
 
     #[Computed]
@@ -49,21 +56,41 @@ new class extends Component {
             @else
                 <div class="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_200px]">
 
-                    {{-- Daftar bagian --}}
-                    <aside class="self-start lg:sticky lg:top-24">
-                        <div class="px-3 mb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase dark:text-gray-500">Bagian</div>
-                        <nav class="space-y-0.5">
-                            @foreach ($daftar as $slug => $judul)
-                                <a href="{{ route('bantuan.tutorial', $slug) }}" wire:navigate
-                                    class="flex gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors
-                                        {{ $slug === $bagian
-                                            ? 'bg-gray-100 font-semibold text-gray-900 dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/50' }}">
-                                    <span class="font-mono text-gray-400">{{ (int) substr($slug, 0, 2) }}.</span>
-                                    <span>{{ preg_replace('/^Bagian\s+\d+:\s*/u', '', $judul) }}</span>
-                                </a>
-                            @endforeach
-                        </nav>
+                    {{-- Daftar bagian per SESI BELAJAR (Tutorial::SESI) — sesi yang memuat bagian aktif terbuka --}}
+                    <aside class="self-start space-y-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+                        @foreach ($this->sesi as $s)
+                            @php $sesiAktif = array_key_exists($bagian, $s['bagian']); @endphp
+                            <div x-data="{ open: @js($sesiAktif) }" wire:key="tutorial-sesi-{{ $loop->index }}"
+                                class="overflow-hidden border rounded-xl border-hairline dark:border-gray-700 {{ $sesiAktif ? 'bg-surface-soft dark:bg-gray-900' : '' }}">
+                                <button type="button" @click="open = !open"
+                                    class="flex items-start justify-between w-full gap-2 px-3 py-2 text-left hover:bg-surface-soft dark:hover:bg-gray-700/50">
+                                    <span>
+                                        <span class="block text-sm font-semibold text-ink dark:text-gray-100">{{ $s['judul'] }}</span>
+                                        @if ($s['untuk'] !== '')
+                                            <span class="block text-[11px] leading-tight text-muted dark:text-gray-400">{{ $s['untuk'] }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="flex items-center gap-1 mt-0.5 shrink-0 text-muted">
+                                        <span class="text-[11px] font-mono">{{ count($s['bagian']) }}</span>
+                                        <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </span>
+                                </button>
+                                <nav x-show="open" x-collapse class="px-1 pb-1.5 space-y-0.5">
+                                    @foreach ($s['bagian'] as $slug => $judul)
+                                        <a href="{{ route('bantuan.tutorial', $slug) }}" wire:navigate
+                                            class="flex gap-2 px-2.5 py-1.5 text-sm rounded-lg transition-colors
+                                                {{ $slug === $bagian
+                                                    ? 'bg-canvas font-semibold text-ink shadow-sm dark:bg-gray-700 dark:text-white'
+                                                    : 'text-body hover:bg-canvas dark:text-gray-300 dark:hover:bg-gray-700/50' }}">
+                                            <span class="font-mono text-muted">{{ (int) substr($slug, 0, 2) }}.</span>
+                                            <span>{{ preg_replace('/^(Bagian\s+\d+:\s*|Mulai di Sini:\s*)/u', '', $judul) }}</span>
+                                        </a>
+                                    @endforeach
+                                </nav>
+                            </div>
+                        @endforeach
                     </aside>
 
                     {{-- Isi bagian --}}

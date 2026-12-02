@@ -282,7 +282,3 @@ Cek status kepesertaan BPJS dengan **No. Kartu** (13 digit) atau NIK.
 4. **Gawat darurat / rawat inap RS** → *Rujukan IGD / Rawat Inap* → kriteria → kandidat → tugas diterima → **Kirim Rujukan** → Cetak Surat
 5. Rujuk Horizontal/APS: belum tersedia — pakai Rujukan Kompetensi
 6. Pantau di **Bridging PCare** & **Rujukan Keluar**
-
----
-
-Berikutnya: [Bagian 12 — Coding SATUSEHAT](12-coding-satusehat.md).

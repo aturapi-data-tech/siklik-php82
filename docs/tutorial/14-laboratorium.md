@@ -156,7 +156,3 @@ punya kode **LOINC** di master.
 4. Biaya otomatis di Administrasi/Kasir
 5. Dokter: EMR → Pelayanan Penunjang (sekilas) / **Hasil Penunjang** (lengkap + riwayat) → pilih item → **Kirim ke Penunjang**
 6. Salah item/biaya → **Batalkan Transaksi** → ubah → proses ulang (sebelum kunjungan dibayar)
-
----
-
-Berikutnya (backoffice): [Bagian 15 — Kas Masuk & Keluar](15-kas-masuk-keluar.md).

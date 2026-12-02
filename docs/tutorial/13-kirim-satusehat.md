@@ -93,7 +93,3 @@ master), lalu tekan **Kirim** pada kartu itu saja.
 3. Daftar RJ → chip **SATU SEHAT** → periksa peringatan oranye & **Lihat detail**
 4. **Kirim Semua** (atau Kirim per kartu, mulai Encounter)
 5. Chip hijau = terkirim; yang gagal dibetulkan lalu dikirim ulang per kartu
-
----
-
-Berikutnya: [Bagian 14 — Laboratorium](14-laboratorium.md).
