@@ -479,9 +479,9 @@ new class extends Component {
                         <option>Lainnya</option>
                     </x-select-input>
                 </div>
-                <div class="w-32">
+                <div class="w-64">
                     <x-input-label value="Keterangan" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.ket" placeholder="Ket." class="w-full text-sm"
+                    <x-text-input wire:model="formEntryObat.ket" placeholder="mis. pengganti Ambroxol tab (stok kosong)" class="w-full text-sm"
                         x-ref="inputKet" x-on:keyup.enter="$nextTick(() => $refs.inputExpDate?.focus())" />
                 </div>
                 <div class="w-36">
@@ -629,14 +629,14 @@ new class extends Component {
                                 @endif
                             </td>
                             {{-- Ket --}}
-                            <td class="whitespace-nowrap">
+                            <td class="min-w-[12rem]">
                                 @if ($isEditing)
-                                    <x-text-input wire:model="editRow.ket" placeholder="Ket." class="text-sm w-28"
+                                    <x-text-input wire:model="editRow.ket" placeholder="Keterangan" class="w-56 text-sm"
                                         x-ref="editKet"
                                         x-on:keyup.enter="$nextTick(() => $refs.editExpDate?.focus())" />
                                 @else
                                     <span
-                                        class="text-xs text-gray-500 dark:text-gray-400">{{ $item['ket'] ?? '-' }}</span>
+                                        class="text-sm text-gray-600 dark:text-gray-300">{{ $item['ket'] ?? '-' }}</span>
                                 @endif
                             </td>
                             {{-- Exp Date --}}

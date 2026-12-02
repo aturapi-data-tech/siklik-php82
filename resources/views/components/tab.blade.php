@@ -30,13 +30,15 @@
 
     // warna aktif (hanya underline & pill yg colorable; card/chip selalu brand)
     $palette = [
+        // Sama dengan tab EMR RJ (2 Des 2026): tab berbingkai melengkung di atas, aktif = bingkai + teks +
+        // latar muda berwarna.
         'underline' => [
-            'brand'   => 'text-brand border-brand dark:text-brand-lime dark:border-brand-lime',
-            'emerald' => 'text-emerald-700 border-emerald-600 dark:text-emerald-300 dark:border-emerald-400',
-            'rose'    => 'text-rose-700 border-rose-600 dark:text-rose-300 dark:border-rose-400',
-            'blue'    => 'text-blue-700 border-blue-600 dark:text-blue-300 dark:border-blue-400',
-            'purple'  => 'text-purple-700 border-purple-600 dark:text-purple-300 dark:border-purple-400',
-            'violet'  => 'text-violet-700 border-violet-600 dark:text-violet-300 dark:border-violet-400',
+            'brand'   => 'text-brand-green border-brand-green bg-brand-green/10 dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10',
+            'emerald' => 'text-brand-green border-brand-green bg-brand-green/10 dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10',
+            'rose'    => 'text-rose-700 border-rose-500 bg-rose-50 dark:text-rose-300 dark:border-rose-400 dark:bg-rose-900/30',
+            'blue'    => 'text-blue-700 border-blue-500 bg-blue-50 dark:text-blue-300 dark:border-blue-400 dark:bg-blue-900/30',
+            'purple'  => 'text-purple-700 border-purple-500 bg-purple-50 dark:text-purple-300 dark:border-purple-400 dark:bg-purple-900/30',
+            'violet'  => 'text-violet-700 border-violet-500 bg-violet-50 dark:text-violet-300 dark:border-violet-400 dark:bg-violet-900/30',
         ],
         'pill' => [
             'brand'   => 'bg-brand text-white shadow-[0_1px_3px_rgba(15,86,52,0.35)]',
@@ -55,9 +57,9 @@
             'inactive' => 'text-muted hover:text-ink hover:bg-surface-card dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-700',
         ],
         'underline' => [
-            'shape'    => '-mb-px border-b-2',
+            'shape'    => '-mb-px rounded-t-lg border border-b-0',
             'active'   => ($palette['underline'][$color] ?? $palette['underline']['brand']) . ' font-semibold',
-            'inactive' => 'border-transparent text-muted hover:text-body dark:text-gray-400 dark:hover:text-gray-200',
+            'inactive' => 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
         ],
         'card' => [
             'shape'    => '-mb-px rounded-t-[10px] border border-b-0',

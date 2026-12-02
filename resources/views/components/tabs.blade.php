@@ -29,7 +29,7 @@
 @php
     $track = [
         'pill'      => 'inline-flex items-center gap-1 p-1 rounded-[10px] bg-surface-soft border border-hairline dark:bg-gray-800 dark:border-gray-700',
-        'underline' => 'flex border-b border-hairline dark:border-gray-700',
+        'underline' => 'flex gap-1 border-b border-hairline dark:border-gray-700',
         'card'      => 'flex items-end gap-1.5 px-2.5 border-b border-hairline dark:border-gray-700',
         'chip'      => 'flex flex-wrap gap-2',
     ][$variant] ?? 'flex border-b border-hairline dark:border-gray-700';
