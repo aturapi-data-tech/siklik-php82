@@ -78,10 +78,14 @@ new class extends Component {
 
         $this->dataDaftarPoliRJ = $dataDaftarPoliRJ;
 
-        // Initialize anamnesa data if not exists
-        if (!isset($this->dataDaftarPoliRJ['anamnesa'])) {
-            $this->dataDaftarPoliRJ['anamnesa'] = $this->getDefaultAnamnesa();
-        }
+        // Lengkapi node anamnesa dengan bawaan SEKARANG (bukan hanya bila kosong): node bisa sudah ada tapi
+        // sebagian — mis. layar Coding SATUSEHAT menulis keluhanUtama lebih dulu. Tanpa ini key *Tab hilang,
+        // kondisi tab di view gagal dan kolom S tampil kosong pada render pertama (merge di rendering()
+        // baru terbaca render berikutnya).
+        $this->dataDaftarPoliRJ['anamnesa'] = array_replace_recursive(
+            $this->getDefaultAnamnesa(),
+            (array) ($this->dataDaftarPoliRJ['anamnesa'] ?? [])
+        );
 
         // ✅ Ambil data pasien dari master pasien (untuk alergi & riwayat penyakit)
         $pasienData = $this->findDataMasterPasien($dataDaftarPoliRJ['regNo']);
