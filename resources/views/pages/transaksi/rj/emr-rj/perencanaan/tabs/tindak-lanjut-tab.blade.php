@@ -36,6 +36,53 @@
             <x-input-error :messages="$errors->get('dataDaftarPoliRJ.perencanaan.tindakLanjut.keteranganTindakLanjut')" class="mt-1" />
         </div>
 
+        {{-- Prognosa (PCare kdPrognosa + SATUSEHAT Prognosis) & Kondisi Saat Pulang (SATUSEHAT bab 25).
+             Pilihan berkode, bukan teks: dipakai PCare saat kirim kunjungan & kartu SATUSEHAT. --}}
+        <div class="grid grid-cols-1 gap-4 pt-2 border-t border-gray-200 dark:border-gray-700">
+            <div>
+                <x-input-label value="Prognosa" :required="true" />
+                <x-select-input wire:model.live="dataDaftarPoliRJ.perencanaan.prognosis.kdPrognosa"
+                    :disabled="$isFormLocked" class="w-full mt-1">
+                    <option value="">— Pilih Prognosa —</option>
+                    @foreach (\App\Support\Terminologi\Prognosis::pilihan() as $kdPrognosa => $nmPrognosa)
+                        <option value="{{ $kdPrognosa }}">{{ $kdPrognosa }} — {{ $nmPrognosa }}</option>
+                    @endforeach
+                </x-select-input>
+                <x-text-input wire:model.live.debounce.500ms="dataDaftarPoliRJ.perencanaan.prognosis.keteranganPrognosis"
+                    :disabled="$isFormLocked" placeholder="Keterangan prognosa (opsional), mis. baik bila patuh minum obat"
+                    class="w-full mt-2" />
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Wajib untuk pasien BPJS (dikirim ke PCare) dan ikut dikirim ke SATUSEHAT.</p>
+            </div>
+            <div>
+                <x-input-label value="Kondisi Saat Pulang" />
+                <div class="grid grid-cols-2 gap-2 mt-1">
+                    @foreach (array_keys(\App\Support\Terminologi\KondisiPulang::OPTIONS) as $kondisi)
+                        <x-radio-button :label="$kondisi" :value="$kondisi" name="kondisiPulang-rj"
+                            wire:model.live="dataDaftarPoliRJ.perencanaan.kondisiPulang.kondisiPulang" :disabled="$isFormLocked" />
+                    @endforeach
+                </div>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Dikirim ke SATUSEHAT (kondisi pasien saat meninggalkan klinik).</p>
+            </div>
+        </div>
+
+        {{-- Rencana Kontrol — tanggal kembali + catatan. Dokter/poli kontrol = kunjungan ini (diisi saat simpan).
+             Tampil di Daftar/Pelayanan RJ ("Tanggal Kontrol") & dikirim ke SATUSEHAT (Rencana Tindak Lanjut). --}}
+        <div class="grid grid-cols-1 gap-4 pt-2 border-t border-gray-200 dark:border-gray-700">
+            <div>
+                <x-input-label value="Tanggal Kontrol" />
+                <x-text-input wire:model.blur="dataDaftarPoliRJ.kontrol.tglKontrol" placeholder="dd/mm/yyyy"
+                    :error="$errors->has('dataDaftarPoliRJ.kontrol.tglKontrol')" :disabled="$isFormLocked" class="w-full mt-1" />
+                <x-input-error :messages="$errors->get('dataDaftarPoliRJ.kontrol.tglKontrol')" class="mt-1" />
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Kosongkan bila tidak perlu kontrol.</p>
+            </div>
+            <div>
+                <x-input-label value="Catatan Kontrol" />
+                <x-text-input wire:model.live.debounce.500ms="dataDaftarPoliRJ.kontrol.catatan" :disabled="$isFormLocked"
+                    placeholder="mis. kontrol bila obat habis / bawa hasil lab" class="w-full mt-1" />
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Kontrol ke dokter & poli kunjungan ini.</p>
+            </div>
+        </div>
+
         {{-- Panel Rujukan Berbasis Kompetensi — HANYA untuk status pulang "4"
              (Rujuk Vertikal, terverifikasi di ref_bpjs_table kategori "Status
              Pulang RJ"). Kunjungan berstatus ini TIDAK dikirim lewat endpoint

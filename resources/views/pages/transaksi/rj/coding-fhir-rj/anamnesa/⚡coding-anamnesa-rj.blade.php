@@ -1,0 +1,435 @@
+<?php
+// resources/views/pages/transaksi/rj/coding-fhir-rj/anamnesa/coding-anamnesa-rj.blade.php
+//
+// Coding SATUSEHAT — kelompok S (Anamnesa), port dari sirus. Teks klinis EMR hanya DIBACA; yang
+// diisi di sini kodenya (key = yang dibaca sender satu-sehat/kirim-*):
+//   Keluhan Penyerta (3b)       anamnesa.keluhanPenyerta.{keluhanPenyerta, snomedList[]}   App\Support\KeluhanPenyerta
+//   Riwayat Penyakit Sekarang   anamnesa.riwayatPenyakitSekarangUmum.snomedList[] (+ tglMulai)  ┐ App\Support\RiwayatPenyakitPribadi
+//   Riwayat Penyakit Dahulu     anamnesa.riwayatPenyakitDahulu.snomedList[] (+ usiaTahun)       ┘
+//   Riwayat Penyakit Keluarga   anamnesa.riwayatPenyakitKeluarga.snomedList[]               App\Support\RiwayatPenyakitKeluarga
+//   Riwayat Pengobatan          anamnesa.riwayatPengobatan.obatList[] (KFA master obat)     App\Support\RiwayatPengobatan
+//
+// Beda dengan sirus (keputusan siklik):
+//   - Keluhan Utama & Alergi DIKODE DI EMR anamnesa siklik (LOV SNOMED + Ya/Tidak) — di sini baca saja,
+//     bentuk data alergi tetap milik siklik (tanpa daftar multi-alergen AlergiAlergen).
+//   - Form EMR siklik tak punya teks keluhan penyerta, jadi teksnya (opsional) diisi di sini.
+//   - Tanpa sinkron kode ke master pasien (sirus DAFTAR_MASTER).
+//
+// Simpan (event 'save-coding-fhir-rj' dari host) HANYA menulis key kode di atas data segar
+// (row lock) — teks klinis EMR tak tersentuh. Tetap boleh walau EMR terkunci.
+
+use Livewire\Component;
+use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Authorize;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
+use App\Support\KeluhanPenyerta;
+use App\Support\RiwayatPenyakitPribadi;
+use App\Support\RiwayatPenyakitKeluarga;
+use App\Support\RiwayatPengobatan;
+use App\Support\Terminologi\AlergiSnomed;
+use App\Support\Terminologi\StatusPsikologisMap;
+
+new class extends Component {
+    use EmrRJTrait, WithRenderVersioningTrait, WithValidationToastTrait;
+
+    #[Locked]
+    public ?string $rjNo = null;
+
+    /** Irisan yang dikoding — teks dari EMR (hanya tampil) + kodenya (diisi di sini). */
+    public array $koding = [];
+
+    /** Baca saja: keluhan utama, alergi, rekonsiliasi obat, status psikologis dari EMR. */
+    public array $bacaEmr = [];
+
+    /** Isian Tambah riwayat penyakit per jenis — kode dari LOV + tanggal mulai / usia. */
+    public array $formRiwayat = [];
+
+    /** Isian Tambah riwayat penyakit keluarga — hubungan + kode dari LOV + keterangan. */
+    public array $formKeluarga = [];
+
+    /** Isian Tambah riwayat pengobatan — obat dari LOV master (KFA) + status + aturan pakai. */
+    public array $formObat = [];
+
+    public array $renderVersions = [];
+    protected array $renderAreas = ['lov-coding-keluhan-penyerta', 'lov-coding-riwayat-sekarang', 'lov-coding-riwayat-dahulu', 'lov-coding-riwayat-keluarga', 'lov-coding-riwayat-obat'];
+
+    public function mount(?string $rjNo = null): void
+    {
+        Gate::authorize('rj.emr.codingFhir');
+        $this->registerAreas($this->renderAreas);
+        $this->resetFormRiwayat();
+        $this->resetFormKeluarga();
+        $this->resetFormObat();
+        $this->rjNo = $rjNo;
+        if (!empty($rjNo)) {
+            $this->muatDariDokumen($this->findDataRJ($rjNo) ?? []);
+        }
+    }
+
+    private function resetFormRiwayat(?string $jenis = null): void
+    {
+        $kosong = [
+            RiwayatPenyakitPribadi::JENIS_SEKARANG => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'tglMulai' => ''],
+            RiwayatPenyakitPribadi::JENIS_DAHULU => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'usiaTahun' => ''],
+        ];
+        if ($jenis === null) {
+            $this->formRiwayat = $kosong;
+            return;
+        }
+        $this->formRiwayat[$jenis] = $kosong[$jenis];
+    }
+
+    private function resetFormKeluarga(): void
+    {
+        $this->formKeluarga = ['hubungan' => '', 'snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'keterangan' => ''];
+    }
+
+    private function resetFormObat(): void
+    {
+        $this->formObat = ['productId' => '', 'namaObat' => '', 'kfaCode' => '', 'kfaDisplay' => '', 'status' => 'active', 'aturanPakai' => ''];
+    }
+
+    private function muatDariDokumen(array $dataRJ): void
+    {
+        $anamnesa = $dataRJ['anamnesa'] ?? [];
+        $alergi = AlergiSnomed::normalisasi((array) ($anamnesa['alergi'] ?? []));
+        $keluhanUtama = (array) ($anamnesa['keluhanUtama'] ?? []);
+        $kodeKeluhanUtama = trim((string) ($keluhanUtama['snomedCode'] ?? ''));
+        $kodeAlergi = trim((string) ($alergi['snomedCode'] ?? ''));
+        $catatanPsikologis = trim((string) ($anamnesa['statusPsikologis']['sebutstatusPsikologis'] ?? ''));
+
+        $this->bacaEmr = [
+            'keluhanUtama' => (string) ($keluhanUtama['keluhanUtama'] ?? ''),
+            'keluhanUtamaKode' => $kodeKeluhanUtama !== ''
+                ? 'SNOMED ' . $kodeKeluhanUtama . ' · ' . (($keluhanUtama['snomedDisplayEn'] ?? '') ?: ($keluhanUtama['snomedDisplayId'] ?? '')) . ' (dikode di EMR Anamnesa)'
+                : 'belum ada kode SNOMED — pilih di EMR Anamnesa (wajib untuk Keluhan Utama)',
+            'alergi' => ($alergi['adaAlergi'] ?? '') === 'Ya'
+                ? (((string) ($alergi['alergi'] ?? '')) ?: 'Ada (belum dirinci)')
+                : (($alergi['adaAlergi'] ?? '') === 'Tidak' ? 'Tidak ada alergi' : ''),
+            'alergiKode' => $kodeAlergi !== ''
+                ? 'SNOMED ' . $kodeAlergi . ' · ' . (($alergi['snomedDisplayEn'] ?? '') ?: ($alergi['snomedDisplayId'] ?? '')) . ' (dikode di EMR Anamnesa)'
+                : 'belum ada kode SNOMED — diisi di EMR Anamnesa',
+            'rekonsiliasiObat' => collect((array) ($anamnesa['rekonsiliasiObat'] ?? []))
+                ->map(fn($obat) => trim(implode(' · ', array_filter([
+                    trim((string) ($obat['namaObat'] ?? '')), trim((string) ($obat['dosis'] ?? '')), trim((string) ($obat['rute'] ?? '')),
+                ]))))
+                ->filter()->implode("\n"),
+            'statusPsikologis' => array_values(array_map(fn($peta) => [
+                'isi' => $peta['label'] . ($catatanPsikologis !== '' ? ' — ' . $catatanPsikologis : ''),
+                'kode' => 'LOINC 8693-4 Mental status · nilai SNOMED ' . $peta['code'] . ' ' . $peta['display'] . ' (otomatis dari EMR)',
+            ], StatusPsikologisMap::aktif((array) ($anamnesa['statusPsikologis'] ?? [])))),
+        ];
+
+        $this->koding = [
+            'keluhanPenyerta' => [
+                'teks' => (string) ($anamnesa['keluhanPenyerta']['keluhanPenyerta'] ?? ''),
+                'snomedList' => array_values((array) ($anamnesa['keluhanPenyerta']['snomedList'] ?? [])),
+            ],
+            RiwayatPenyakitPribadi::JENIS_SEKARANG => [
+                'teks' => (string) ($anamnesa['riwayatPenyakitSekarangUmum']['riwayatPenyakitSekarangUmum'] ?? ''),
+                'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitSekarangUmum']['snomedList'] ?? [])),
+            ],
+            RiwayatPenyakitPribadi::JENIS_DAHULU => [
+                'teks' => (string) ($anamnesa['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] ?? ''),
+                'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitDahulu']['snomedList'] ?? [])),
+            ],
+            'keluarga' => [
+                'teks' => (string) ($anamnesa['riwayatPenyakitKeluarga']['riwayatPenyakitKeluarga'] ?? ''),
+                'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitKeluarga']['snomedList'] ?? [])),
+            ],
+            'pengobatan' => [
+                'teks' => (string) ($anamnesa['riwayatPengobatan']['riwayatPengobatan'] ?? ''),
+                'obatList' => array_values((array) ($anamnesa['riwayatPengobatan']['obatList'] ?? [])),
+            ],
+        ];
+    }
+
+    /* ── Keluhan Penyerta: daftar kode — pilih di LOV = langsung masuk tabel ── */
+    #[On('lov.selected.codingKeluhanPenyertaSnomed')]
+    public function onKeluhanPenyertaSelected(string $target, array $payload): void
+    {
+        $snomedCode = trim((string) ($payload['snomed_code'] ?? ''));
+        if ($snomedCode === '') {
+            return;
+        }
+
+        $snomedList = $this->koding['keluhanPenyerta']['snomedList'] ?? [];
+        if (KeluhanPenyerta::sudahAda($snomedList, $snomedCode)) {
+            $this->dispatch('toast', type: 'info', message: 'Kode keluhan penyerta itu sudah ada di daftar.');
+        } else {
+            $snomedList[] = KeluhanPenyerta::barisBaru($snomedCode, (string) ($payload['display_en'] ?? ''), (string) ($payload['display_id'] ?? ''));
+            $this->koding['keluhanPenyerta']['snomedList'] = $snomedList;
+        }
+
+        $this->incrementVersion('lov-coding-keluhan-penyerta');
+    }
+
+    public function hapusKeluhanPenyerta(int $index): void
+    {
+        if (isset($this->koding['keluhanPenyerta']['snomedList'][$index])) {
+            unset($this->koding['keluhanPenyerta']['snomedList'][$index]);
+            $this->koding['keluhanPenyerta']['snomedList'] = array_values($this->koding['keluhanPenyerta']['snomedList']);
+        }
+    }
+
+    /* ── Riwayat Penyakit Pribadi (3d): LOV → isi tanggal/usia → Tambah ── */
+    #[On('lov.selected.codingRiwayatSekarangSnomed')]
+    public function onRiwayatSekarangSelected(string $target, array $payload): void
+    {
+        $this->isiKodeFormRiwayat(RiwayatPenyakitPribadi::JENIS_SEKARANG, $payload);
+    }
+
+    #[On('lov.cleared.codingRiwayatSekarangSnomed')]
+    public function onRiwayatSekarangCleared(string $target): void
+    {
+        $this->isiKodeFormRiwayat(RiwayatPenyakitPribadi::JENIS_SEKARANG, []);
+    }
+
+    #[On('lov.selected.codingRiwayatDahuluSnomed')]
+    public function onRiwayatDahuluSelected(string $target, array $payload): void
+    {
+        $this->isiKodeFormRiwayat(RiwayatPenyakitPribadi::JENIS_DAHULU, $payload);
+    }
+
+    #[On('lov.cleared.codingRiwayatDahuluSnomed')]
+    public function onRiwayatDahuluCleared(string $target): void
+    {
+        $this->isiKodeFormRiwayat(RiwayatPenyakitPribadi::JENIS_DAHULU, []);
+    }
+
+    private function isiKodeFormRiwayat(string $jenis, array $payload): void
+    {
+        $this->formRiwayat[$jenis]['snomedCode'] = (string) ($payload['snomed_code'] ?? '');
+        $this->formRiwayat[$jenis]['snomedDisplayEn'] = (string) ($payload['display_en'] ?? '');
+        $this->formRiwayat[$jenis]['snomedDisplayId'] = (string) ($payload['display_id'] ?? '');
+    }
+
+    public function tambahRiwayat(string $jenis): void
+    {
+        if (!array_key_exists($jenis, RiwayatPenyakitPribadi::NODE)) {
+            return;
+        }
+
+        $sekarang = $jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG;
+        $kunciKeterangan = $sekarang ? "formRiwayat.{$jenis}.tglMulai" : "formRiwayat.{$jenis}.usiaTahun";
+        $this->validateWithToast(
+            [
+                "formRiwayat.{$jenis}.snomedCode" => ['required'],
+                $kunciKeterangan => $sekarang
+                    ? ['required', 'date_format:d/m/Y', 'before_or_equal:today']
+                    : ['required', 'integer', 'min:0', 'max:120'],
+            ],
+            [],
+            [
+                "formRiwayat.{$jenis}.snomedCode" => 'Kode SNOMED',
+                "formRiwayat.{$jenis}.tglMulai" => 'Mulai Diderita',
+                "formRiwayat.{$jenis}.usiaTahun" => 'Usia Saat Menderita',
+            ],
+        );
+
+        $form = $this->formRiwayat[$jenis];
+        $snomedList = $this->koding[$jenis]['snomedList'] ?? [];
+        if (RiwayatPenyakitPribadi::sudahAda($snomedList, $form['snomedCode'])) {
+            $this->dispatch('toast', type: 'info', message: 'Kode riwayat penyakit itu sudah ada di daftar.');
+            return;
+        }
+
+        $snomedList[] = RiwayatPenyakitPribadi::barisBaru($jenis, $form['snomedCode'], $form['snomedDisplayEn'], $form['snomedDisplayId'],
+            (string) ($sekarang ? $form['tglMulai'] : $form['usiaTahun']));
+        $this->koding[$jenis]['snomedList'] = $snomedList;
+
+        $this->resetFormRiwayat($jenis);
+        $this->incrementVersion($sekarang ? 'lov-coding-riwayat-sekarang' : 'lov-coding-riwayat-dahulu');
+    }
+
+    public function hapusRiwayat(string $jenis, int $index): void
+    {
+        if (isset($this->koding[$jenis]['snomedList'][$index])) {
+            unset($this->koding[$jenis]['snomedList'][$index]);
+            $this->koding[$jenis]['snomedList'] = array_values($this->koding[$jenis]['snomedList']);
+        }
+    }
+
+    /* ── Riwayat Penyakit Keluarga (3e): hubungan + LOV + keterangan → Tambah ── */
+    #[On('lov.selected.codingRiwayatKeluargaSnomed')]
+    public function onRiwayatKeluargaSelected(string $target, array $payload): void
+    {
+        $this->formKeluarga['snomedCode'] = (string) ($payload['snomed_code'] ?? '');
+        $this->formKeluarga['snomedDisplayEn'] = (string) ($payload['display_en'] ?? '');
+        $this->formKeluarga['snomedDisplayId'] = (string) ($payload['display_id'] ?? '');
+    }
+
+    #[On('lov.cleared.codingRiwayatKeluargaSnomed')]
+    public function onRiwayatKeluargaCleared(string $target): void
+    {
+        $this->formKeluarga = [...$this->formKeluarga, 'snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => ''];
+    }
+
+    public function tambahKeluarga(): void
+    {
+        $this->validateWithToast(
+            [
+                'formKeluarga.hubungan' => ['required', 'in:' . implode(',', array_keys(RiwayatPenyakitKeluarga::HUBUNGAN))],
+                'formKeluarga.snomedCode' => ['required'],
+                'formKeluarga.keterangan' => ['nullable', 'string', 'max:200'],
+            ],
+            [],
+            ['formKeluarga.hubungan' => 'Hubungan Keluarga', 'formKeluarga.snomedCode' => 'Kode SNOMED', 'formKeluarga.keterangan' => 'Keterangan'],
+        );
+
+        $form = $this->formKeluarga;
+        $snomedList = $this->koding['keluarga']['snomedList'] ?? [];
+        if (RiwayatPenyakitKeluarga::sudahAda($snomedList, $form['hubungan'], $form['snomedCode'])) {
+            $this->dispatch('toast', type: 'info', message: 'Penyakit itu untuk hubungan yang sama sudah ada di daftar.');
+            return;
+        }
+
+        $snomedList[] = RiwayatPenyakitKeluarga::barisBaru($form['hubungan'], $form['snomedCode'], $form['snomedDisplayEn'], $form['snomedDisplayId'], (string) $form['keterangan']);
+        $this->koding['keluarga']['snomedList'] = $snomedList;
+
+        $this->resetFormKeluarga();
+        $this->incrementVersion('lov-coding-riwayat-keluarga');
+    }
+
+    public function hapusKeluarga(int $index): void
+    {
+        if (isset($this->koding['keluarga']['snomedList'][$index])) {
+            unset($this->koding['keluarga']['snomedList'][$index]);
+            $this->koding['keluarga']['snomedList'] = array_values($this->koding['keluarga']['snomedList']);
+        }
+    }
+
+    /* ── Riwayat Pengobatan (3f): obat dari master (KFA) + status + aturan pakai → Tambah ── */
+    #[On('lov.selected.codingRiwayatObat')]
+    public function onRiwayatObatSelected(string $target, ?array $payload): void
+    {
+        $productId = trim((string) ($payload['product_id'] ?? ''));
+        $this->formObat = [...$this->formObat, 'productId' => $productId, 'namaObat' => (string) ($payload['product_name'] ?? ''), 'kfaCode' => '', 'kfaDisplay' => ''];
+        if ($productId === '') {
+            return;
+        }
+
+        $kfa = RiwayatPengobatan::kfaDariMaster($productId);
+        if ($kfa === null) {
+            $this->dispatch('toast', type: 'error', message: 'Obat ' . $this->formObat['namaObat'] . ' belum punya kode KFA di master obat — lengkapi dulu di Master Obat.');
+            return;
+        }
+        $this->formObat = [...$this->formObat, ...$kfa];
+    }
+
+    #[On('lov.cleared.codingRiwayatObat')]
+    public function onRiwayatObatCleared(string $target): void
+    {
+        $this->resetFormObat();
+    }
+
+    public function tambahObat(): void
+    {
+        $this->validateWithToast(
+            [
+                'formObat.productId' => ['required'],
+                'formObat.kfaCode' => ['required'],
+                'formObat.status' => ['required', 'in:' . implode(',', array_keys(RiwayatPengobatan::STATUS))],
+                'formObat.aturanPakai' => ['nullable', 'string', 'max:200'],
+            ],
+            ['formObat.kfaCode.required' => 'Obat ini belum punya kode KFA di master obat.'],
+            ['formObat.productId' => 'Obat', 'formObat.kfaCode' => 'Kode KFA', 'formObat.status' => 'Status Konsumsi', 'formObat.aturanPakai' => 'Aturan Pakai'],
+        );
+
+        $form = $this->formObat;
+        $obatList = $this->koding['pengobatan']['obatList'] ?? [];
+        if (RiwayatPengobatan::sudahAda($obatList, $form['productId'])) {
+            $this->dispatch('toast', type: 'info', message: 'Obat itu sudah ada di daftar riwayat pengobatan.');
+            return;
+        }
+
+        $obatList[] = RiwayatPengobatan::barisBaru($form['productId'], $form['namaObat'], $form['kfaCode'], $form['kfaDisplay'], $form['status'], (string) $form['aturanPakai']);
+        $this->koding['pengobatan']['obatList'] = $obatList;
+
+        $this->resetFormObat();
+        $this->incrementVersion('lov-coding-riwayat-obat');
+    }
+
+    public function hapusObat(int $index): void
+    {
+        if (isset($this->koding['pengobatan']['obatList'][$index])) {
+            unset($this->koding['pengobatan']['obatList'][$index]);
+            $this->koding['pengobatan']['obatList'] = array_values($this->koding['pengobatan']['obatList']);
+        }
+    }
+
+    /**
+     * Simpan kode di atas data segar (row lock). Teks klinis EMR tak ditulis — kecuali teks keluhan
+     * penyerta, yang memang tak punya tempat di form EMR siklik. Boleh walau EMR terkunci.
+     */
+    #[On('save-coding-fhir-rj')]
+    #[Authorize('rj.emr.codingFhir')]
+    public function save(string $rjNo): void
+    {
+        if (empty($this->rjNo) || (string) $this->rjNo !== $rjNo) {
+            return;
+        }
+
+        $this->validateWithToast(
+            ['koding.keluhanPenyerta.teks' => ['nullable', 'string', 'max:1000']],
+            [],
+            ['koding.keluhanPenyerta.teks' => 'Keterangan Keluhan Penyerta'],
+        );
+
+        try {
+            DB::transaction(function () {
+                $this->lockRJRow($this->rjNo);
+                $data = $this->findDataRJ($this->rjNo) ?? [];
+                if (empty($data)) {
+                    throw new \RuntimeException('Data RJ tidak ditemukan, simpan dibatalkan.');
+                }
+
+                $data['anamnesa'] = (array) ($data['anamnesa'] ?? []);
+                $data['anamnesa']['keluhanPenyerta'] = [
+                    ...(array) ($data['anamnesa']['keluhanPenyerta'] ?? []),
+                    'keluhanPenyerta' => trim((string) ($this->koding['keluhanPenyerta']['teks'] ?? '')),
+                    'snomedList' => array_values($this->koding['keluhanPenyerta']['snomedList'] ?? []),
+                ];
+                foreach (RiwayatPenyakitPribadi::NODE as $jenis => $node) {
+                    $data['anamnesa'][$node] = (array) ($data['anamnesa'][$node] ?? []);
+                    $data['anamnesa'][$node]['snomedList'] = array_values($this->koding[$jenis]['snomedList'] ?? []);
+                }
+                $data['anamnesa']['riwayatPenyakitKeluarga'] = (array) ($data['anamnesa']['riwayatPenyakitKeluarga'] ?? []);
+                $data['anamnesa']['riwayatPenyakitKeluarga']['snomedList'] = array_values($this->koding['keluarga']['snomedList'] ?? []);
+                $data['anamnesa']['riwayatPengobatan'] = (array) ($data['anamnesa']['riwayatPengobatan'] ?? []);
+                $data['anamnesa']['riwayatPengobatan']['obatList'] = array_values($this->koding['pengobatan']['obatList'] ?? []);
+
+                $this->updateJsonRJ((int) $this->rjNo, $data);
+                $this->muatDariDokumen($data);
+
+                $this->appendAdminLogRJ((int) $this->rjNo, 'Coding SATUSEHAT Anamnesa — keluhan penyerta ' . count($data['anamnesa']['keluhanPenyerta']['snomedList']) . ' kode'
+                    . ', riwayat sekarang ' . count($data['anamnesa']['riwayatPenyakitSekarangUmum']['snomedList']) . ' kode'
+                    . ', riwayat dahulu ' . count($data['anamnesa']['riwayatPenyakitDahulu']['snomedList']) . ' kode'
+                    . ', riwayat keluarga ' . count($data['anamnesa']['riwayatPenyakitKeluarga']['snomedList']) . ' kode'
+                    . ', riwayat pengobatan ' . count($data['anamnesa']['riwayatPengobatan']['obatList']) . ' obat', 'MR');
+            });
+
+            $this->dispatch('toast', type: 'success', message: 'Coding SATUSEHAT tersimpan.');
+            $this->dispatch('rj-satu-sehat.refresh', rjNo: (string) $this->rjNo);
+        } catch (\Throwable $e) {
+            $this->dispatch('toast', type: 'error', message: 'Gagal menyimpan coding: ' . $e->getMessage());
+        }
+    }
+};
+?>
+
+<x-border-form title="Anamnesa">
+    <div class="space-y-3">
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.keluhan')
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.riwayat-penyakit')
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.riwayat-keluarga')
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.riwayat-pengobatan')
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.alergi')
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.status-psikologis')
+    </div>
+</x-border-form>

@@ -59,6 +59,9 @@ class AksiRole
     /** Tombol i-Care BPJS di header EMR. */
     public const EMR_ICARE = ['Dokter', 'Admin'];
 
+    /** Coding SATUSEHAT RJ — koding SNOMED/KFA sesudah pelayanan (layar coding-fhir-rj). */
+    public const EMR_CODING_FHIR = ['Admin', 'Dokter', 'Perawat', 'Mr'];
+
     /* ──────────────── RUJUKAN BERBASIS KOMPETENSI (FKTP) ──────────────── */
 
     /**

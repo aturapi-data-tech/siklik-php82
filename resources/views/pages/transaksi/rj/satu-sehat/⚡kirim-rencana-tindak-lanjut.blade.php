@@ -154,7 +154,7 @@ new class extends Component {
             $waktuIso = $this->parseDate($dataRJ['rjDate'] ?? '')->toIso8601String();
 
             $respons = $this->postServiceRequest([
-                'identifier' => ['system' => 'http://sys-ids.kemkes.go.id/servicerequest/' . env('SATUSEHAT_ORGANIZATION_ID'), 'value' => 'RJ-' . $rjNo . '-KONTROL'],
+                'identifier' => ['system' => 'http://sys-ids.kemkes.go.id/servicerequest/' . config('satusehat.organization_id'), 'value' => 'RJ-' . $rjNo . '-KONTROL'],
                 'status' => 'active', 'intent' => 'original-order', 'priority' => 'routine',
                 'category' => ['system' => 'http://snomed.info/sct', 'code' => '3457005', 'display' => 'Patient referral'],
                 'code' => ['system' => 'http://snomed.info/sct', 'code' => '185389009', 'display' => 'Follow-up visit'],
@@ -216,7 +216,7 @@ new class extends Component {
             @unless ($hanyaPratinjau)
             <div
                 class="flex items-center justify-center w-8 h-8 rounded-full {{ $count > 0 ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-surface-soft text-muted-soft dark:bg-gray-800 dark:text-gray-500' }}">
-                <span class="text-sm font-bold">18</span>
+                <span class="text-sm font-bold">23</span>
             </div>
             @endunless
             <div>

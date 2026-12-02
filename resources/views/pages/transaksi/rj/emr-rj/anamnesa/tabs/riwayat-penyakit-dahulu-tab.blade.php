@@ -58,17 +58,17 @@
         @else
             <div class="text-xs text-gray-500 dark:text-gray-400">
                 Terekam sebagai <span class="font-semibold text-gray-800 dark:text-gray-100">Tidak ada alergi</span>
-                <span class="font-mono text-[10px] text-gray-400">716186003</span> untuk Satu Sehat.
+                <span class="font-mono text-[10px] text-gray-400">716186003</span> untuk Satu Sehat, dan alergi
+                makanan/udara/obat <span class="font-semibold text-gray-800 dark:text-gray-100">00 — Tidak Ada</span> untuk BPJS.
             </div>
         @endif
 
         {{-- ============================================================
              Alergi BPJS PCare — Makanan / Udara / Obat (klinik pratama)
 
-             Kodifikasi BPJS yang BERDIRI SENDIRI, bukan turunan radio "Ada Alergi?" di
-             atas (itu SNOMED/Satu Sehat). Sengaja TIDAK ikut disembunyikan saat "Tidak":
-             nilainya wajib ikut payload PCare, dan menyembunyikannya bisa meninggalkan
-             pilihan lama yang tak terlihat. Default '00' = Tidak Ada sudah selaras.
+             Kodifikasi BPJS (payload PCare). Disembunyikan saat "Ada Alergi? Tidak": saat itu
+             ketiganya DIPAKSA '00' Tidak Ada di server (alergiBpjsTidakAda, juga saat simpan),
+             jadi tak ada pilihan lama tersembunyi yang ikut terkirim. Tampil saat "Ya".
              ============================================================ --}}
         @php
             $alergi = $dataDaftarPoliRJ['anamnesa']['alergi'] ?? [];
@@ -82,6 +82,7 @@
             ];
         @endphp
 
+        @if ($adaAlergi)
         <div class="grid grid-cols-1 gap-4 pt-2">
             @foreach ($alergiBlocks as $blk)
                 <div>
@@ -116,6 +117,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
     </div>
 </x-border-form>

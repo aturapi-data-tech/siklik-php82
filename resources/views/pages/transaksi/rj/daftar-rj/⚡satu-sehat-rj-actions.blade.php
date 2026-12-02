@@ -38,6 +38,10 @@ new class extends Component {
         'procedure',
         'medication-request',
         'chief-complaint',
+        'keluhan-penyerta',
+        'riwayat-penyakit',
+        'riwayat-keluarga',
+        'riwayat-pengobatan',
         'riwayat-perjalanan',
         'allergy',
         'medication-dispense',   // butuh medicationRequestItems dari langkah medication-request
@@ -48,9 +52,11 @@ new class extends Component {
         'nyeri-kesadaran',
         'status-psikologis',
         'telaah-resep',
+        'prognosis',
         'rencana-tindak-lanjut',
-        'encounter-selesai',     // butuh conditionIds (Encounter.diagnosis wajib)
-        'resume-medis',          // Composition merangkum resource yang SUDAH terkirim — paling akhir (pola sirus)
+        'kondisi-pulang',
+        'encounter-selesai',   // butuh conditionIds (Encounter.diagnosis wajib)
+        'resume-medis',   // Composition merangkum resource yang SUDAH terkirim — paling akhir (pola sirus)
     ];
 
     /** Sisa langkah yang belum dijalankan; kosong = tidak ada rantai berjalan. */
@@ -312,6 +318,14 @@ new class extends Component {
                             wire:key="ss-medication-request-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-chief-complaint :rjNo="$rjNo"
                             wire:key="ss-chief-complaint-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-keluhan-penyerta :rjNo="$rjNo"
+                            wire:key="ss-keluhan-penyerta-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-riwayat-penyakit :rjNo="$rjNo"
+                            wire:key="ss-riwayat-penyakit-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-riwayat-keluarga :rjNo="$rjNo"
+                            wire:key="ss-riwayat-keluarga-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-riwayat-pengobatan :rjNo="$rjNo"
+                            wire:key="ss-riwayat-pengobatan-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-riwayat-perjalanan :rjNo="$rjNo"
                             wire:key="ss-riwayat-perjalanan-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-allergy :rjNo="$rjNo"
@@ -332,8 +346,12 @@ new class extends Component {
                             wire:key="ss-status-psikologis-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-telaah-resep :rjNo="$rjNo"
                             wire:key="ss-telaah-resep-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-prognosis :rjNo="$rjNo"
+                            wire:key="ss-prognosis-rj-{{ $rjNo ?? 'none' }}" />
                         <livewire:pages::transaksi.rj.satu-sehat.kirim-rencana-tindak-lanjut :rjNo="$rjNo"
                             wire:key="ss-rencana-tindak-lanjut-rj-{{ $rjNo ?? 'none' }}" />
+                        <livewire:pages::transaksi.rj.satu-sehat.kirim-kondisi-pulang :rjNo="$rjNo"
+                            wire:key="ss-kondisi-pulang-rj-{{ $rjNo ?? 'none' }}" />
 
                         {{-- Kartu penutup melebar SATU BARIS PENUH: langkah terakhir rantai,
                              jadi menyelipkannya di tengah baris grid akan mengaburkan urutannya.
