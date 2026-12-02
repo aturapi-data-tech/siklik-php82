@@ -59,15 +59,26 @@ Cek dengan `php artisan bpjs:cek-proxy`. Rinciannya: `docs/bpjs-whitelist-ip-pro
 
 ## Alur Pendaftaran BPJS (PCare addPedaftaran)
 
-### Auto-trigger
-Setelah save daftar-rj sukses (pasien BPJS, klaimId='JM'), `afterSave()` panggil `pushPendaftaranBPJS()` otomatis. Kalau **vital signs belum lengkap**, di-skip silent (tunggu perawat input pemeriksaan dulu).
+### Panel Kirim BPJS (sejak 2 Des 2026) — TIDAK ada auto-trigger
+Pendaftaran RJ **hanya menyimpan**. Semua kiriman BPJS satu kunjungan lewat panel
+**Daftar RJ → ⋮ → Kirim BPJS / Waktu Layanan** (`daftar-rj/⚡bpjs-rj-actions`, event `daftar-rj.bpjs.open`),
+tombol per langkah seperti panel Kirim Satu Sehat; chip **BPJS** di baris Daftar RJ membuka panel yang sama:
 
-### Manual trigger (retry)
-Klik dropdown "⋮" di baris pasien → **"Kirim Pendaftaran BPJS"**.
+| Langkah | Kapan | Logika | Disimpan di `taskIdPelayanan` |
+|---|---|---|---|
+| 1. Antrean FKTP: Tambah Antrean + **Hadir / Tidak Hadir** | pasien datang (loket). Pasien Mobile JKN (nobooking ada di `referensi_mobilejkn_bpjs`) tak perlu Tambah | `AntreanFktpRJTrait` | `antreanFktp.{tambah,panggil}` |
+| 2. Pendaftaran PCare | **di awal**, sebelum diperiksa — tanda vital boleh 0 (pola siklik-lite) → no. urut | `PcareKirimRJTrait::pushPendaftaranBPJS` | `pcarePendaftaran` |
+| 3. Kunjungan PCare | setelah pelayanan selesai — **wajib tanda vital lengkap** (sistolik, diastolik, nadi, napas) + diagnosa + tindak lanjut + prognosa | `PcareKirimRJTrait::pushKunjunganBPJS` | `pcareKunjungan` |
 
-### Conditions (dispatch dari menu)
-- `klaim_status === 'BPJS'` ATAU `klaim_id === 'JM'`
-- Role: Admin, Mr, Perawat
+PCare tak punya edit pendaftaran: tanda vital sebenarnya dikirim lewat Kunjungan. Panel juga menampilkan
+**Waktu Layanan per Pos** (rjDate, TaskId 3–7, 99) — dicatat lokal untuk evaluasi, TIDAK dikirim (TaskId milik Antrean RS).
+Otomatisasi nanti: listener yang memanggil method trait yang sama, bukan menaruh kiriman kembali di `save()`.
+
+⚠️ Belum terbukti di BPJS bahwa pendaftaran dengan tanda vital 0 diterima (siklik-lite mengirim 0, tapi data lama
+tak menyimpan no. urut). Bila ditolak, pesan BPJS tampil di kartu Pendaftaran; kirim ulang setelah tanda vital diisi.
+
+### Conditions
+- `klaim_id === 'JM'`; hak `pcare.kirimPendaftaran` (Antrean & Pendaftaran), `pcare.kelolaKunjungan` (Kunjungan)
 
 ### Sumber data EMR — `App\Support\Pcare\EmrPcare`
 
@@ -79,7 +90,7 @@ dan `kdStatusPulang` jatuh ke '4' (Rujuk Vertikal) untuk semua pasien.
 
 | Field PCare | Key EMR |
 |---|---|
-| `sistole` / `diastole` / `heartRate` / `respRate` (wajib >0) | `pemeriksaan.tandaVital.{sistolik, distolik, frekuensiNadi, frekuensiNafas}` |
+| `sistole` / `diastole` / `heartRate` / `respRate` (pendaftaran boleh 0; **kunjungan wajib >0**) | `pemeriksaan.tandaVital.{sistolik, distolik, frekuensiNadi, frekuensiNafas}` |
 | `suhu`, `kdSadar` | `pemeriksaan.tandaVital.{suhu, tingkatKesadaran}` (kode BPJS 2 digit, selain itu '01') |
 | `beratBadan` / `tinggiBadan` / `lingkarPerut` | `pemeriksaan.nutrisi.{bb, tb, liPerut}` |
 | `keluhan`, `anamnesa` | `anamnesa.keluhanUtama.keluhanUtama` |
@@ -218,7 +229,7 @@ Kolom utama:
 | `code=201` validation error | Field wajib kosong | Cek log payload, isi vital signs / diagnosa |
 | `code=404` peserta tidak ditemukan | `noKartu` salah | Verify `nokartu_bpjs` di master pasien |
 | `code=408` timeout | Network ke BPJS lambat | Retry, cek koneksi |
-| Skip pendaftaran (silent) | Vital signs belum lengkap | Input dulu di EMR Pemeriksaan |
+| Kunjungan ditolak lokal "Tanda vital belum lengkap" | TTV EMR kosong | Isi di EMR Pemeriksaan, kirim ulang dari panel |
 | Skip kunjungan (with toast) | Pendaftaran belum sukses | Kirim Pendaftaran dulu |
 
 ## Catatan

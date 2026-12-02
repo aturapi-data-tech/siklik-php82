@@ -186,11 +186,7 @@ new class extends Component {
         }
 
         // Hari Indonesia untuk join SKVIEW_SCPOLIS
-        $hariMap = [
-            'Sunday' => 'MINGGU', 'Monday' => 'SENIN', 'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU', 'Thursday' => 'KAMIS', 'Friday' => 'JUMAT', 'Saturday' => 'SABTU',
-        ];
-        $hari = $hariMap[Carbon::parse($row->tanggalperiksa)->dayName] ?? strtoupper(Carbon::parse($row->tanggalperiksa)->dayName);
+        $hari = \App\Support\HariIndonesia::dari(Carbon::parse($row->tanggalperiksa));
 
         // Cek jadwal & quota
         $cekQuota = DB::table('skview_scpolis')

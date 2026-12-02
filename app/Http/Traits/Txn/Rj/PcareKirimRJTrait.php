@@ -38,18 +38,10 @@ trait PcareKirimRJTrait
             return;
         }
 
-        // Tanda vital dari tab Pemeriksaan EMR (pemeriksaan.tandaVital + nutrisi) — lihat EmrPcare.
+        // Pendaftaran dikirim DI AWAL (pola siklik-lite): pasien dapat no. urut PCare sebelum diperiksa.
+        // Tanda vital boleh masih 0 — nilai sebenarnya dikirim ulang lewat Kunjungan PCare saat
+        // pelayanan selesai (PCare tak punya edit pendaftaran). Yang terisi tetap ikut.
         $tandaVital = EmrPcare::tandaVital($this->dataDaftarPoliRJ);
-        $kurang = EmrPcare::tandaVitalKurang($this->dataDaftarPoliRJ);
-
-        // Auto-trigger setelah simpan: lewati diam-diam (perawat belum isi). Dari menu: beri tahu.
-        if ($kurang !== []) {
-            \Log::info('PCare addPedaftaran skipped — vital signs belum lengkap', ['rjNo' => $rjNo, 'kurang' => $kurang]);
-            if ($manual) {
-                $this->dispatch('toast', type: 'warning', message: 'Tanda vital belum lengkap: ' . implode(', ', $kurang) . ' (EMR → Pemeriksaan).', title: 'BPJS Pendaftaran');
-            }
-            return;
-        }
 
         $rjDate = Carbon::createFromFormat('d/m/Y H:i:s', $this->dataDaftarPoliRJ['rjDate']);
         $noKartu = $this->noKartuBpjsKunjungan($this->dataDaftarPoliRJ, $this->dataPasien);
@@ -135,6 +127,13 @@ trait PcareKirimRJTrait
         // PCare, dan yang pertama terkirim mengunci yang kedua.
         if (EmrPcare::dirujukVertikal($this->dataDaftarPoliRJ)) {
             $this->dispatch('toast', type: 'info', message: 'Kunjungan pasien dirujuk dikirim lewat panel Rujukan Kompetensi di EMR (tab Tindak Lanjut).', title: 'Lewat Panel Rujukan', duration: 7000);
+            return;
+        }
+
+        // Tanda vital sebenarnya dikirim DI SINI (pendaftaran boleh 0) — jadi wajib lengkap.
+        $kurangTtv = EmrPcare::tandaVitalKurang($this->dataDaftarPoliRJ);
+        if ($kurangTtv !== []) {
+            $this->dispatch('toast', type: 'warning', message: 'Tanda vital belum lengkap: ' . implode(', ', $kurangTtv) . ' (EMR → Pemeriksaan).', title: 'Kunjungan PCare');
             return;
         }
 

@@ -379,6 +379,15 @@ new class extends Component {
                 $row->task_id5 = $json['taskIdPelayanan']['taskId5'] ?? null;
                 $row->pcare_pendaftaran_code = (int) ($json['taskIdPelayanan']['pcarePendaftaran']['code'] ?? 0);
                 $row->pcare_kunjungan_code = (int) ($json['taskIdPelayanan']['pcareKunjungan']['code'] ?? 0);
+                // BPJS — status kirim per langkah panel Kirim BPJS (hanya pasien BPJS).
+                $antreanFktp = $json['taskIdPelayanan']['antreanFktp'] ?? [];
+                $kodeOk = fn($kode) => in_array((int) $kode, [200, 201], true);
+                $row->bpjs_items = ($row->klaim_id ?? '') === 'JM' ? [
+                    ['label' => 'Antrean', 'full' => 'Tambah antrean BPJS', 'sent' => !empty($antreanFktp['tambah']['ok'])],
+                    ['label' => (($antreanFktp['panggil']['status'] ?? 1) == 2 ? 'Tidak Hadir' : 'Hadir'), 'full' => 'Status hadir antrean BPJS', 'sent' => !empty($antreanFktp['panggil']['ok'])],
+                    ['label' => 'Daftar PCare', 'full' => 'Pendaftaran PCare', 'sent' => $kodeOk($row->pcare_pendaftaran_code)],
+                    ['label' => 'Kunjungan PCare', 'full' => 'Kunjungan PCare', 'sent' => $kodeOk($row->pcare_kunjungan_code)],
+                ] : [];
                 $row->no_referensi = $json['noReferensi'] ?? null;
 
                 // Penanda risiko jatuh (Sedang/Tinggi) — dihitung dari $json yang SUDAH
@@ -956,51 +965,22 @@ new class extends Component {
                                                                     </x-dropdown-link>
                                                                 @endcan
 
-                                                                {{-- Kirim BPJS PCare — kirim Pendaftaran (RJTP klinik pratama) --}}
-                                                                @can('pcare.kirimPendaftaran')
-                                                                    @if (($row->klaim_status === 'BPJS' || $row->klaim_id === 'JM'))
-                                                                        <x-dropdown-link href="#"
-                                                                            wire:click.prevent="$dispatch('rj.pcare.push-pendaftaran', { rjNo: '{{ $row->rj_no }}' })"
-                                                                            class="px-3 py-2 text-sm rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/40">
-                                                                            <div class="flex items-start gap-2">
-                                                                                <svg class="w-5 h-5 mt-0.5 shrink-0"
-                                                                                    fill="none" stroke="currentColor"
-                                                                                    viewBox="0 0 24 24" stroke-width="2">
-                                                                                    <path stroke-linecap="round"
-                                                                                        stroke-linejoin="round"
-                                                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                                                                </svg>
-                                                                                <span>
-                                                                                    Kirim Pendaftaran BPJS <br>
-                                                                                    <span class="font-semibold">{{ $row->reg_name }}</span>
-                                                                                </span>
-                                                                            </div>
-                                                                        </x-dropdown-link>
-                                                                    @endif
-                                                                @endcan
-
-                                                                {{-- Kirim BPJS PCare — kirim Kunjungan (setelah dokter selesai diagnosa+terapi) --}}
-                                                                @can('pcare.kelolaKunjungan')
-                                                                    @if (($row->klaim_status === 'BPJS' || $row->klaim_id === 'JM') && $row->rj_status === 'L')
-                                                                        <x-dropdown-link href="#"
-                                                                            wire:click.prevent="$dispatch('rj.pcare.push-kunjungan', { rjNo: '{{ $row->rj_no }}' })"
-                                                                            class="px-3 py-2 text-sm rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40">
-                                                                            <div class="flex items-start gap-2">
-                                                                                <svg class="w-5 h-5 mt-0.5 shrink-0"
-                                                                                    fill="none" stroke="currentColor"
-                                                                                    viewBox="0 0 24 24" stroke-width="2">
-                                                                                    <path stroke-linecap="round"
-                                                                                        stroke-linejoin="round"
-                                                                                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                                                                </svg>
-                                                                                <span>
-                                                                                    Kirim Kunjungan BPJS <br>
-                                                                                    <span class="font-semibold">{{ $row->reg_name }}</span>
-                                                                                </span>
-                                                                            </div>
-                                                                        </x-dropdown-link>
-                                                                    @endif
-                                                                @endcan
+                                                                {{-- Kirim BPJS — panel per langkah (Antrean, Pendaftaran PCare, Kunjungan PCare) --}}
+                                                                @canany(['pcare.kirimPendaftaran', 'pcare.kelolaKunjungan'])
+                                                                    <x-dropdown-link href="#"
+                                                                        wire:click.prevent="$dispatch('daftar-rj.bpjs.open', { rjNo: '{{ $row->rj_no }}' })"
+                                                                        class="px-3 py-2 text-sm rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/40">
+                                                                        <div class="flex items-start gap-2">
+                                                                            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                                                            </svg>
+                                                                            <span>
+                                                                                Kirim BPJS / Waktu Layanan <br>
+                                                                                <span class="font-semibold">{{ $row->reg_name }}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                    </x-dropdown-link>
+                                                                @endcanany
 
                                                                 {{-- Riwayat Kunjungan BPJS — semua role medis, asalkan pasien BPJS --}}
                                                                 @can('pcare.lihatRiwayat')
@@ -1093,6 +1073,24 @@ new class extends Component {
                                                     </x-slot>
                                                 </x-dropdown>
 
+                                                {{-- BPJS — status per langkah panel Kirim BPJS; klik chip = buka panel. --}}
+                                                @canany(['pcare.kirimPendaftaran', 'pcare.kelolaKunjungan'])
+                                                    @if (!empty($row->bpjs_items))
+                                                        <div class="w-full min-w-0 pt-1 border-t border-gray-100 basis-full dark:border-gray-800">
+                                                            <x-input-label value="BPJS" class="mb-1 text-[10px] uppercase tracking-wide text-muted" />
+                                                            <div class="flex flex-wrap items-center gap-1">
+                                                                @foreach ($row->bpjs_items as $bpjsItem)
+                                                                    <button type="button" wire:click="$dispatch('daftar-rj.bpjs.open', { rjNo: '{{ $row->rj_no }}' })"
+                                                                        title="{{ $bpjsItem['full'] }} — {{ $bpjsItem['sent'] ? 'sudah' : 'belum' }} (klik untuk kelola)"
+                                                                        class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] font-semibold leading-none transition {{ $bpjsItem['sent'] ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800' : 'bg-surface-soft text-muted-soft border-hairline hover:bg-surface-strong hover:text-body dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700' }}">
+                                                                        @if ($bpjsItem['sent'])✓@endif {{ $bpjsItem['label'] }}
+                                                                    </button>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+                                                    @endif
+                                                @endcanany
+
                                                 {{-- SATU SEHAT — status kirim PER-RESOURCE, di kanan tombol titik-3.
                                                      Abu-abu = belum dikirim, hijau = sudah. Klik chip mana pun = buka
                                                      modal Kirim Satu Sehat. Sumbernya $row->satusehat_items yang sudah
@@ -1168,6 +1166,11 @@ new class extends Component {
 
             {{-- Modal Satu Sehat (sibling, listen ke event daftar-rj.satu-sehat.open) --}}
             <livewire:pages::transaksi.rj.daftar-rj.satu-sehat-rj-actions wire:key="satu-sehat-rj-actions" />
+
+            {{-- Panel Kirim BPJS (sibling, listen ke event daftar-rj.bpjs.open) --}}
+            @canany(['pcare.kirimPendaftaran', 'pcare.kelolaKunjungan'])
+                <livewire:pages::transaksi.rj.daftar-rj.bpjs-rj-actions wire:key="bpjs-rj-actions" />
+            @endcanany
 
             {{-- Modal Coding SATUSEHAT (sibling, listen ke event coding-fhir-rj.open) --}}
             @can('rj.emr.codingFhir')

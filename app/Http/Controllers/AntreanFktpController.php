@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Traits\BPJS\TraitJWTAntreanFktp;
+use App\Support\HariIndonesia;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -127,16 +128,7 @@ class AntreanFktpController extends Controller
         }
 
         // Hari Indonesia untuk filter SKVIEW_SCPOLIS.day_desc
-        $hariMap = [
-            'Sunday' => 'MINGGU',
-            'Monday' => 'SENIN',
-            'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU',
-            'Thursday' => 'KAMIS',
-            'Friday' => 'JUMAT',
-            'Saturday' => 'SABTU',
-        ];
-        $hari = $hariMap[Carbon::parse($tanggal)->dayName] ?? null;
+        $hari = HariIndonesia::dari(Carbon::parse($tanggal));
         if (!$hari) {
             return $this->sendError($request, 'Tanggal tidak valid', 201);
         }
@@ -198,16 +190,7 @@ class AntreanFktpController extends Controller
             return $this->sendError($request, 'Poli tidak ditemukan', 201);
         }
 
-        $hariMap = [
-            'Sunday' => 'MINGGU',
-            'Monday' => 'SENIN',
-            'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU',
-            'Thursday' => 'KAMIS',
-            'Friday' => 'JUMAT',
-            'Saturday' => 'SABTU',
-        ];
-        $hari = $hariMap[Carbon::parse($tgl)->dayName] ?? null;
+        $hari = HariIndonesia::dari(Carbon::parse($tgl));
 
         $jadwals = DB::table('skview_scpolis')
             ->select('kuota', 'sc_poli_ket', 'kd_dr_bpjs', 'dr_id', 'dr_name', 'mulai_praktek', 'selesai_praktek')
@@ -322,16 +305,7 @@ class AntreanFktpController extends Controller
         // Validasi jadwal dokter di SKVIEW_SCPOLIS (jadwal lokal yg di-Apply
         // dari halaman /master/jadwal-mingguan). Cek 4 dimensi:
         //   poli + dokter + hari (derived dari tgl) + jam praktek match.
-        $hariMap = [
-            'Sunday' => 'MINGGU',
-            'Monday' => 'SENIN',
-            'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU',
-            'Thursday' => 'KAMIS',
-            'Friday' => 'JUMAT',
-            'Saturday' => 'SABTU',
-        ];
-        $hari = $hariMap[Carbon::parse($request->tanggalperiksa)->dayName] ?? null;
+        $hari = HariIndonesia::dari(Carbon::parse($request->tanggalperiksa));
         $jampraktek = $request->jampraktek;
         $parts = explode('-', $jampraktek);
         if (count($parts) !== 2) {

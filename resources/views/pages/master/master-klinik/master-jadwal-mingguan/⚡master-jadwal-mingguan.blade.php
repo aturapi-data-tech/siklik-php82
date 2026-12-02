@@ -141,16 +141,11 @@ new class extends Component {
         $this->isFetching = true;
         $this->resetHasil();
 
-        $hariMap = [
-            'Sunday' => 'MINGGU', 'Monday' => 'SENIN', 'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU', 'Thursday' => 'KAMIS', 'Friday' => 'JUMAT', 'Saturday' => 'SABTU',
-        ];
-
         $start = Carbon::parse($this->startDate, config('app.timezone'));
 
         for ($i = 0; $i < 7; $i++) {
             $tgl = $start->copy()->addDays($i)->format('Y-m-d');
-            $hari = $hariMap[$start->copy()->addDays($i)->dayName] ?? '?';
+            $hari = \App\Support\HariIndonesia::dari($start->copy()->addDays($i));
 
             $this->tanggalKolom[] = $tgl;
             $this->hariLabel[]    = $hari;

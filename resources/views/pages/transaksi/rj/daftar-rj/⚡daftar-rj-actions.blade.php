@@ -214,17 +214,9 @@ new class extends Component {
                 });
             }
 
-            // ============================================================
-            // 5. PUSH BPJS ANTREAN RS — tambah_antrean + panggil_antrean
-            //    Cuma untuk mode CREATE (pendaftaran baru). Edit tidak push.
-            //    Best-effort: gagal di sini gak rollback transaksi lokal.
-            //    Kalau klinik belum pakai BPJS Antrean RS, env ANTRIAN_URL
-            //    kosong → trait return error 408 ke web_log_status, lokal aman.
-            // ============================================================
+            // Pendaftaran HANYA menyimpan. Antrean FKTP & Pendaftaran/Kunjungan PCare dikirim dari panel
+            // Kirim BPJS (⚡bpjs-rj-actions) — tombol per langkah; otomatisasi nanti lewat listener.
             $bpjsMsg = '';
-            if ($this->formMode === 'create') {
-                $bpjsMsg = $this->pushBpjsAntrean();
-            }
 
             // ============================================================
             // 6. AFTER SAVE
@@ -239,108 +231,6 @@ new class extends Component {
         } catch (\Throwable $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal menyimpan data: ' . $e->getMessage());
         }
-    }
-
-    /* ===============================
-     | PUSH BPJS ANTREAN RS  (tambah_antrean + panggil_antrean)
-     |
-     | Dipanggil setelah save sukses (mode create), HANYA untuk pasien BPJS
-     | (klaim_id = JM). Pasien non-JKN (UM/JR/JML) di-skip — gak perlu daftar
-     | ke BPJS Antrean RS.
-     |
-     | Pasien udah hadir di loket → langsung dikirim status Hadir setelah
-     | tambah_antrean berhasil. Best-effort: gagal di sini tetep return msg
-     | tanpa rollback transaksi lokal.
-     =============================== */
-    private function pushBpjsAntrean(): string
-    {
-        $data = $this->dataDaftarPoliRJ;
-
-        // Filter: hanya pasien BPJS yang di-push
-        if (($data['klaimId'] ?? '') !== 'JM') {
-            return '';
-        }
-
-        $pasien = DB::table('skmst_pasiens')->select('reg_no', 'reg_name', 'nokartu_bpjs', 'nik_bpjs', 'phone')->where('reg_no', $data['regNo'])->first();
-        if (!$pasien) {
-            return '';
-        }
-
-        // Pasien BPJS harus punya nokartu — kalau gak ada, skip
-        if (empty($pasien->nokartu_bpjs)) {
-            return ' · BPJS push dilewati (pasien BPJS tapi nokartu_bpjs kosong)';
-        }
-
-        $poli = DB::table('skmst_polis')->select('poli_id', 'poli_desc', 'kd_poli_bpjs')->where('poli_id', $data['poliId'])->first();
-        if (!$poli || empty($poli->kd_poli_bpjs)) {
-            return ' · BPJS push dilewati (poli belum mapping kd_poli_bpjs)';
-        }
-
-        $doctor = DB::table('skmst_doctors')->select('dr_id', 'dr_name', 'kd_dr_bpjs')->where('dr_id', $data['drId'])->first();
-        if (!$doctor || empty($doctor->kd_dr_bpjs)) {
-            return ' · BPJS push dilewati (dokter belum mapping kd_dr_bpjs)';
-        }
-
-        $rjDateCarbon = Carbon::createFromFormat('d/m/Y H:i:s', $data['rjDate']);
-        $tanggalperiksa = $rjDateCarbon->format('Y-m-d');
-
-        // jampraktek dari SKVIEW_SCPOLIS — match by dokter + poli + hari + shift
-        $hariMap = [
-            'Sunday' => 'MINGGU',
-            'Monday' => 'SENIN',
-            'Tuesday' => 'SELASA',
-            'Wednesday' => 'RABU',
-            'Thursday' => 'KAMIS',
-            'Friday' => 'JUMAT',
-            'Saturday' => 'SABTU',
-        ];
-        $hari = $hariMap[$rjDateCarbon->dayName] ?? null;
-
-        $jadwal = DB::table('skview_scpolis')->select('sc_poli_ket')->where('poli_id', $poli->poli_id)->where('dr_id', $doctor->dr_id)->where('day_desc', $hari)->where('shift', $data['shift'])->where('sc_poli_status_', '1')->first();
-        $jampraktek = $jadwal->sc_poli_ket ?? '';
-
-        $noAntrian = (int) ($data['noAntrian'] ?? 0);
-        $nomorAntrean = $poli->kd_poli_bpjs . '-' . $noAntrian;
-
-        // 1) tambah_antrean
-        $tambah = self::tambah_antrean([
-            'nomorkartu' => $pasien->nokartu_bpjs ?? '',
-            'nik' => $pasien->nik_bpjs ?? '',
-            'nohp' => $pasien->phone ?? '',
-            'kodepoli' => $poli->kd_poli_bpjs,
-            'namapoli' => $poli->poli_desc,
-            'norm' => $pasien->reg_no,
-            'tanggalperiksa' => $tanggalperiksa,
-            'kodedokter' => $doctor->kd_dr_bpjs,
-            'namadokter' => $doctor->dr_name,
-            'jampraktek' => $jampraktek,
-            'nomorantrean' => $nomorAntrean,
-            'angkaantrean' => $noAntrian,
-            'keterangan' => 'Pendaftaran loket',
-        ]);
-
-        $msg = $tambah['ok'] ? '' : " · BPJS add: {$tambah['code']}/{$tambah['msg']}";
-
-        // 2) panggil_antrean (status hadir) — cuma kalau tambah berhasil
-        if ($tambah['ok']) {
-            // Waktu = jam rjDate (pendaftaran loket = jam hadir).
-            // Pakai timestamp dari form, bukan now(), supaya kalau admin save
-            // beberapa menit setelah pasien dateng, BPJS tetep dapet jam yg benar.
-            $waktuMs = $rjDateCarbon->timestamp * 1000;
-
-            $panggil = self::panggil_antrean(
-                $tanggalperiksa,
-                $poli->kd_poli_bpjs,
-                $pasien->nokartu_bpjs,
-                1, // 1=Hadir
-                $waktuMs,
-            );
-            if (!$panggil['ok']) {
-                $msg .= " · BPJS panggil: {$panggil['code']}/{$panggil['msg']}";
-            }
-        }
-
-        return $msg;
     }
 
     /* ===============================
@@ -517,9 +407,6 @@ new class extends Component {
 
         $this->dispatch('toast', type: 'success', message: $message);
         $this->dispatch('refresh-after-rj.saved');
-
-        // Kirim ke BPJS PCare kalau klaim BPJS — silent skip kalau belum lengkap
-        $this->pushPendaftaranBPJS();
     }
 
     /* ===============================
