@@ -404,8 +404,8 @@ new class extends Component {
 
                 // SATUSEHAT — status kirim PER-RESOURCE, dibaca dari blok 'satusehat'
                 // pada $json yang SUDAH di-decode di atas: nol query dan nol pembacaan
-                // CLOB tambahan, jadi CLOB-defer halaman ini tetap utuh. Urutannya
-                // sama dengan URUTAN_KIRIM di satu-sehat-rj-actions. Penandanya ada
+                // CLOB tambahan, jadi CLOB-defer halaman ini tetap utuh. 13 chip, urutannya
+                // SAMA dengan URUTAN_KIRIM di satu-sehat-rj-actions (tambah langkah = tambah chip). Penandanya ada
                 // yang skalar (encounterId) dan ada yang larik (conditionIds, ...).
                 $satuSehat = $json['satusehat'] ?? [];
                 $sudahTerisi = fn($nilai) => is_array($nilai) ? count($nilai) > 0 : !empty($nilai);
@@ -415,6 +415,13 @@ new class extends Component {
                     ['label' => 'Observation',        'full' => 'Observation (tanda vital)',        'sent' => $sudahTerisi($satuSehat['observationIds'] ?? null)],
                     ['label' => 'Procedure',          'full' => 'Procedure (tindakan ICD-9-CM)',    'sent' => $sudahTerisi($satuSehat['procedureIds'] ?? null)],
                     ['label' => 'Medication Request', 'full' => 'Medication Request (resep obat)',  'sent' => $sudahTerisi($satuSehat['medicationRequestIds'] ?? null)],
+                    ['label' => 'Chief Complaint',    'full' => 'Chief Complaint (keluhan utama)',  'sent' => $sudahTerisi($satuSehat['chiefComplaintId'] ?? null)],
+                    ['label' => 'Allergy',            'full' => 'Allergy Intolerance (alergi)',     'sent' => $sudahTerisi($satuSehat['allergyId'] ?? null)],
+                    ['label' => 'Medication Dispense', 'full' => 'Medication Dispense (obat diserahkan)', 'sent' => $sudahTerisi($satuSehat['medicationDispenseIds'] ?? null)],
+                    ['label' => 'Lab',                'full' => 'Penunjang Lab (ServiceRequest/Specimen/hasil)', 'sent' => $sudahTerisi($satuSehat['labServiceRequestIds'] ?? null) || $sudahTerisi($satuSehat['labDiagnosticReportIds'] ?? null)],
+                    ['label' => 'Radiologi',          'full' => 'Penunjang Radiologi (ServiceRequest/hasil)', 'sent' => $sudahTerisi($satuSehat['radServiceRequestIds'] ?? null) || $sudahTerisi($satuSehat['radDiagnosticReportIds'] ?? null)],
+                    ['label' => 'Nyeri & Kesadaran',  'full' => 'Observation (skala nyeri & tingkat kesadaran)', 'sent' => $sudahTerisi($satuSehat['nyeriKesadaranObservationIds'] ?? null)],
+                    ['label' => 'Telaah Resep',       'full' => 'QuestionnaireResponse (telaah resep apoteker)', 'sent' => $sudahTerisi($satuSehat['telaahResepQuestionnaireId'] ?? null)],
                     ['label' => 'Selesai',            'full' => 'Encounter selesai (finished)',     'sent' => $sudahTerisi($satuSehat['encounterFinished'] ?? null)],
                 ];
 
@@ -574,16 +581,17 @@ new class extends Component {
                 class="mt-4 flex flex-col flex-1 min-h-0 bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
 
                 <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto rounded-t-2xl">
-                    <table class="min-w-full text-base border-separate border-spacing-y-3">
+                    {{-- Lebar kolom tetap (pola sirus): isi panjang membungkus di dalam kolomnya, tidak menggeser kolom lain. --}}
+                    <table class="w-full min-w-[1100px] text-base border-separate table-fixed border-spacing-y-3">
 
                         <thead class="sticky top-0 z-10">
                             <tr
-                                class="text-base font-semibold tracking-wide text-left text-gray-600 uppercase dark:text-gray-300">
-                                <th>Pasien</th>
-                                <th>Poli</th>
-                                <th>Status Layanan</th>
-                                <th>Tindak Lanjut</th>
-                                <th class="ds-c">Action</th>
+                                class="text-sm font-semibold tracking-wide text-left text-gray-600 uppercase bg-white dark:bg-gray-900 dark:text-gray-300">
+                                <th class="px-4 py-3 w-[24%]">Pasien</th>
+                                <th class="px-4 py-3 w-[18%]">Poli</th>
+                                <th class="px-4 py-3 w-[17%]">Status Layanan</th>
+                                <th class="px-4 py-3 w-[16%]">Tindak Lanjut</th>
+                                <th class="px-4 py-3 w-[25%]">Action</th>
                             </tr>
                         </thead>
 
@@ -596,7 +604,7 @@ new class extends Component {
                                         : 'bg-white dark:bg-gray-900 hover:shadow-lg hover:bg-green-50 dark:hover:bg-gray-800' }}">
 
                                     {{-- PASIEN --}}
-                                    <td class="space-y-3 align-top">
+                                    <td class="px-4 py-3 break-words space-y-3 align-top">
                                         <div class="flex items-start gap-4">
                                             <div class="text-5xl font-bold text-gray-700 dark:text-gray-200">
                                                 {{ $row->no_antrian ?? '-' }}
@@ -607,7 +615,7 @@ new class extends Component {
                                     </td>
 
                                     {{-- POLI --}}
-                                    <td class="space-y-2 align-top">
+                                    <td class="px-4 py-3 break-words space-y-2 align-top">
                                         <div class="font-semibold text-brand dark:text-emerald-400">
                                             {{ $row->poli_desc ?? '-' }}
                                         </div>
@@ -632,7 +640,7 @@ new class extends Component {
                                     </td>
 
                                     {{-- STATUS LAYANAN --}}
-                                    <td class="space-y-2 align-top">
+                                    <td class="px-4 py-3 break-words space-y-2 align-top">
                                         <div class="text-sm text-gray-700 dark:text-gray-400">
                                             {{ $row->rj_date_display ?? '-' }} | Shift : {{ $row->shift ?? '-' }}
                                         </div>
@@ -726,7 +734,7 @@ new class extends Component {
                                     </td>
 
                                     {{-- TINDAK LANJUT --}}
-                                    <td class="space-y-2 align-top">
+                                    <td class="px-4 py-3 break-words space-y-2 align-top">
                                         <div class="text-sm text-gray-600 dark:text-gray-400">
                                             Administrasi :
                                             <span class="font-semibold text-gray-800 dark:text-gray-200">
@@ -776,7 +784,7 @@ new class extends Component {
                                     </td>
 
                                     {{-- ACTION --}}
-                                    <td class="align-top">
+                                    <td class="px-4 py-3 break-words align-top">
                                         @if ($row->is_booking_pending)
                                             {{-- Pending: hanya info, belum bisa diakses --}}
                                             <div class="flex flex-col items-center gap-2 text-center">
@@ -796,7 +804,7 @@ new class extends Component {
                                                 </span>
                                             </div>
                                         @else
-                                            <div class="flex items-center gap-4">
+                                            <div class="flex flex-wrap items-center gap-3">
 
                                                 {{-- Cetak Etiket --}}
                                                 <x-secondary-button wire:click="cetakEtiket('{{ $row->reg_no }}')"
@@ -1050,7 +1058,7 @@ new class extends Component {
                                                      dihitung dari JSON halaman aktif — tanpa query per baris. --}}
                                                 @can('satusehat.kirim')
                                                     @if (!empty($row->satusehat_items))
-                                                        <div class="flex-1 min-w-0">
+                                                        <div class="w-full min-w-0 pt-1 border-t border-gray-100 basis-full dark:border-gray-800">
                                                             <x-input-label value="Satu Sehat"
                                                                 class="mb-1 text-[10px] uppercase tracking-wide text-muted" />
                                                             <div class="flex flex-wrap items-center gap-1">

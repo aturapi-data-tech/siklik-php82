@@ -78,7 +78,7 @@ Pasien muncul di daftar dengan:
 - **Nomor antrean** (angka besar di kiri), urut per dokter per hari
 - Status **Antrian**, plus kemajuan **EMR %** dan **E-Resep %** yang terisi saat dokter memeriksa
 - **Administrasi**, **Tindak Lanjut**, dan **Tanggal Kontrol**, yang terisi di tahap berikutnya
-- Deretan **SATU SEHAT** (Encounter, Condition, …) yang menyala satu per satu saat data terkirim
+- Deretan **SATU SEHAT**: 13 chip, satu per jenis data (Encounter, Condition, tanda vital, …, Selesai). Chip berubah **hijau bercentang** saat data itu sudah terkirim. Klik chip mana pun untuk membuka panel kirim
 
 Tombol di baris pasien:
 
