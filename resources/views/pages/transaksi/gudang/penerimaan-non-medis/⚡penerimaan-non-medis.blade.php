@@ -259,7 +259,7 @@ new class extends Component {
                                     </td>
                                     <td>{{ $row->rcv_desc ?? '-' }}</td>
                                     <td class="ds-td-token text-right whitespace-nowrap">Rp
-                                        {{ number_format($grandTotal) }}</td>
+                                        {{ number_format($grandTotal, 0, ',', '.') }}</td>
                                     <td>
                                         <div>{{ $row->kasir_name ?? ($row->kasir_id ?? '-') }}</div>
                                         @php

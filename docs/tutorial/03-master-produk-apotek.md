@@ -124,3 +124,6 @@ Apotek mulai menjual **Amoxicillin 500 mg kapsul**, dibeli 1 box isi 100 kapsul 
 - [ ] Obat yang sering diresepkan punya **Kode KFA**
 - [ ] Obat penting punya **Limit Stok**, supaya tidak kehabisan
 - [ ] Produk yang sudah tidak dijual → **Nonaktif** (jangan dihapus)
+
+> **Barang non-medis** (ATK, kebersihan) punya master sendiri: **Master → Master Produk Non-Medis** — lihat
+> [Bagian 18 §4](18-penerimaan-barang.md#4-barang-non-medis-atk-kebersihan).
