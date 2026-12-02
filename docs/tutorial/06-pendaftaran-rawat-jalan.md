@@ -32,10 +32,10 @@ Klik **+ Pendaftaran Rawat Jalan**.
 | Langkah | Isi | Maksudnya |
 |---|---|---|
 | Tanggal RJ & Shift | Terisi otomatis (sekarang) | Shift mengikuti jam. Ubah hanya bila mendaftarkan susulan |
-| **Pasien Baru** | Nyalakan bila pasien **pertama kali** berobat | Pasien baru dikenai **biaya administrasi pasien baru** (Master Parameter "PASIEN BARU RJ", saat ini Rp5.000). Pasien lama: biarkan mati |
+| **Pasien Baru** | Nyalakan bila pasien **pertama kali** berobat | **Tidak otomatis**: petugas yang menentukan. Pasien baru dikenai **biaya administrasi pasien baru** (Master Parameter "PASIEN BARU RJ", saat ini Rp5.000). Pasien lama: biarkan mati |
 | **Cari Pasien** | Ketik No RM / nama / NIK / No BPJS / alamat, lalu klik hasilnya | Belum ada? Klik **Master Pasien** (kiri bawah) untuk membuat pasien baru dulu, lalu cari lagi |
 | **Cari Dokter - Poli** | Ketik nama atau kode dokter | Poli ikut otomatis sesuai Master Dokter |
-| **Jenis Klaim** | UMUM / BPJS / Jasa Raharja / Asuransi Lain | Siapa yang membayar |
+| **Jenis Klaim** | **UMUM** atau **BPJS** | Siapa yang membayar. Pilihan mengikuti Master Tipe Klaim |
 
 ![Form terisi, penjamin UMUM](img/51-daftar-form-umum.jpg)
 
@@ -57,7 +57,16 @@ Syarat pasien BPJS bisa dikirim ke PCare: pasien punya **ID BPJS**, poli punya *
 **Kode Dokter BPJS** (lihat [Bagian 5](05-dokter-poli-pasien.md)). Kalau salah satunya kosong, pendaftaran **tetap tersimpan**
 di siklik, tapi pengiriman ke BPJS dilewati dan muncul keterangannya.
 
+Saat **Simpan**, pasien BPJS juga **otomatis didaftarkan ke Antrean FKTP BPJS**. Pendaftaran ke **PCare** menyusul
+setelah perawat mengisi tanda vital (Bagian 7).
+
 Klik **Simpan**. Muncul pesan *"Data Rawat Jalan berhasil disimpan."*
+
+![Pendaftaran ganda ditolak](img/56-daftar-ganda-ditolak.jpg)
+
+> 🛑 **Pendaftaran ganda ditolak.** Bila pasien sudah terdaftar di **dokter yang sama hari itu**, muncul pesan
+> *"Pasien sudah terdaftar di dokter yang sama hari ini (No. RJ …)"*. Cari kunjungan yang sudah ada, jangan
+> mendaftar ulang. Ke dokter **lain** di hari yang sama tetap boleh.
 
 ---
 
@@ -78,10 +87,10 @@ Tombol di baris pasien:
 | Tombol | Fungsinya |
 |---|---|
 | **Etiket** | Cetak label identitas pasien (untuk map/berkas) |
-| **•••** → TaskId4 / TaskId5 / TaskId Antrean | Mencatat waktu antrean BPJS: masuk poli, dipanggil. Dipakai untuk pasien BPJS |
+| **•••** → TaskId4 / TaskId5 / TaskId Antrean | Mencatat waktu pasien masuk poli / dipanggil. Saat ini **hanya tercatat di siklik**; pengiriman TaskID ke Antrean BPJS belum aktif |
 | **•••** → Pendaftaran Ubah | Memperbaiki pendaftaran, mis. salah dokter atau salah penjamin |
 | **•••** → Kirim Satu Sehat | Membuka panel pengiriman data kunjungan ke SATUSEHAT |
-| **•••** → Batal Antrean (Task 99) | Khusus **antrean BPJS**: melapor ke BPJS bahwa antrean batal, sebelum pasien masuk poli (TaskId4/5). **Tidak** membatalkan kunjungan di siklik |
+| **•••** → Batal Antrean (Task 99) | Mencatat bahwa **antrean** batal, sebelum pasien masuk poli (TaskId4/5). **Tidak** membatalkan kunjungan di siklik. Saat ini hanya tercatat di siklik; pembatalan di Antrean BPJS belum otomatis |
 
 > 💡 Salah memilih pasien, dokter, atau penjamin? Pakai **Pendaftaran Ubah** selama pasien belum dilayani.
 
@@ -98,8 +107,8 @@ yang pulang sebelum dilayani, admin membatalkannya dari **Administrasi**:
 
 ![Batal Kunjungan di tab Kasir](img/55-kasir-batal-kunjungan.jpg)
 
-Kunjungan **Batal** tidak ikut tagihan, antrean, maupun laporan. Pasien **BPJS** yang batal sebelum masuk poli:
-lakukan **juga** *Batal Antrean (Task 99)* di Daftar RJ, supaya antrean di BPJS ikut tertutup.
+Kunjungan **Batal** tidak ikut tagihan, antrean, maupun laporan keuangan. Untuk pasien **BPJS**, catat juga
+*Batal Antrean (Task 99)* di Daftar RJ.
 
 > Bedakan dengan **Batal Transaksi** di Kasir: itu membatalkan **pembayaran** (Lunas → belum bayar), bukan kunjungannya.
 
@@ -112,7 +121,7 @@ lakukan **juga** *Batal Antrean (Task 99)* di Daftar RJ, supaya antrean di BPJS 
 3. Cari & pilih **pasien** → periksa kartunya
 4. Cari & pilih **dokter**
 5. Pilih **Jenis Klaim** (BPJS: Sakit/Sehat + RJTP)
-6. **Simpan** → pasien masuk antrean dokter
+6. **Simpan** → pasien masuk antrean dokter (pendaftaran ganda ke dokter yang sama hari itu ditolak)
 
 ---
 
