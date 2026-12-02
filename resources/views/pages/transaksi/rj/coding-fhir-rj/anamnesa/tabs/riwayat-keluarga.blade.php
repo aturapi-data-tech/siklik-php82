@@ -8,30 +8,36 @@
     @endif
     <x-satu-sehat.kotak-coding judul="Riwayat Penyakit Keluarga (3e, boleh lebih dari satu)">
         @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.daftar-emr', ['jenisEmr' => 'keluarga', 'mengode' => $formKeluarga['penyakitEmr'] ?? ''])
-        <div class="grid grid-cols-12 gap-2">
-            <div class="col-span-4">
-                <x-input-label value="Hubungan Keluarga" :required="true" />
+        {{-- Isian satu baris: Hubungan | Kode SNOMED | Keterangan | Tambah --}}
+        <div class="flex items-end gap-2">
+            <div class="w-32 shrink-0">
+                <x-input-label value="Hubungan" :required="true" />
                 <x-select-input wire:model="formKeluarga.hubungan" :error="$errors->has('formKeluarga.hubungan')" class="w-full mt-1">
                     <option value="">— pilih —</option>
                     @foreach (RiwayatPenyakitKeluarga::HUBUNGAN as $kodeHubungan => $hubungan)
                         <option value="{{ $kodeHubungan }}">{{ $hubungan['label'] }}</option>
                     @endforeach
                 </x-select-input>
-                <x-input-error :messages="$errors->get('formKeluarga.hubungan')" class="mt-1" />
             </div>
-            <div class="col-span-8">
+            <div class="flex-1 min-w-0">
                 <livewire:lov.snomed.lov-snomed target="codingRiwayatKeluargaSnomed"
                     label="Kode SNOMED Penyakit" valueSet="condition-code"
                     placeholder="Cari penyakit, mis. diabetes, hipertensi..."
                     :search="$formKeluarga['penyakitEmr'] ?? ''"
                     wire:key="coding-lov-keluarga-{{ $rjNo }}-{{ $renderVersions['lov-coding-riwayat-keluarga'] ?? 0 }}" />
-                <x-input-error :messages="$errors->get('formKeluarga.snomedCode')" class="mt-1" />
+            </div>
+            <div class="w-32 shrink-0">
+                <x-input-label value="Keterangan" />
+                <x-text-input wire:model="formKeluarga.keterangan" placeholder="Mis. sejak 2010"
+                    maxlength="200" :error="$errors->has('formKeluarga.keterangan')" class="w-full mt-1" />
+            </div>
+            <div class="shrink-0">
+                <x-primary-button type="button" wire:click="tambahKeluarga" wire:loading.attr="disabled" wire:target="tambahKeluarga"
+                    class="!py-2.5"><x-ikon nama="tambah" /> Tambah</x-primary-button>
             </div>
         </div>
-        <x-text-input wire:model="formKeluarga.keterangan" placeholder="Keterangan (opsional), mis. ibu menderita DM sejak 10 tahun lalu"
-            maxlength="200" :error="$errors->has('formKeluarga.keterangan')" class="w-full" />
-        <x-primary-button type="button" wire:click="tambahKeluarga" wire:loading.attr="disabled" wire:target="tambahKeluarga"
-            class="justify-center w-full"><x-ikon nama="tambah" /> Tambah</x-primary-button>
+        <x-input-error :messages="$errors->get('formKeluarga.hubungan')" />
+        <x-input-error :messages="$errors->get('formKeluarga.snomedCode')" />
 
         <x-modul-dokumen.tabel-daftar :kolom="['Hubungan' => 'w-32', 'Kode SNOMED', 'Petugas' => 'w-44', 'Aksi' => 'text-center w-14']">
             @forelse ($koding['keluarga']['snomedList'] ?? [] as $index => $baris)

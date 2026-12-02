@@ -21,11 +21,12 @@
 <x-border-form :title="$judulFrame" :collapsible="true" padding="p-3" :open="count($daftarRiwayat) > 0 || ($jenis === 'dahulu' && $teksCatatan !== '')"
     wire:key="frame-riwayat-{{ $jenis }}">
 <div class="space-y-2">
-    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $petunjuk }} Kode SATUSEHAT diisi di Coding SATUSEHAT.</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ $petunjuk }} Kode SATUSEHAT diisi di Coding SATUSEHAT.</p>
     @unless ($isFormLocked)
-        <div class="space-y-2">
+        {{-- Isian satu baris: [Hubungan] Penyakit | Mulai/Usia/Keterangan | Tambah --}}
+        <div class="flex items-end gap-2">
             @if ($jenis === 'keluarga')
-                <div>
+                <div class="w-36 shrink-0">
                     <x-input-label value="Hubungan" :required="true" />
                     <x-select-input wire:model="riwayatInput.keluarga.hubungan" class="w-full mt-1">
                         <option value="">— pilih —</option>
@@ -35,31 +36,36 @@
                     </x-select-input>
                 </div>
             @endif
-            <div>
+            <div class="flex-1 min-w-0">
                 <x-input-label value="Penyakit" :required="true" />
                 <x-text-input wire:model="riwayatInput.{{ $jenis }}.penyakit" maxlength="200"
-                    placeholder="{{ $jenis === 'keluarga' ? 'Mis. diabetes, hipertensi' : 'Mis. hipertensi, TBC paru' }}" class="w-full mt-1" />
+                    wire:keydown.enter.prevent="tambahRiwayat('{{ $jenis }}')"
+                    placeholder="{{ $jenis === 'keluarga' ? 'Mis. diabetes' : 'Mis. hipertensi, TBC paru' }}" class="w-full mt-1" />
             </div>
-            <div>
-                @if ($jenis === 'sekarang')
+            @if ($jenis === 'sekarang')
+                <div class="w-44 shrink-0">
                     <x-input-label value="Mulai Diderita" />
-                    <div class="flex gap-2 mt-1">
+                    <div class="flex gap-1 mt-1">
                         <x-text-input wire:model="riwayatInput.sekarang.tglMulai" placeholder="dd/mm/yyyy" maxlength="10"
                             :error="$errors->has('riwayatInput.sekarang.tglMulai')" class="w-full" />
                         <x-now-button wire:click.prevent="setTglMulaiSekarang" title="Isi tanggal hari ini" />
                     </div>
-                    <x-input-error :messages="$errors->get('riwayatInput.sekarang.tglMulai')" class="mt-1" />
-                @elseif ($jenis === 'dahulu')
-                    <x-input-label value="Usia Saat Menderita (tahun)" />
+                </div>
+            @elseif ($jenis === 'dahulu')
+                <div class="w-28 shrink-0">
+                    <x-input-label value="Usia (tahun)" />
                     <x-text-input wire:model="riwayatInput.dahulu.usiaTahun" type="number" min="0" max="120" placeholder="Mis. 12" class="w-full mt-1" />
-                @else
+                </div>
+            @else
+                <div class="flex-1 min-w-0">
                     <x-input-label value="Keterangan" />
-                    <x-text-input wire:model="riwayatInput.keluarga.keterangan" maxlength="200" placeholder="Mis. sejak 10 tahun, sudah meninggal" class="w-full mt-1" />
-                @endif
-            </div>
+                    <x-text-input wire:model="riwayatInput.keluarga.keterangan" maxlength="200" placeholder="Mis. sejak 10 th" class="w-full mt-1" />
+                </div>
+            @endif
             <x-primary-button type="button" wire:click="tambahRiwayat('{{ $jenis }}')" wire:loading.attr="disabled"
-                wire:target="tambahRiwayat('{{ $jenis }}')" class="justify-center w-full">+ Tambah</x-primary-button>
+                wire:target="tambahRiwayat('{{ $jenis }}')" class="shrink-0 !px-3 !py-2.5" title="Tambah">+ Tambah</x-primary-button>
         </div>
+        <x-input-error :messages="$errors->get('riwayatInput.sekarang.tglMulai')" />
     @endunless
 
     <div class="overflow-x-auto bg-white border border-gray-200 rounded-lg dark:border-gray-700 dark:bg-gray-900">
