@@ -125,6 +125,10 @@ new class extends Component {
         // Initialize perencanaan data jika belum ada
         $this->dataDaftarPoliRJ['perencanaan'] ??= $this->getDefaultPerencanaan();
 
+        // Rencana kontrol — node AKAR 'kontrol' (dibaca Daftar/Pelayanan RJ "Tanggal Kontrol" & kartu SATUSEHAT
+        // Rencana Tindak Lanjut). Tak ada di PCare FKTP.
+        $this->dataDaftarPoliRJ['kontrol'] = array_merge(['tglKontrol' => '', 'catatan' => ''], (array) ($this->dataDaftarPoliRJ['kontrol'] ?? []));
+
         // 🔥 INCREMENT: Refresh seluruh modal perencanaan
         $this->incrementVersion('modal-perencanaan-rj');
 
@@ -153,6 +157,17 @@ new class extends Component {
                 'tindakLanjut' => '',
                 'keteranganTindakLanjut' => '',
                 'tindakLanjutOptions' => [], // di-overwrite oleh computed statusPulangOptions dari ref_bpjs_table
+            ],
+
+            // Prognosa — kode referensi PCare 01–05 (kdPrognosa kunjungan PCare); SNOMED untuk SATUSEHAT
+            // diturunkan App\Support\Terminologi\Prognosis. Kondisi Saat Pulang (SATUSEHAT Playbook RJ bab 25)
+            // — label App\Support\Terminologi\KondisiPulang. Keduanya pilihan, bukan teks bebas.
+            'prognosis' => [
+                'kdPrognosa' => '',
+                'keteranganPrognosis' => '',
+            ],
+            'kondisiPulang' => [
+                'kondisiPulang' => '',
             ],
 
             'terapiTab' => 'Terapi',
@@ -212,6 +227,22 @@ new class extends Component {
 
         // Set hanya key milik komponen ini — key lain tidak tersentuh
         $data['perencanaan'] = $this->dataDaftarPoliRJ['perencanaan'] ?? [];
+
+        // Rencana kontrol: dokter & poli kontrol = dokter & poli kunjungan ini (klinik pratama, satu dokter
+        // mengikuti pasiennya). Tanggal dikosongkan = rencana kontrol dihapus.
+        $kontrol = (array) ($this->dataDaftarPoliRJ['kontrol'] ?? []);
+        if (trim((string) ($kontrol['tglKontrol'] ?? '')) !== '') {
+            $data['kontrol'] = array_merge($data['kontrol'] ?? [], [
+                'tglKontrol' => trim((string) $kontrol['tglKontrol']),
+                'catatan' => trim((string) ($kontrol['catatan'] ?? '')),
+                'drKontrol' => (string) ($data['drId'] ?? ''),
+                'drKontrolDesc' => (string) ($data['drDesc'] ?? ''),
+                'poliKontrol' => (string) ($data['poliId'] ?? ''),
+                'poliKontrolDesc' => (string) ($data['poliDesc'] ?? ''),
+            ]);
+        } else {
+            unset($data['kontrol']);
+        }
 
         // ermStatus dikelola dari setDrPemeriksa
         if (isset($this->dataDaftarPoliRJ['ermStatus'])) {
@@ -428,6 +459,18 @@ new class extends Component {
         return [
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.waktuPemeriksaan' => 'nullable|date_format:d/m/Y H:i:s',
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.selesaiPemeriksaan' => 'nullable|date_format:d/m/Y H:i:s',
+            'dataDaftarPoliRJ.kontrol.tglKontrol' => ['nullable', 'date_format:d/m/Y', function ($attribute, $value, $fail) {
+                // Kontrol tidak boleh sebelum hari kunjungan.
+                try {
+                    $kunjungan = \Carbon\Carbon::createFromFormat('d/m/Y H:i:s', (string) ($this->dataDaftarPoliRJ['rjDate'] ?? ''))->startOfDay();
+                    if (\Carbon\Carbon::createFromFormat('d/m/Y', (string) $value)->startOfDay()->lt($kunjungan)) {
+                        $fail('Tanggal Kontrol tidak boleh sebelum tanggal kunjungan.');
+                    }
+                } catch (\Throwable) {
+                    // format sudah dijaga date_format
+                }
+            }],
+            'dataDaftarPoliRJ.kontrol.catatan' => 'nullable|string|max:500',
         ];
     }
 
@@ -436,6 +479,7 @@ new class extends Component {
         return [
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.waktuPemeriksaan.date_format' => ':attribute harus dalam format dd/mm/yyyy hh:mi:ss',
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.selesaiPemeriksaan.date_format' => ':attribute harus dalam format dd/mm/yyyy hh:mi:ss',
+            'dataDaftarPoliRJ.kontrol.tglKontrol.date_format' => ':attribute harus dalam format dd/mm/yyyy',
         ];
     }
 
@@ -444,6 +488,8 @@ new class extends Component {
         return [
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.waktuPemeriksaan' => 'Waktu Pemeriksaan',
             'dataDaftarPoliRJ.perencanaan.pengkajianMedis.selesaiPemeriksaan' => 'Selesai Pemeriksaan',
+            'dataDaftarPoliRJ.kontrol.tglKontrol' => 'Tanggal Kontrol',
+            'dataDaftarPoliRJ.kontrol.catatan' => 'Catatan Kontrol',
         ];
     }
 

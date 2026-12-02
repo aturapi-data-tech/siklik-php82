@@ -283,35 +283,53 @@ new class extends Component {
 
                         <div class="grid grid-cols-3 gap-2">
 
-                            {{-- ANAMNESA COMPONENT --}}
-                            <livewire:pages::transaksi.rj.emr-rj.anamnesa.rm-anamnesa-rj-actions :rjNo="$rjNo"
-                                wire:key="anamnesa-rj-{{ $rjNo }}" />
+                            {{-- S — ANAMNESA --}}
+                            <div>
+                                <x-emr.judul-soap huruf="S" judul="Subjective — Anamnesa" />
+                                <livewire:pages::transaksi.rj.emr-rj.anamnesa.rm-anamnesa-rj-actions :rjNo="$rjNo"
+                                    wire:key="anamnesa-rj-{{ $rjNo }}" />
+                            </div>
 
-                            {{-- PEMERIKSAAN COMPONENT --}}
-                            <livewire:pages::transaksi.rj.emr-rj.pemeriksaan.rm-pemeriksaan-rj-actions :rjNo="$rjNo"
-                                wire:key="pemeriksaan-rj-{{ $rjNo }}" />
+                            {{-- O — PEMERIKSAAN --}}
+                            <div>
+                                <x-emr.judul-soap huruf="O" judul="Objective — Pemeriksaan" />
+                                <livewire:pages::transaksi.rj.emr-rj.pemeriksaan.rm-pemeriksaan-rj-actions :rjNo="$rjNo"
+                                    wire:key="pemeriksaan-rj-{{ $rjNo }}" />
+                            </div>
 
-                            {{-- PENILAIAN COMPONENT --}}
-                            <livewire:pages::transaksi.rj.emr-rj.penilaian.rm-penilaian-rj-actions :rjNo="$rjNo"
-                                wire:key="penilaian-rj-{{ $rjNo }}" />
+                            {{-- N — PENILAIAN --}}
+                            <div>
+                                <x-emr.judul-soap huruf="N" judul="Penilaian — Nyeri / Risiko Jatuh / Gizi" />
+                                <livewire:pages::transaksi.rj.emr-rj.penilaian.rm-penilaian-rj-actions :rjNo="$rjNo"
+                                    wire:key="penilaian-rj-{{ $rjNo }}" />
+                            </div>
                         </div>
 
 
                         <div class="grid grid-cols-3 gap-2">
-                            {{-- DIAGNOSA COMPONENT --}}
-                            <livewire:pages::transaksi.rj.emr-rj.diagnosa.rm-diagnosa-rj-actions :rjNo="$rjNo"
-                                wire:key="diagnosa-rj-{{ $rjNo }}" />
+                            {{-- A — DIAGNOSA --}}
+                            <div>
+                                <x-emr.judul-soap huruf="A" judul="Assessment — Diagnosis" />
+                                <livewire:pages::transaksi.rj.emr-rj.diagnosa.rm-diagnosa-rj-actions :rjNo="$rjNo"
+                                    wire:key="diagnosa-rj-{{ $rjNo }}" />
+                            </div>
 
-                            {{-- PERENCANAAN COMPONENT --}}
-                            <livewire:pages::transaksi.rj.emr-rj.perencanaan.rm-perencanaan-rj-actions :rjNo="$rjNo"
-                                wire:key="perencanaan-rj-{{ $rjNo }}" />
+                            {{-- P — PERENCANAAN --}}
+                            <div>
+                                <x-emr.judul-soap huruf="P" judul="Plan — Perencanaan" />
+                                <livewire:pages::transaksi.rj.emr-rj.perencanaan.rm-perencanaan-rj-actions :rjNo="$rjNo"
+                                    wire:key="perencanaan-rj-{{ $rjNo }}" />
+                            </div>
 
 
 
-                            {{-- REKAM MEDIS — tambah :rjNoRefCopyTo --}}
-                            <livewire:pages::components.rekam-medis.rekam-medis-display.rekam-medis-display
-                                :regNo="$dataDaftarPoliRJ['regNo'] ?? ''" :rjNoRefCopyTo="$rjNo ?? 0"
-                                wire:key="emr-rj.eresep-rj-rekam-medis-display-rj-{{ $dataDaftarPoliRJ['regNo'] ?? 'new' }}" />
+                            {{-- R — REKAM MEDIS (riwayat kunjungan, copy resep) --}}
+                            <div>
+                                <x-emr.judul-soap huruf="R" judul="Rekam Medis — Riwayat Kunjungan" />
+                                <livewire:pages::components.rekam-medis.rekam-medis-display.rekam-medis-display
+                                    :regNo="$dataDaftarPoliRJ['regNo'] ?? ''" :rjNoRefCopyTo="$rjNo ?? 0"
+                                    wire:key="emr-rj.eresep-rj-rekam-medis-display-rj-{{ $dataDaftarPoliRJ['regNo'] ?? 'new' }}" />
+                            </div>
                         </div>
 
                     </div>

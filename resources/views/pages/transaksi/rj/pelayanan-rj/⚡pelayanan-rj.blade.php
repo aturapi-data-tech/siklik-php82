@@ -99,6 +99,12 @@ new class extends Component {
         $this->dispatch('emr-rj.modul-dokumen.open', rjNo: $rjNo);
     }
 
+    #[Authorize('rj.emr.codingFhir')]
+    public function openCodingFhir(string $rjNo): void
+    {
+        $this->dispatch('coding-fhir-rj.open', rjNo: $rjNo);
+    }
+
     #[Authorize('administrasi.buka')]
     public function openAdministrasiPasien(string $rjNo): void
     {
@@ -861,6 +867,28 @@ new class extends Component {
                                                                     </x-dropdown-link>
                                                                 @endcan
 
+                                                                {{-- Coding SATUSEHAT — kode SNOMED/KFA sesudah pelayanan --}}
+                                                                @can('rj.emr.codingFhir')
+                                                                    <x-dropdown-link href="#"
+                                                                        wire:click.prevent="openCodingFhir('{{ $row->rj_no }}')"
+                                                                        class="px-3 py-2 text-sm rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/40">
+                                                                        <div class="flex items-start gap-2">
+                                                                            <svg class="w-5 h-5 mt-0.5 shrink-0"
+                                                                                fill="none" stroke="currentColor"
+                                                                                viewBox="0 0 24 24" stroke-width="2">
+                                                                                <path stroke-linecap="round"
+                                                                                    stroke-linejoin="round"
+                                                                                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                                                            </svg>
+                                                                            <span>
+                                                                                Coding SATUSEHAT <br>
+                                                                                <span
+                                                                                    class="font-semibold">{{ $row->reg_name }}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                    </x-dropdown-link>
+                                                                @endcan
+
                                                                 {{-- Administrasi — Admin, Perawat, Tu --}}
                                                                 @can('administrasi.buka')
                                                                     <x-dropdown-link href="#"
@@ -927,6 +955,9 @@ new class extends Component {
             <livewire:pages::transaksi.rj.emr-rj.modul-dokumen.modul-dokumen-rj wire:key="modul-dokumen-rj" />
             <livewire:pages::transaksi.rj.emr-rj.log-aktivitas.log-aktivitas-rj wire:key="log-aktivitas-rj" />
             <livewire:pages::transaksi.rj.administrasi-rj.administrasi-rj wire:key="administrasi-rj-actions" />
+            @can('rj.emr.codingFhir')
+                <livewire:pages::transaksi.rj.coding-fhir-rj.coding-fhir-rj wire:key="coding-fhir-rj-host" />
+            @endcan
             <livewire:pages::components.rekam-medis.etiket.cetak-etiket wire:key="cetak-etiket-pasien" />
             <livewire:pages::transaksi.rj.daftar-rj.info-kelengkapan-emr wire:key="info-kelengkapan-emr-rj" />
 

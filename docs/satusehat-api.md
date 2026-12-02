@@ -458,7 +458,7 @@ Port dari sirus (pola sama, key dicocokkan ke JSON EMR siklik nyata — template
 | 13 | Clinical Impression | ClinicalImpression | `diagnosis[]` | `clinicalImpressionId` |
 | 14 | Penilaian | Observation Morse + BB/TB/IMT (`PenilaianObservationMap`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
 | 16 | Status Psikologis | Observation 8693-4 (`StatusPsikologisMap`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
-| 18 | Rencana Tindak Lanjut | ServiceRequest kontrol | `kontrol.tglKontrol` — **siklik belum punya form kontrol**, kartu melapor "opsional, belum ada" | `rencanaTindakLanjutId` |
+| 18 | Rencana Tindak Lanjut | ServiceRequest kontrol | `kontrol.tglKontrol` (form kontrol ditambah di Tahap B, §5.8) | `rencanaTindakLanjutId` |
 | 20 | Resume Medis | Composition (`ResumeMedisSection`) | resource yang sudah terkirim | `compositionId` |
 
 Trait baru: `ClinicalImpressionTrait`, `CompositionTrait`, `FamilyMemberHistoryTrait`. Diuji dry-run dengan
@@ -468,6 +468,31 @@ Belum (Tahap B/C — butuh kolom/LOV SNOMED di form EMR): Keluhan Penyerta, Riwa
 penyakit), Riwayat Keluarga (`kirim-riwayat-keluarga` sudah diport, belum disambung: blok
 `penyakitKeluarga` di form anamnesa siklik dinonaktifkan), Riwayat Pengobatan (rekonsiliasi obat belum
 dipakai), Prognosis, Kondisi Pulang.
+
+### 5.8 Tahap B — layar Coding SATUSEHAT + 6 langkah, Kirim Semua 26 langkah (Des 2026)
+
+- **Layar Coding SATUSEHAT RJ** (`pages/transaksi/rj/coding-fhir-rj`, port sirus; hak `rj.emr.codingFhir`
+  Admin/Dokter/Perawat/Mr; dibuka dari titik-3 Daftar RJ & Pelayanan RJ). EMR tetap teks klinis; koding
+  sesudah pelayanan, tetap bisa walau EMR terkunci. Menulis: `anamnesa.keluhanPenyerta{keluhanPenyerta,
+  snomedList[]}`, `anamnesa.riwayatPenyakitSekarangUmum.snomedList[]` (+tglMulai),
+  `anamnesa.riwayatPenyakitDahulu.snomedList[]` (+usiaTahun), `anamnesa.riwayatPenyakitKeluarga.snomedList[]`
+  (hubungan v3-RoleCode MTH/FTH/NSIB/GRPRN/FAMMEMB + SNOMED + keterangan), `anamnesa.riwayatPengobatan.obatList[]`
+  (KFA dari master obat — obat tanpa KFA ditolak).
+- **Penjaga**: simpan EMR Anamnesa memakai `pertahankanKodeCoding()` — kode layar Coding diambil dari DB,
+  bukan salinan form basi (tanpa ini simpan EMR menghapus koding).
+- **Prognosa** = referensi PCare 01–05, dipilih dokter di EMR → Perencanaan → Tindak Lanjut
+  (`perencanaan.prognosis.{kdPrognosa,keteranganPrognosis}`), dipakai PCare `kdPrognosa` (kosong → kirim
+  kunjungan ditolak; dulu diam-diam '01') dan SATUSEHAT via `Prognosis::snomed()` (01/02 good, 03 bad,
+  04 fair, 05 guarded — tx.fhir.org 2026-12-02). **Kondisi Saat Pulang** (`perencanaan.kondisiPulang.kondisiPulang`)
+  di tab yang sama. PCare tak punya kondisi pulang maupun rencana kontrol.
+- **Rencana Kontrol** (EMR → Tindak Lanjut): Tanggal Kontrol (d/m/Y, ≥ tanggal kunjungan) + catatan → node AKAR
+  `kontrol{tglKontrol,catatan,drKontrol,drKontrolDesc,poliKontrol,poliKontrolDesc}` (dokter/poli = kunjungan ini;
+  tanggal dikosongkan = node dihapus). Dibaca Daftar/Pelayanan RJ & kartu Rencana Tindak Lanjut (ServiceRequest
+  185389009, `patientInstruction` = catatan, `code.text` = uraian — dua field aditif port sirus di
+  `buildServiceRequest`). Identifier memakai `config('satusehat.organization_id')` (dulu `env()` → kosong karena
+  Organization ID kini diatur dari Pengaturan Integrasi).
+- Kartu baru: keluhan-penyerta, riwayat-penyakit, riwayat-keluarga, riwayat-pengobatan, prognosis, kondisi-pulang
+  (urutan = sirus, 26 langkah). Dry-run Http::fake: semua payload valid.
 
 ## 6. Aturan payload universal — 14 butir
 

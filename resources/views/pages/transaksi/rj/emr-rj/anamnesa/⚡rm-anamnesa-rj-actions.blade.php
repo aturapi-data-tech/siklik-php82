@@ -123,9 +123,26 @@ new class extends Component {
      */
     public function updatedDataDaftarPoliRJAnamnesaAlergiAdaAlergi(): void
     {
-        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = AlergiSnomed::normalisasi(
+        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = self::alergiBpjsTidakAda(AlergiSnomed::normalisasi(
             $this->dataDaftarPoliRJ['anamnesa']['alergi'] ?? [],
-        );
+        ));
+    }
+
+    /**
+     * "Ada Alergi? Tidak" → alergi BPJS (makanan/udara/obat) dipaksa '00' Tidak Ada. Isiannya disembunyikan
+     * di form saat Tidak, jadi pilihan lama TIDAK boleh tertinggal tak terlihat lalu ikut payload PCare.
+     */
+    private static function alergiBpjsTidakAda(array $alergi): array
+    {
+        if (($alergi['adaAlergi'] ?? '') !== 'Tidak') {
+            return $alergi;
+        }
+        foreach (['alergiMakan', 'alergiUdara', 'alergiObat'] as $kunci) {
+            $alergi[$kunci] = '00';
+            $alergi[$kunci . 'Desc'] = 'Tidak Ada';
+        }
+
+        return $alergi;
     }
 
     /* ===============================
@@ -410,9 +427,10 @@ new class extends Component {
 
                 // 7. Set hanya key 'anamnesa' — key lain tidak tersentuh.
                 //    Key legacy alergiMakanan (bila ada) dicerminkan dari alergiMakan (AlergiPcare).
-                $data['anamnesa'] = $this->dataDaftarPoliRJ['anamnesa'] ?? [];
+                //    Kode milik layar Coding SATUSEHAT diambil dari DB (bukan salinan form yang mungkin basi).
+                $data['anamnesa'] = $this->pertahankanKodeCoding($data['anamnesa'] ?? [], $this->dataDaftarPoliRJ['anamnesa'] ?? []);
                 if (isset($data['anamnesa']['alergi']) && is_array($data['anamnesa']['alergi'])) {
-                    $data['anamnesa']['alergi'] = AlergiPcare::cerminLegacy($data['anamnesa']['alergi']);
+                    $data['anamnesa']['alergi'] = AlergiPcare::cerminLegacy(self::alergiBpjsTidakAda($data['anamnesa']['alergi']));
                 }
 
                 // 8. Persist + sync properti lokal
@@ -770,6 +788,30 @@ new class extends Component {
         $default = $this->getDefaultAnamnesa();
         $current = $this->dataDaftarPoliRJ['anamnesa'] ?? [];
         $this->dataDaftarPoliRJ['anamnesa'] = array_replace_recursive($default, $current);
+    }
+
+    /**
+     * Kode yang ditulis layar Coding SATUSEHAT (coding-fhir-rj) TIDAK boleh tertimpa salinan form EMR:
+     * form dibuka sebelum petugas mengisi koding lalu disimpan = kodenya hilang. Pola sirus
+     * pertahankanKodeCoding(); di siklik Keluhan Utama & Alergi dikode di EMR sendiri, jadi yang
+     * dipertahankan hanya key milik layar Coding: node keluhanPenyerta (EMR siklik tak punya isiannya),
+     * snomedList riwayat penyakit sekarang/dahulu/keluarga, dan obatList riwayat pengobatan.
+     */
+    private function pertahankanKodeCoding(array $anamnesaDb, array $anamnesaForm): array
+    {
+        if (array_key_exists('keluhanPenyerta', $anamnesaDb)) {
+            $anamnesaForm['keluhanPenyerta'] = $anamnesaDb['keluhanPenyerta'];
+        }
+        foreach (['riwayatPenyakitSekarangUmum', 'riwayatPenyakitDahulu', 'riwayatPenyakitKeluarga'] as $node) {
+            if (isset($anamnesaDb[$node]['snomedList'])) {
+                $anamnesaForm[$node]['snomedList'] = array_values((array) $anamnesaDb[$node]['snomedList']);
+            }
+        }
+        if (isset($anamnesaDb['riwayatPengobatan']['obatList'])) {
+            $anamnesaForm['riwayatPengobatan']['obatList'] = array_values((array) $anamnesaDb['riwayatPengobatan']['obatList']);
+        }
+
+        return $anamnesaForm;
     }
 };
 

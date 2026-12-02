@@ -106,6 +106,12 @@ new class extends Component {
         $this->dispatch('daftar-rj.satu-sehat.open', rjNo: $rjNo);
     }
 
+    #[Authorize('rj.emr.codingFhir')]
+    public function openCodingFhir(string $rjNo): void
+    {
+        $this->dispatch('coding-fhir-rj.open', rjNo: $rjNo);
+    }
+
     /* -------------------------
      | Refresh after child save
      * ------------------------- */
@@ -417,6 +423,10 @@ new class extends Component {
                     ['label' => 'Procedure',          'full' => 'Procedure (tindakan ICD-9-CM)',    'sent' => $sudahTerisi($satuSehat['procedureIds'] ?? null)],
                     ['label' => 'Medication Request', 'full' => 'Medication Request (resep obat)',  'sent' => $sudahTerisi($satuSehat['medicationRequestIds'] ?? null)],
                     ['label' => 'Chief Complaint',    'full' => 'Chief Complaint (keluhan utama)',  'sent' => $sudahTerisi($satuSehat['chiefComplaintId'] ?? null)],
+                    ['label' => 'Keluhan Penyerta', 'full' => 'Condition keluhan penyerta (SNOMED)', 'sent' => $sudahTerisi($satuSehat['keluhanPenyertaIds'] ?? null)],
+                    ['label' => 'Riwayat Penyakit', 'full' => 'Condition riwayat penyakit sekarang/dahulu (SNOMED)', 'sent' => $sudahTerisi($satuSehat['riwayatPenyakitSekarangIds'] ?? null) || $sudahTerisi($satuSehat['riwayatPenyakitDahuluIds'] ?? null)],
+                    ['label' => 'Riwayat Keluarga', 'full' => 'FamilyMemberHistory riwayat penyakit keluarga', 'sent' => $sudahTerisi($satuSehat['riwayatPenyakitKeluargaIds'] ?? null)],
+                    ['label' => 'Riwayat Pengobatan', 'full' => 'MedicationStatement riwayat pengobatan (KFA)', 'sent' => $sudahTerisi($satuSehat['riwayatPengobatanIds'] ?? null)],
                     ['label' => 'Riwayat Perjalanan', 'full' => 'ClinicalImpression riwayat perjalanan penyakit', 'sent' => $sudahTerisi($satuSehat['riwayatPerjalananId'] ?? null)],
                     ['label' => 'Allergy',            'full' => 'Allergy Intolerance (alergi)',     'sent' => $sudahTerisi($satuSehat['allergyId'] ?? null)],
                     ['label' => 'Medication Dispense', 'full' => 'Medication Dispense (obat diserahkan)', 'sent' => $sudahTerisi($satuSehat['medicationDispenseIds'] ?? null)],
@@ -427,7 +437,9 @@ new class extends Component {
                     ['label' => 'Nyeri & Kesadaran',  'full' => 'Observation (skala nyeri & tingkat kesadaran)', 'sent' => $sudahTerisi($satuSehat['nyeriKesadaranObservationIds'] ?? null)],
                     ['label' => 'Status Psikologis', 'full' => 'Observation status psikologis', 'sent' => $sudahTerisi($satuSehat['statusPsikologisIds'] ?? null)],
                     ['label' => 'Telaah Resep',       'full' => 'QuestionnaireResponse (telaah resep apoteker)', 'sent' => $sudahTerisi($satuSehat['telaahResepQuestionnaireId'] ?? null)],
+                    ['label' => 'Prognosis', 'full' => 'ClinicalImpression prognosis (SNOMED)', 'sent' => $sudahTerisi($satuSehat['prognosisId'] ?? null)],
                     ['label' => 'Rencana Tindak Lanjut', 'full' => 'ServiceRequest rencana kontrol', 'sent' => $sudahTerisi($satuSehat['rencanaTindakLanjutId'] ?? null)],
+                    ['label' => 'Kondisi Pulang', 'full' => 'Condition kondisi saat pulang (SNOMED)', 'sent' => $sudahTerisi($satuSehat['kondisiPulangId'] ?? null)],
                     ['label' => 'Selesai',            'full' => 'Encounter selesai (finished)',     'sent' => $sudahTerisi($satuSehat['encounterFinished'] ?? null)],
                     ['label' => 'Resume Medis', 'full' => 'Composition resume medis', 'sent' => $sudahTerisi($satuSehat['compositionId'] ?? null)],
                 ];
@@ -922,6 +934,28 @@ new class extends Component {
                                                                     </x-dropdown-link>
                                                                 @endcan
 
+                                                                {{-- Coding SATUSEHAT — kode SNOMED/KFA sesudah pelayanan --}}
+                                                                @can('rj.emr.codingFhir')
+                                                                    <x-dropdown-link href="#"
+                                                                        wire:click.prevent="openCodingFhir('{{ $row->rj_no }}')"
+                                                                        class="px-3 py-2 text-sm rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/40">
+                                                                        <div class="flex items-start gap-2">
+                                                                            <svg class="w-5 h-5 mt-0.5 shrink-0"
+                                                                                fill="none" stroke="currentColor"
+                                                                                viewBox="0 0 24 24" stroke-width="2">
+                                                                                <path stroke-linecap="round"
+                                                                                    stroke-linejoin="round"
+                                                                                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                                                            </svg>
+                                                                            <span>
+                                                                                Coding SATUSEHAT <br>
+                                                                                <span
+                                                                                    class="font-semibold">{{ $row->reg_name }}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                    </x-dropdown-link>
+                                                                @endcan
+
                                                                 {{-- Kirim BPJS PCare — kirim Pendaftaran (RJTP klinik pratama) --}}
                                                                 @can('pcare.kirimPendaftaran')
                                                                     @if (($row->klaim_status === 'BPJS' || $row->klaim_id === 'JM'))
@@ -1134,6 +1168,11 @@ new class extends Component {
 
             {{-- Modal Satu Sehat (sibling, listen ke event daftar-rj.satu-sehat.open) --}}
             <livewire:pages::transaksi.rj.daftar-rj.satu-sehat-rj-actions wire:key="satu-sehat-rj-actions" />
+
+            {{-- Modal Coding SATUSEHAT (sibling, listen ke event coding-fhir-rj.open) --}}
+            @can('rj.emr.codingFhir')
+                <livewire:pages::transaksi.rj.coding-fhir-rj.coding-fhir-rj wire:key="coding-fhir-rj-host" />
+            @endcan
 
             {{-- Cetak Etiket --}}
             <livewire:pages::components.rekam-medis.etiket.cetak-etiket wire:key="cetak-etiket-pasien" />

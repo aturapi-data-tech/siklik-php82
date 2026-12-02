@@ -86,4 +86,22 @@ class ObatKfa
 
         return $obatKfaList;
     }
+
+    /**
+     * KFA satu obat master (dipilih lewat LOV obat) — dipakai Riwayat Pengobatan di layar Coding
+     * SATUSEHAT (port sirus). null = master belum punya KFA / kolom KFA belum dibuat (pemanggil menolak).
+     *
+     * @return array{kfaCode: string, kfaDisplay: string}|null
+     */
+    public static function kfaProduk(string $productId): ?array
+    {
+        if (!KolomSatuSehat::produkPunyaKfa()) {
+            return null;
+        }
+        $master = DB::table('skmst_products')->where('product_id', $productId)
+            ->first([KolomSatuSehat::PRODUK_KFA_KODE, KolomSatuSehat::PRODUK_KFA_NAMA]);
+        $kode = trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_KODE} ?? ''));
+
+        return $kode !== '' ? ['kfaCode' => $kode, 'kfaDisplay' => trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_NAMA} ?? ''))] : null;
+    }
 }

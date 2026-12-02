@@ -2,6 +2,7 @@
 
 namespace App\Http\Traits\Txn\Rj;
 
+use App\Support\Terminologi\Prognosis;
 use App\Support\Pcare\EmrPcare;
 use App\Support\Terminologi\AlergiPcare;
 use Carbon\Carbon;
@@ -61,6 +62,14 @@ trait KunjunganPcarePayloadTrait
             return null;
         }
 
+        // Prognosa dari EMR → Tindak Lanjut (referensi Prognosa PCare). Dulu dibaca dari key yang tak pernah
+        // ditulis lalu jatuh ke '01' Sanam (Sembuh) untuk semua pasien — jangan menebak lagi.
+        $kdPrognosa = Prognosis::kodePcare($dataRJ);
+        if ($kdPrognosa === '') {
+            $this->dispatch('toast', type: 'warning', message: 'Prognosa belum diisi di EMR → Perencanaan → Tindak Lanjut.', title: 'Prognosa Belum');
+            return null;
+        }
+
         $tandaVital = EmrPcare::tandaVital($dataRJ);
         $anamnesa = $dataRJ['anamnesa'] ?? [];
         $keluhan = EmrPcare::keluhan($dataRJ);
@@ -100,7 +109,7 @@ trait KunjunganPcarePayloadTrait
             'alergiMakan' => isset($anamnesa['alergi']) && is_array($anamnesa['alergi']) ? AlergiPcare::kodeMakan($anamnesa['alergi']) : ($anamnesa['alergiMakan'] ?? '00'),
             'alergiUdara' => $anamnesa['alergi']['alergiUdara'] ?? ($anamnesa['alergiUdara'] ?? '00'),
             'alergiObat' => $anamnesa['alergi']['alergiObat'] ?? ($anamnesa['alergiObat'] ?? '00'),
-            'kdPrognosa' => $dataRJ['perencanaan']['kdPrognosa'] ?? '01',
+            'kdPrognosa' => $kdPrognosa,
             'terapiObat' => EmrPcare::terapiObat($dataRJ),
             'terapiNonObat' => EmrPcare::terapiNonObat($dataRJ),
             'bmhp' => $dataRJ['perencanaan']['bmhp'] ?? '',
