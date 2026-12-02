@@ -165,10 +165,13 @@ new class extends Component {
         $data['poliPrice'] = $tarif['poli_price'];
 
         // ── Status Resep ──
-        $this->statusResep = $data['statusResep'] ?? ['status' => null, 'keterangan' => ''];
-        if (!isset($data['statusResep'])) {
-            $data['statusResep'] = $this->statusResep;
-        }
+        // Bawaan DITUNGGU = sama dengan yang tampil saat modal dibuka (dulu tersimpan null → layar
+        // menampilkan "Ditunggu" tapi data kosong, lalu pilihan hilang setelah Administrasi Selesai).
+        $this->statusResep = [
+            'status' => filled($data['statusResep']['status'] ?? null) ? $data['statusResep']['status'] : 'DITUNGGU',
+            'keterangan' => $data['statusResep']['keterangan'] ?? '',
+        ];
+        $data['statusResep'] = $this->statusResep;
 
         return $data;
     }
@@ -418,123 +421,87 @@ new class extends Component {
         <div class="flex flex-col min-h-[calc(100vh-8rem)]" wire:key="{{ $this->renderKey('modal', [$rjNo ?? 'new']) }}">
 
             {{-- ═══════════ HEADER ═══════════ --}}
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                    style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;">
+            {{-- Pola sirus (2 Des 2026): header baku modul dokumen + kartu pasien sebaris Total Tagihan;
+                 rincian biaya dilipat (klik Total) supaya area entri tab lebih lapang. --}}
+            <x-modul-dokumen.header judul="Administrasi Rawat Jalan"
+                ikon="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                jalur="RJ" :readOnly="$isFormLocked">
+                Rincian biaya, obat, penunjang & pembayaran pasien
+            </x-modul-dokumen.header>
+
+            <div class="px-6 pt-3 pb-2 space-y-3 border-b border-gray-200 dark:border-gray-700" x-data="{ expanded: false }">
+                <div class="flex items-stretch gap-3">
+                    <div class="flex-1 min-w-0">
+                        <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
+                            wire:key="display-pasien-rj-{{ $rjNo }}" />
+                    </div>
+                    {{-- Total Tagihan — klik untuk buka/tutup rincian biaya --}}
+                    <button type="button" x-on:click="expanded = !expanded"
+                        :title="expanded ? 'Sembunyikan rincian biaya' : 'Tampilkan rincian biaya'"
+                        class="flex flex-col justify-center flex-shrink-0 px-8 pt-3 pb-2 min-w-[220px] text-right transition border rounded-2xl cursor-pointer bg-brand-green/10 dark:bg-brand-lime/10 border-brand-green/20 dark:border-brand-lime/20 hover:bg-brand-green/20 hover:border-brand-green/40 hover:shadow-md dark:hover:bg-brand-lime/20 dark:hover:border-brand-lime/40 focus:outline-none focus:ring-2 focus:ring-brand-green/40 dark:focus:ring-brand-lime/40">
+                        <p
+                            class="mb-1 text-xs font-medium tracking-wide uppercase text-brand-green dark:text-brand-lime whitespace-nowrap">
+                            Total Tagihan
+                        </p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
+                            Rp {{ number_format($sumTotalRJ) }}
+                        </p>
+                        <div
+                            class="flex items-center justify-end gap-1 pt-1.5 mt-1.5 text-xs font-semibold border-t border-brand-green/20 dark:border-brand-lime/20 text-gray-500 dark:text-gray-300 whitespace-nowrap">
+                            <span>Lihat Rincian</span>
+                            <svg class="w-3.5 h-3.5 transition-transform" :class="expanded ? 'rotate-180' : ''"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+                    </button>
                 </div>
 
-                <div class="relative flex items-center justify-between gap-4">
-
-                    {{-- KIRI: Logo + Judul --}}
-                    <div class="flex items-center flex-shrink-0 gap-3">
-                        <div
-                            class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                            <img src="{{ asset('images/Logogram black solid.png') }}" alt="RSI Madinah"
-                                class="block w-6 h-6 dark:hidden" />
-                            <img src="{{ asset('images/Logogram white solid.png') }}" alt="RSI Madinah"
-                                class="hidden w-6 h-6 dark:block" />
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">Administrasi Pasien
-                                </h2>
-                                <x-badge variant="brand" class="flex items-center gap-1.5 px-2 py-0.5 text-xs">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    Administrasi
-                                </x-badge>
-                                @if ($isFormLocked)
-                                    <x-badge variant="danger" class="text-xs">Read Only</x-badge>
-                                @endif
-                            </div>
-                            <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                Kelola administrasi dan berkas pasien rawat jalan
-                            </p>
-                        </div>
-                    </div>
-
-                    {{-- TENGAH: Ringkasan Biaya --}}
-                    <div
-                        class="flex-1 p-2 border border-gray-200 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40">
-                        <div class="flex items-center gap-3">
-
-                            {{-- Grid biaya --}}
-                            <div class="grid flex-1 grid-cols-5 gap-1.5">
-                                {{-- 3 Item Editable --}}
-                                @foreach ([['label' => 'RS Admin', 'model' => 'editRsAdmin', 'value' => $editRsAdmin], ['label' => 'Admin OB', 'model' => 'editRjAdmin', 'value' => $editRjAdmin], ['label' => 'Uang Periksa', 'model' => 'editPoliPrice', 'value' => $editPoliPrice]] as $item)
-                                    <div
-                                        class="px-2.5 py-1.5 bg-white border border-brand-green/40 rounded-xl dark:bg-gray-900 dark:border-brand-lime/30">
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
-                                            {{ $item['label'] }}</p>
-                                        <x-text-input type="text" x-data x-ref="input_{{ $loop->index }}"
-                                            x-on:focus="$el.value = $el.value.replace('Rp ', '').replace(/\./g, '')"
-                                            x-on:input="$el.value = $el.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')"
-                                            x-on:keydown.enter="$el.blur()"
-                                            x-on:blur="
-                                                let raw = parseInt($el.value.replace(/\./g, '')) || 0;
-                                                $wire.set('{{ $item['model'] }}', raw).then(() => {
-                                                    $wire.saveAdminPrices();
-                                                    $el.value = 'Rp ' + new Intl.NumberFormat('id-ID').format(raw);
-                                                })
-                                            "
-                                            value="Rp {{ number_format($item['value'], 0, ',', '.') }}"
-                                            :disabled="$isFormLocked" class="w-full text-xs font-semibold tabular-nums" />
-                                    </div>
-                                @endforeach
-
-                                {{-- 7 Item Read Only --}}
-                                @foreach ([['label' => 'Jasa Karyawan', 'value' => $sumJasaKaryawan], ['label' => 'Jasa Dokter', 'value' => $sumJasaDokter], ['label' => 'Jasa Medis', 'value' => $sumJasaMedis], ['label' => 'Obat', 'value' => $sumObat], ['label' => 'Laboratorium', 'value' => $sumLaboratorium], ['label' => 'Radiologi', 'value' => $sumRadiologi], ['label' => 'Lain-Lain', 'value' => $sumLainLain]] as $item)
-                                    <div
-                                        class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700">
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
-                                            {{ $item['label'] }}</p>
-                                        <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
-                                            Rp {{ number_format($item['value']) }}
-                                        </p>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                            {{-- Total Tagihan --}}
+                {{-- Rincian 10 item biaya — dilipat --}}
+                <div x-show="expanded" x-collapse x-cloak
+                    class="p-2 border border-gray-200 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40">
+                    <div class="grid grid-cols-5 gap-1.5 lg:grid-cols-10">
+                        {{-- 3 item bisa diubah --}}
+                        @foreach ([['label' => 'RS Admin', 'model' => 'editRsAdmin', 'value' => $editRsAdmin], ['label' => 'Admin OB', 'model' => 'editRjAdmin', 'value' => $editRjAdmin], ['label' => 'Uang Periksa', 'model' => 'editPoliPrice', 'value' => $editPoliPrice]] as $item)
                             <div
-                                class="flex-shrink-0 px-5 py-3 text-right border rounded-2xl bg-brand-green/10 dark:bg-brand-lime/10 border-brand-green/20 dark:border-brand-lime/20">
-                                <p
-                                    class="mb-1 text-xs font-medium tracking-wide uppercase text-brand-green dark:text-brand-lime whitespace-nowrap">
-                                    Total Tagihan
-                                </p>
-                                <p
-                                    class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
-                                    Rp {{ number_format($sumTotalRJ) }}
+                                class="px-2.5 py-1.5 bg-white border border-brand-green/40 rounded-xl dark:bg-gray-900 dark:border-brand-lime/30">
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
+                                    {{ $item['label'] }}</p>
+                                <x-text-input type="text" x-data x-ref="input_{{ $loop->index }}"
+                                    x-on:focus="$el.value = $el.value.replace('Rp ', '').replace(/\./g, '')"
+                                    x-on:input="$el.value = $el.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')"
+                                    x-on:keydown.enter="$el.blur()"
+                                    x-on:blur="
+                                        let raw = parseInt($el.value.replace(/\./g, '')) || 0;
+                                        $wire.set('{{ $item['model'] }}', raw).then(() => {
+                                            $wire.saveAdminPrices();
+                                            $el.value = 'Rp ' + new Intl.NumberFormat('id-ID').format(raw);
+                                        })
+                                    "
+                                    value="Rp {{ number_format($item['value'], 0, ',', '.') }}" :disabled="$isFormLocked"
+                                    class="w-full text-xs font-semibold tabular-nums" />
+                            </div>
+                        @endforeach
+
+                        {{-- 7 item hasil hitung --}}
+                        @foreach ([['label' => 'Jasa Karyawan', 'value' => $sumJasaKaryawan], ['label' => 'Jasa Dokter', 'value' => $sumJasaDokter], ['label' => 'Jasa Medis', 'value' => $sumJasaMedis], ['label' => 'Obat', 'value' => $sumObat], ['label' => 'Laboratorium', 'value' => $sumLaboratorium], ['label' => 'Radiologi', 'value' => $sumRadiologi], ['label' => 'Lain-Lain', 'value' => $sumLainLain]] as $item)
+                            <div
+                                class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700">
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
+                                    {{ $item['label'] }}</p>
+                                <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
+                                    Rp {{ number_format($item['value']) }}
                                 </p>
                             </div>
-                        </div>
+                        @endforeach
                     </div>
-
-                    {{-- KANAN: Close --}}
-                    <x-icon-button color="gray" type="button" wire:click="closeModal" class="flex-shrink-0">
-                        <span class="sr-only">Close</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-icon-button>
                 </div>
             </div>
-
             {{-- ═══════════ BODY ═══════════ --}}
             <div class="flex-1 px-4 py-4 overflow-y-auto bg-gray-50/70 dark:bg-gray-950/20">
                 <div class="max-w-full mx-auto space-y-4">
 
                     <div class="grid grid-cols-1 gap-3">
-
-                        {{-- Info Pasien --}}
-                        <div>
-                            <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
-                                wire:key="display-pasien-rj-{{ $rjNo }}" />
-                        </div>
 
                         {{-- SUB-TAB --}}
                         <div x-data="{ tab: @entangle('activeTabAdministrasi') }"
@@ -687,36 +654,9 @@ new class extends Component {
             <div
                 class="sticky bottom-0 z-10 px-6 py-4 bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex items-center justify-end gap-2">
-
-                    {{-- Cetak Kwitansi Obat --}}
-                    <x-primary-button type="button" wire:click="cetakKwitansiObat" wire:loading.attr="disabled"
-                        wire:target="cetakKwitansiObat" class="gap-2">
-                        <span wire:loading.remove wire:target="cetakKwitansiObat">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                        </span>
-                        <span wire:loading wire:target="cetakKwitansiObat"><x-loading class="w-4 h-4" /></span>
-                        Cetak Kwitansi Obat
-                    </x-primary-button>
-
-                    {{-- Cetak Kwitansi --}}
-                    <x-primary-button type="button" wire:click="cetakKwitansi" wire:loading.attr="disabled"
-                        wire:target="cetakKwitansi" class="gap-2">
-                        <span wire:loading.remove wire:target="cetakKwitansi">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                            </svg>
-                        </span>
-                        <span wire:loading wire:target="cetakKwitansi"><x-loading class="w-4 h-4" /></span>
-                        Cetak Kwitansi
-                    </x-primary-button>
-
-                    {{-- Tutup --}}
-                    <x-secondary-button wire:click="closeModal" type="button">Tutup</x-secondary-button>
-
+                    <x-cetak-button wire:click="cetakKwitansiObat" label="Cetak Kwitansi Obat" />
+                    <x-cetak-button wire:click="cetakKwitansi" label="Cetak Kwitansi" />
+                    <x-secondary-button wire:click="closeModal" type="button"><x-ikon nama="batal" /> Tutup</x-secondary-button>
                 </div>
             </div>
 

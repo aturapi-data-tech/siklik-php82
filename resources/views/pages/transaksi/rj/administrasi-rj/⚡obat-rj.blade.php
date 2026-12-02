@@ -4,6 +4,8 @@ use Livewire\Component;
 use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Computed;
+use App\Support\StokObat;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -25,6 +27,9 @@ new class extends Component {
     #[Locked] // diisi server saat mulai edit baris
     public ?int $editingDtl = null;
     public array $editRow = [];
+
+    // Saldo stok obat yang sedang dipilih di form entri. null = belum pilih obat.
+    public ?float $stokTersedia = null;
 
     public array $formEntryObat = [
         'productId' => '',
@@ -122,6 +127,7 @@ new class extends Component {
             $this->formEntryObat['productId'] = '';
             $this->formEntryObat['productName'] = '';
             $this->formEntryObat['price'] = '';
+            $this->stokTersedia = null;
             return;
         }
 
@@ -132,7 +138,24 @@ new class extends Component {
         $this->formEntryObat['price'] = $payload['sales_price'];
         $this->formEntryObat['expDate'] = $rjDate ? Carbon::parse($rjDate)->addDays(30)->format('Y-m-d') : Carbon::now()->addDays(30)->format('Y-m-d');
 
+        // Saldo langsung tampil begitu obat dipilih (sebelum qty diketik).
+        $this->stokTersedia = StokObat::saldo((string) $payload['product_id'], $rjDate ? Carbon::parse($rjDate)->year : null);
+
         $this->dispatch('focus-input-qty-obat');
+    }
+
+    /**
+     * Status stok untuk qty yang sedang diketik: idle (belum pilih obat) | cukup | kurang.
+     * Hanya peringatan — stok klinik belum rutin diopname, jadi tidak memblokir simpan.
+     */
+    #[Computed]
+    public function stokStatus(): string
+    {
+        if ($this->stokTersedia === null) {
+            return 'idle';
+        }
+
+        return (float) ($this->formEntryObat['qty'] ?? 0) > $this->stokTersedia ? 'kurang' : 'cukup';
     }
 
     /* ===============================
@@ -216,8 +239,13 @@ new class extends Component {
                 $this->appendAdminLogRJ($this->rjNo, 'Tambah Obat: ' . $this->formEntryObat['productName'] . ' x' . $this->formEntryObat['qty']);
             });
 
+            $stokKurang = $this->stokStatus === 'kurang' ? StokObat::tampil((float) $this->stokTersedia) : null;
+
             $this->resetFormEntry();
             $this->dispatch('focus-lov-obat-rj');
+            if ($stokKurang !== null) {
+                $this->dispatch('toast', type: 'warning', message: 'Stok tercatat hanya ' . $stokKurang . ' — cek stok fisik / kartu stok.');
+            }
             $this->dispatch('administrasi-rj.updated');
             $this->dispatch('toast', type: 'success', message: 'Obat berhasil ditambahkan.');
         } catch (\RuntimeException $e) {
@@ -378,7 +406,7 @@ new class extends Component {
      =============================== */
     public function resetFormEntry(): void
     {
-        $this->reset(['formEntryObat']);
+        $this->reset(['formEntryObat', 'stokTersedia']);
         $this->formEntryObat['qty'] = 1;
         $this->formEntryObat['carapakai'] = 1;
         $this->formEntryObat['kapsul'] = 1;
@@ -405,353 +433,334 @@ new class extends Component {
         </div>
     @endif
 
-    {{-- FORM INPUT --}}
-    <div class="p-4 border border-gray-200 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40" x-data
-        x-on:focus-lov-obat-rj.window="$nextTick(() => $refs.lovObatRj?.querySelector('input')?.focus())"
-        x-on:focus-input-qty-obat.window="$nextTick(() => { $refs.inputQty?.focus(); $refs.inputQty?.select(); })">
+    {{-- Pola sirus (2 Des 2026): kiri form entri · kanan daftar — entri tanpa scroll; tombol Tambah
+         ditiadakan (Enter di kolom terakhir = simpan); baris edit selebar tabel dgn label seperti form. --}}
+    <div class="grid items-start grid-cols-1 gap-4 lg:grid-cols-5">
+        {{-- FORM INPUT --}}
+        <div class="p-4 border border-gray-200 lg:col-span-2 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40"
+            x-data
+            x-on:focus-lov-obat-rj.window="$nextTick(() => $refs.lovObatRj?.querySelector('input')?.focus())"
+            x-on:focus-input-qty-obat.window="$nextTick(() => { $refs.inputQty?.focus(); $refs.inputQty?.select(); })">
 
-        @if ($isFormLocked)
-            <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
-        @elseif (empty($formEntryObat['productId']))
-            <div x-ref="lovObatRj">
-                <livewire:lov.product.lov-product target="obat-rj" label="Cari Obat"
-                    placeholder="Ketik nama/kode/kandungan obat..."
-                    wire:key="lov-obat-rj-{{ $rjNo }}-{{ $renderVersions['modal-obat-rj'] ?? 0 }}" />
-            </div>
-        @else
-            {{-- Baris 1 --}}
-            <div class="flex items-end gap-3 mb-3">
-                <div class="w-28">
-                    <x-input-label value="Kode" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.productId" disabled class="w-full text-sm" />
+            @if ($isFormLocked)
+                <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
+            @elseif (empty($formEntryObat['productId']))
+                <div x-ref="lovObatRj">
+                    <livewire:lov.product.lov-product target="obat-rj" label="Cari Obat"
+                        placeholder="Ketik nama/kode/kandungan obat..."
+                        wire:key="lov-obat-rj-{{ $rjNo }}-{{ $renderVersions['modal-obat-rj'] ?? 0 }}" />
                 </div>
-                <div class="flex-1">
-                    <x-input-label value="Nama Obat" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.productName" disabled class="w-full text-sm" />
-                </div>
-                <div class="w-20">
-                    <x-input-label value="Qty" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.qty" placeholder="Qty" class="w-full text-sm"
-                        x-ref="inputQty" x-on:keyup.enter="$nextTick(() => $refs.inputHarga?.focus())" />
-                    @error('formEntryObat.qty')
-                        <x-input-error :messages="$message" class="mt-1" />
-                    @enderror
-                </div>
-                <div class="w-36">
-                    <x-input-label value="Harga" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.price" placeholder="Harga" class="w-full text-sm"
-                        x-ref="inputHarga" x-on:keyup.enter="$nextTick(() => $refs.inputCarapakai?.focus())" />
-                    @error('formEntryObat.price')
-                        <x-input-error :messages="$message" class="mt-1" />
-                    @enderror
-                </div>
-            </div>
-
-            {{-- Baris 2 --}}
-            <div class="flex items-end gap-3">
-                <div class="w-20">
-                    <x-input-label value="x/Hari" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.carapakai" placeholder="1" class="w-full text-sm"
-                        x-ref="inputCarapakai" x-on:keyup.enter="$nextTick(() => $refs.inputKapsul?.focus())" />
-                    @error('formEntryObat.carapakai')
-                        <x-input-error :messages="$message" class="mt-1" />
-                    @enderror
-                </div>
-                <div class="w-24">
-                    <x-input-label value="Per Minum" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.kapsul" placeholder="1" class="w-full text-sm"
-                        x-ref="inputKapsul" x-on:keyup.enter="$nextTick(() => $refs.inputTakar?.focus())" />
-                    @error('formEntryObat.kapsul')
-                        <x-input-error :messages="$message" class="mt-1" />
-                    @enderror
-                </div>
-                <div class="w-32">
-                    <x-input-label value="Takar" class="mb-1" />
-                    <x-select-input id="takar" wire:model="formEntryObat.takar" x-ref="inputTakar"
-                        class="block w-full text-sm border-gray-300 rounded-lg shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
-                        <option>Tablet</option>
-                        <option>Kapsul</option>
-                        <option>Sirup</option>
-                        <option>Sachet</option>
-                        <option>Tetes</option>
-                        <option>Salep</option>
-                        <option>Injeksi</option>
-                        <option>Lainnya</option>
-                    </x-select-input>
-                </div>
-                <div class="w-64">
-                    <x-input-label value="Keterangan" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.ket" placeholder="mis. pengganti Ambroxol tab (stok kosong)" class="w-full text-sm"
-                        x-ref="inputKet" x-on:keyup.enter="$nextTick(() => $refs.inputExpDate?.focus())" />
-                </div>
-                <div class="w-36">
-                    <x-input-label value="Exp. Date" class="mb-1" />
-                    <x-text-input type="date" wire:model="formEntryObat.expDate" class="w-full text-sm"
-                        x-ref="inputExpDate" x-on:keyup.enter="$nextTick(() => $refs.inputCatatan?.focus())" />
-                    @error('formEntryObat.expDate')
-                        <x-input-error :messages="$message" class="mt-1" />
-                    @enderror
-                </div>
-                <div class="flex-1">
-                    <x-input-label value="Catatan Khusus" class="mb-1" />
-                    <x-text-input wire:model="formEntryObat.catatanKhusus" placeholder="Catatan..."
-                        class="w-full text-sm" x-ref="inputCatatan" x-on:keydown.enter.prevent="$el.blur(); $wire.insertObat()" />
-                </div>
-                <div class="w-24">
-                    <x-input-label value="Etiket" class="mb-1" />
-                    <x-select-input wire:model="formEntryObat.etiketStatus"
-                        class="block w-full text-sm border-gray-300 rounded-lg shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
-                        <option value="0">Belum</option>
-                        <option value="1">Sudah</option>
-                    </x-select-input>
-                </div>
-                <div class="flex gap-2 pb-0.5">
-                    <button type="button" wire:click.prevent="insertObat" wire:loading.attr="disabled"
-                        wire:target="insertObat"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold
-                            text-white bg-brand-green hover:bg-brand-green/90 disabled:opacity-60
-                            dark:bg-brand-lime dark:text-gray-900 transition shadow-sm">
-                        <span wire:loading.remove wire:target="insertObat">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    Ganti obat (stok kosong dll.): hapus obat lama di daftar, tambah obat pengganti di sini dan isi
+                    <strong>Keterangan</strong>. E-resep dokter tidak berubah.
+                </p>
+            @else
+                {{-- Identitas obat terpilih + indikator stok (live saat qty diketik) --}}
+                <div class="flex flex-wrap items-center mb-3 gap-x-3 gap-y-1">
+                    <span
+                        class="px-2 py-0.5 text-xs font-mono rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-300">{{ $formEntryObat['productId'] }}</span>
+                    <span
+                        class="text-lg font-bold text-gray-900 dark:text-gray-100">{{ $formEntryObat['productName'] }}</span>
+                    @if ($this->stokStatus === 'cukup')
+                        <span class="inline-flex items-center gap-1 ml-auto text-sm font-medium text-green-700 dark:text-green-400"
+                            title="Saldo stok (rumus Kartu Stok)">
+                            <x-ikon nama="setujui" ukuran="w-3.5 h-3.5" />
+                            Stok: {{ StokObat::tampil((float) $stokTersedia) }}
                         </span>
-                        <span wire:loading wire:target="insertObat"><x-loading class="w-4 h-4" /></span>
-                        Tambah
-                    </button>
-                    <button type="button" wire:click.prevent="resetFormEntry"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium
-                            text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800
-                            border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        Batal
-                    </button>
+                    @elseif ($this->stokStatus === 'kurang')
+                        <span class="inline-flex items-center gap-1 ml-auto text-sm font-medium text-red-700 dark:text-red-400"
+                            title="Stok tercatat kurang dari qty — cek stok fisik / kartu stok">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.74-3l-7.07-12a2 2 0 00-3.48 0l-7.07 12a2 2 0 001.74 3z" />
+                            </svg>
+                            Stok: {{ StokObat::tampil((float) $stokTersedia) }} (kurang)
+                        </span>
+                    @endif
                 </div>
-            </div>
-        @endif
-    </div>
 
-    {{-- TABEL DATA --}}
-    <div class="overflow-hidden bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-            <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Daftar Obat</h3>
-            <x-badge variant="gray">{{ count($rjObat) }} item</x-badge>
+                <div class="flex flex-wrap items-end gap-2">
+                    <div class="w-20">
+                        <x-input-label value="Qty" class="mb-1" />
+                        <x-text-input wire:model.live.debounce.150ms="formEntryObat.qty" placeholder="Qty"
+                            class="w-full text-sm" x-ref="inputQty"
+                            x-on:keyup.enter="$nextTick(() => $refs.inputHarga?.focus())" />
+                        @error('formEntryObat.qty')
+                            <x-input-error :messages="$message" class="mt-1" />
+                        @enderror
+                    </div>
+                    <div class="w-28">
+                        <x-input-label value="Harga" class="mb-1" />
+                        <x-text-input wire:model="formEntryObat.price" placeholder="Harga" class="w-full text-sm"
+                            x-ref="inputHarga" x-on:keyup.enter="$nextTick(() => $refs.inputCarapakai?.focus())" />
+                        @error('formEntryObat.price')
+                            <x-input-error :messages="$message" class="mt-1" />
+                        @enderror
+                    </div>
+                    <div class="w-16">
+                        <x-input-label value="x/Hari" class="mb-1" />
+                        <x-text-input wire:model="formEntryObat.carapakai" placeholder="1" class="w-full text-sm"
+                            x-ref="inputCarapakai" x-on:keyup.enter="$nextTick(() => $refs.inputKapsul?.focus())" />
+                        @error('formEntryObat.carapakai')
+                            <x-input-error :messages="$message" class="mt-1" />
+                        @enderror
+                    </div>
+                    <div class="w-20">
+                        <x-input-label value="Per Minum" class="mb-1" />
+                        <x-text-input wire:model="formEntryObat.kapsul" placeholder="1" class="w-full text-sm"
+                            x-ref="inputKapsul" x-on:keyup.enter="$nextTick(() => $refs.inputTakar?.focus())" />
+                        @error('formEntryObat.kapsul')
+                            <x-input-error :messages="$message" class="mt-1" />
+                        @enderror
+                    </div>
+                    <div class="w-28">
+                        <x-input-label value="Takar" class="mb-1" />
+                        <x-select-input id="takar" wire:model="formEntryObat.takar" x-ref="inputTakar"
+                            x-on:keyup.enter="$nextTick(() => $refs.inputKet?.focus())"
+                            class="block w-full text-sm border-gray-300 rounded-lg shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
+                            <option>Tablet</option>
+                            <option>Kapsul</option>
+                            <option>Sirup</option>
+                            <option>Sachet</option>
+                            <option>Tetes</option>
+                            <option>Salep</option>
+                            <option>Injeksi</option>
+                            <option>Lainnya</option>
+                        </x-select-input>
+                    </div>
+                    <div class="flex-1 min-w-[12rem]">
+                        <x-input-label value="Keterangan" class="mb-1" />
+                        <x-text-input wire:model="formEntryObat.ket" placeholder="mis. pengganti Ambroxol tab (stok kosong)"
+                            class="w-full text-sm" x-ref="inputKet"
+                            x-on:keyup.enter="$nextTick(() => $refs.inputExpDate?.focus())" />
+                    </div>
+                    <div class="w-36">
+                        <x-input-label value="Exp. Date" class="mb-1" />
+                        <x-text-input type="date" wire:model="formEntryObat.expDate" class="w-full text-sm"
+                            x-ref="inputExpDate" x-on:keyup.enter="$nextTick(() => $refs.inputCatatan?.focus())" />
+                        @error('formEntryObat.expDate')
+                            <x-input-error :messages="$message" class="mt-1" />
+                        @enderror
+                    </div>
+                    <div class="flex-1 min-w-[8rem]">
+                        <x-input-label value="Catatan Khusus" class="mb-1" />
+                        <x-text-input wire:model="formEntryObat.catatanKhusus" placeholder="Catatan..."
+                            class="w-full text-sm" x-ref="inputCatatan"
+                            x-on:keydown.enter.prevent="$el.blur(); $wire.insertObat()" />
+                    </div>
+                    <div class="w-24">
+                        <x-input-label value="Etiket" class="mb-1" />
+                        <x-select-input wire:model="formEntryObat.etiketStatus"
+                            class="block w-full text-sm border-gray-300 rounded-lg shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
+                            <option value="0">Belum</option>
+                            <option value="1">Sudah</option>
+                        </x-select-input>
+                    </div>
+                    <div class="flex items-center gap-2 pb-0.5 shrink-0">
+                        <x-icon-button color="gray" type="button" wire:click.prevent="resetFormEntry"
+                            title="Batal — kosongkan form entri">
+                            <x-ikon nama="batal" />
+                        </x-icon-button>
+                    </div>
+                </div>
+                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                    Tekan <span
+                        class="px-1.5 py-0.5 font-semibold rounded border border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">Enter</span>
+                    di Catatan Khusus untuk menyimpan.
+                    <span wire:loading wire:target="insertObat" class="ml-1"><x-loading class="inline w-3 h-3" /> menyimpan…</span>
+                </p>
+            @endif
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="ds-table">
-                <thead
-                    class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
-                    <tr>
-                        <th>Kode</th>
-                        <th>Nama Obat</th>
-                        <th class="text-right">Qty</th>
-                        <th class="ds-c">Signa</th>
-                        <th>Takar</th>
-                        <th>Ket</th>
-                        <th>Exp. Date</th>
-                        <th>Catatan</th>
-                        <th class="ds-c">Etiket</th>
-                        <th class="text-right">Harga</th>
-                        <th class="text-right">Total</th>
-                        @if (!$isFormLocked)
-                            <th class="w-24 ds-c">Aksi</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($rjObat as $item)
-                        @php $isEditing = $editingDtl === $item['rjobatDtl']; @endphp
-                        <tr wire:key="obat-row-{{ $item['rjobatDtl'] }}-{{ $isEditing ? 'edit' : 'view' }}" x-data
-                            class="{{ $isEditing ? 'bg-blue-50 dark:bg-blue-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40' }} transition">
+        {{-- TABEL DATA --}}
+        <div class="overflow-hidden bg-white border border-gray-200 lg:col-span-3 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Daftar Obat</h3>
+                <x-badge variant="gray">{{ count($rjObat) }} item</x-badge>
+            </div>
 
-                            {{-- Kode --}}
-                            <td class="ds-td-meta whitespace-nowrap">
-                                {{ $item['productId'] }}
-                            </td>
-                            {{-- Nama Obat --}}
-                            <td class="whitespace-nowrap">
-                                {{ $item['productName'] }}
-                            </td>
-                            {{-- Qty --}}
-                            <td class="whitespace-nowrap">
-                                @if ($isEditing)
-                                    <x-text-input wire:model="editRow.qty" class="w-16 text-sm text-right"
-                                        x-ref="editQty" x-init="$el.focus();
-                                        $el.select()"
-                                        x-on:keyup.enter="$nextTick(() => $refs.editCarapakai?.focus())" />
-                                    @error('editRow.qty')
-                                        <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p>
-                                    @enderror
-                                @else
-                                    <span
-                                        class="block text-right text-gray-700 dark:text-gray-300">{{ number_format($item['qty']) }}</span>
-                                @endif
-                            </td>
-                            {{-- Signa --}}
-                            <td class="whitespace-nowrap">
-                                @if ($isEditing)
-                                    <div class="flex items-center gap-1">
-                                        <x-text-input wire:model="editRow.carapakai" class="w-12 text-sm text-center"
-                                            x-ref="editCarapakai"
-                                            x-on:keyup.enter="$nextTick(() => $refs.editKapsul?.focus())" />
-                                        <span class="text-xs text-gray-400">x</span>
-                                        <x-text-input wire:model="editRow.kapsul" class="w-12 text-sm text-center"
-                                            x-ref="editKapsul"
-                                            x-on:keyup.enter="$nextTick(() => $refs.editTakar?.focus())" />
-                                    </div>
-                                @else
-                                    <span
-                                        class="block text-center text-gray-700 dark:text-gray-300">{{ $item['carapakai'] }}x{{ $item['kapsul'] }}</span>
-                                @endif
-                            </td>
-                            {{-- Takar --}}
-                            <td class="whitespace-nowrap">
-                                @if ($isEditing)
-                                    <x-select-input wire:model="editRow.takar" x-ref="editTakar"
-                                        x-on:keyup.enter="$nextTick(() => $refs.editKet?.focus())"
-                                        class="text-sm border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
-                                        <option>Tablet</option>
-                                        <option>Kapsul</option>
-                                        <option>Sirup</option>
-                                        <option>Sachet</option>
-                                        <option>Tetes</option>
-                                        <option>Salep</option>
-                                        <option>Injeksi</option>
-                                        <option>Lainnya</option>
-                                    </x-select-input>
-                                @else
-                                    <span class="text-gray-700 dark:text-gray-300">{{ $item['takar'] }}</span>
-                                @endif
-                            </td>
-                            {{-- Ket --}}
-                            <td class="min-w-[12rem]">
-                                @if ($isEditing)
-                                    <x-text-input wire:model="editRow.ket" placeholder="Keterangan" class="w-56 text-sm"
-                                        x-ref="editKet"
-                                        x-on:keyup.enter="$nextTick(() => $refs.editExpDate?.focus())" />
-                                @else
-                                    <span
-                                        class="text-sm text-gray-600 dark:text-gray-300">{{ $item['ket'] ?? '-' }}</span>
-                                @endif
-                            </td>
-                            {{-- Exp Date --}}
-                            <td class="whitespace-nowrap">
-                                @if ($isEditing)
-                                    <x-text-input type="date" wire:model="editRow.expDate" class="text-sm w-36"
-                                        x-ref="editExpDate"
-                                        x-on:keyup.enter="$nextTick(() => $refs.editCatatan?.focus())" />
-                                    @error('editRow.expDate')
-                                        <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p>
-                                    @enderror
-                                @else
-                                    <span
-                                        class="text-xs text-gray-500 dark:text-gray-400">{{ $item['expDate'] ?? '-' }}</span>
-                                @endif
-                            </td>
-                            {{-- Catatan --}}
-                            <td class="whitespace-nowrap">
-                                @if ($isEditing)
-                                    <x-text-input wire:model="editRow.catatanKhusus" placeholder="Catatan..."
-                                        class="text-sm w-36" x-ref="editCatatan"
-                                        x-on:keydown.enter.prevent="$el.blur(); $wire.saveEdit()" />
-                                @else
-                                    <span
-                                        class="text-xs text-gray-500 dark:text-gray-400">{{ $item['catatanKhusus'] ?? '-' }}</span>
-                                @endif
-                            </td>
-                            {{-- Etiket --}}
-                            <td class="ds-c whitespace-nowrap">
-                                <x-ghost-button wire:click="cetakEtiketItem({{ $item['rjobatDtl'] }})"
-                                    wire:loading.attr="disabled"
-                                    wire:target="cetakEtiketItem({{ $item['rjobatDtl'] }})"
-                                    class="!px-2 !py-1 !text-xs">
-                                    <span wire:loading.remove wire:target="cetakEtiketItem({{ $item['rjobatDtl'] }})">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                                        </svg>
-                                    </span>
-                                    <span wire:loading wire:target="cetakEtiketItem({{ $item['rjobatDtl'] }})">
-                                        <x-loading class="w-3 h-3" />
-                                    </span>
-                                    Etiket
-                                </x-ghost-button>
-                            </td>
-                            {{-- Harga --}}
-                            <td class="text-muted dark:text-gray-400 text-right whitespace-nowrap">
-                                Rp {{ number_format($item['price']) }}
-                            </td>
-                            {{-- Total --}}
-                            <td
-                                class="px-3 py-2 font-semibold text-right text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                                Rp
-                                {{ number_format($isEditing ? $item['price'] * ($editRow['qty'] ?? $item['qty']) : $item['total']) }}
-                            </td>
-                            {{-- Aksi --}}
-                            @if (!$isFormLocked)
-                                <td class="whitespace-nowrap">
-                                    @if ($isEditing)
-                                        <div class="flex items-center gap-1">
-                                            <x-secondary-button type="button" wire:click="saveEdit"
-                                                wire:loading.attr="disabled" wire:target="saveEdit"
-                                                class="px-3 py-1 text-xs text-green-700 border-green-300 hover:bg-green-50 dark:text-green-400 dark:border-green-600 dark:hover:bg-green-900/20">
-                                                Simpan
-                                            </x-secondary-button>
-                                            <x-secondary-button type="button" wire:click="cancelEdit"
-                                                class="px-3 py-1 text-xs">
-                                                Batal
-                                            </x-secondary-button>
+            <div class="overflow-x-auto">
+                <table class="ds-table">
+                    <thead
+                        class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
+                        <tr>
+                            <th>Obat</th>
+                            <th class="text-right">Qty</th>
+                            <th class="text-right">Total</th>
+                            <th>Signa</th>
+                            <th class="ds-c">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($rjObat as $item)
+                            @php $isEditing = $editingDtl === $item['rjobatDtl']; @endphp
+                            @if ($isEditing)
+                                {{-- BARIS EDIT — selebar tabel, berlabel seperti form entri --}}
+                                <tr wire:key="obat-row-{{ $item['rjobatDtl'] }}-edit" x-data
+                                    class="bg-blue-50 dark:bg-blue-900/20">
+                                    <td colspan="5" class="!px-3 !py-3">
+                                        <div class="flex flex-wrap items-center mb-3 gap-x-3 gap-y-1">
+                                            <span
+                                                class="px-2 py-0.5 text-xs font-mono rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-300">{{ $item['productId'] }}</span>
+                                            <span
+                                                class="text-base font-bold text-gray-900 dark:text-gray-100">{{ $item['productName'] }}</span>
+                                            <span class="ml-auto text-sm text-gray-500 dark:text-gray-400">Total
+                                                <span class="font-bold text-gray-900 dark:text-gray-100">Rp
+                                                    {{ number_format($item['price'] * (float) ($editRow['qty'] ?? $item['qty'])) }}</span>
+                                                <span class="text-xs">(@ Rp {{ number_format($item['price']) }})</span>
+                                            </span>
                                         </div>
-                                    @else
-                                        <div class="flex items-center gap-1">
-                                            <x-secondary-button type="button"
-                                                wire:click="startEdit({{ $item['rjobatDtl'] }})"
-                                                class="px-3 py-1 text-xs">
-                                                Edit
-                                            </x-secondary-button>
-                                            <x-hapus-button :action="'removeObat(' . $item['rjobatDtl'] . ')'"
-                                                title="Hapus Obat" message="Hapus obat ini?" />
+                                        <div class="flex flex-wrap items-end gap-2">
+                                            <div class="w-20">
+                                                <x-input-label value="Qty" class="mb-1" />
+                                                <x-text-input wire:model="editRow.qty" class="w-full text-sm text-right"
+                                                    x-ref="editQty" x-init="$el.focus();
+                                                    $el.select()"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editCarapakai?.focus())" />
+                                            </div>
+                                            <div class="w-16">
+                                                <x-input-label value="x/Hari" class="mb-1" />
+                                                <x-text-input wire:model="editRow.carapakai" class="w-full text-sm text-center"
+                                                    x-ref="editCarapakai"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editKapsul?.focus())" />
+                                            </div>
+                                            <div class="w-20">
+                                                <x-input-label value="Per Minum" class="mb-1" />
+                                                <x-text-input wire:model="editRow.kapsul" class="w-full text-sm text-center"
+                                                    x-ref="editKapsul"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editTakar?.focus())" />
+                                            </div>
+                                            <div class="w-28">
+                                                <x-input-label value="Takar" class="mb-1" />
+                                                <x-select-input wire:model="editRow.takar" x-ref="editTakar"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editKet?.focus())"
+                                                    class="block w-full text-sm border-gray-300 rounded-lg shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-brand-green focus:border-brand-green">
+                                                    <option>Tablet</option>
+                                                    <option>Kapsul</option>
+                                                    <option>Sirup</option>
+                                                    <option>Sachet</option>
+                                                    <option>Tetes</option>
+                                                    <option>Salep</option>
+                                                    <option>Injeksi</option>
+                                                    <option>Lainnya</option>
+                                                </x-select-input>
+                                            </div>
+                                            <div class="flex-1 min-w-[12rem]">
+                                                <x-input-label value="Keterangan" class="mb-1" />
+                                                <x-text-input wire:model="editRow.ket" placeholder="Keterangan"
+                                                    class="w-full text-sm" x-ref="editKet"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editExpDate?.focus())" />
+                                            </div>
+                                            <div class="w-36">
+                                                <x-input-label value="Exp. Date" class="mb-1" />
+                                                <x-text-input type="date" wire:model="editRow.expDate" class="w-full text-sm"
+                                                    x-ref="editExpDate"
+                                                    x-on:keyup.enter="$nextTick(() => $refs.editCatatan?.focus())" />
+                                            </div>
+                                            <div class="flex-1 min-w-[8rem]">
+                                                <x-input-label value="Catatan Khusus" class="mb-1" />
+                                                <x-text-input wire:model="editRow.catatanKhusus" placeholder="Catatan..."
+                                                    class="w-full text-sm" x-ref="editCatatan"
+                                                    x-on:keydown.enter.prevent="$el.blur(); $wire.saveEdit()" />
+                                            </div>
+                                            <div class="flex items-center gap-2 pb-0.5 shrink-0">
+                                                <x-primary-button type="button" wire:click="saveEdit"
+                                                    wire:loading.attr="disabled" wire:target="saveEdit">
+                                                    <span wire:loading.remove wire:target="saveEdit"
+                                                        class="inline-flex items-center gap-2"><x-ikon nama="simpan" /> Simpan</span>
+                                                    <span wire:loading wire:target="saveEdit"><x-loading /></span>
+                                                </x-primary-button>
+                                                <x-icon-button color="gray" type="button" wire:click="cancelEdit"
+                                                    title="Batal — tutup baris edit">
+                                                    <x-ikon nama="batal" />
+                                                </x-icon-button>
+                                            </div>
                                         </div>
-                                    @endif
+                                        @if ($errors->hasAny(['editRow.qty', 'editRow.carapakai', 'editRow.kapsul', 'editRow.takar', 'editRow.expDate']))
+                                            <div class="mt-2 space-y-0.5 text-xs text-red-600 dark:text-red-400">
+                                                @foreach (['editRow.qty', 'editRow.carapakai', 'editRow.kapsul', 'editRow.takar', 'editRow.expDate'] as $kolomError)
+                                                    @error($kolomError)
+                                                        <p>{{ $message }}</p>
+                                                    @enderror
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @else
+                                <tr wire:key="obat-row-{{ $item['rjobatDtl'] }}-view"
+                                    class="transition hover:bg-gray-50 dark:hover:bg-gray-800/40">
+                                    {{-- Obat: kode di atas nama --}}
+                                    <td>
+                                        <span class="block font-mono text-[11px] text-gray-500 dark:text-gray-400">{{ $item['productId'] }}</span>
+                                        <span class="text-gray-800 dark:text-gray-200">{{ $item['productName'] }}</span>
+                                    </td>
+                                    <td class="text-right whitespace-nowrap">{{ number_format($item['qty']) }}</td>
+                                    <td class="text-right whitespace-nowrap">
+                                        <span class="font-semibold text-gray-800 dark:text-gray-200">Rp {{ number_format($item['total']) }}</span>
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">@ Rp {{ number_format($item['price']) }}</span>
+                                    </td>
+                                    {{-- Signa = aturan pakai + takar · keterangan; exp. date · catatan --}}
+                                    <td>
+                                        <span class="text-gray-700 dark:text-gray-300">{{ $item['carapakai'] }}x{{ $item['kapsul'] }}
+                                            {{ $item['takar'] }}
+                                            @if (filled($item['ket'] ?? null) && $item['ket'] !== '-')
+                                                <span class="text-gray-500 dark:text-gray-400">&middot; {{ $item['ket'] }}</span>
+                                            @endif
+                                        </span>
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">
+                                            Exp. {{ filled($item['expDate'] ?? null) ? Carbon::parse($item['expDate'])->format('d/m/Y') : '-' }}
+                                            @if (filled($item['catatanKhusus'] ?? null) && $item['catatanKhusus'] !== '-')
+                                                &middot; {{ $item['catatanKhusus'] }}
+                                            @endif
+                                        </span>
+                                    </td>
+                                    {{-- Aksi: Etiket selalu; Edit/Hapus bila belum terkunci --}}
+                                    <td class="whitespace-nowrap">
+                                        <div class="flex items-center justify-center gap-1">
+                                            <x-cetak-button wire:click="cetakEtiketItem({{ $item['rjobatDtl'] }})"
+                                                label="Etiket" title="Cetak etiket obat ini" />
+                                            @if (!$isFormLocked)
+                                                <x-icon-button color="gray" type="button"
+                                                    wire:click="startEdit({{ $item['rjobatDtl'] }})"
+                                                    title="Edit baris obat ini">
+                                                    <x-ikon nama="ubah" />
+                                                </x-icon-button>
+                                                <x-hapus-button :action="'removeObat(' . $item['rjobatDtl'] . ')'"
+                                                    title="Hapus Obat" message="Hapus obat ini?" />
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endif
+                        @empty
+                            <tr>
+                                <td colspan="5"
+                                    class="px-4 py-10 text-sm text-center text-gray-400 dark:text-gray-600">
+                                    <svg class="w-8 h-8 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
+                                    Belum ada data obat
                                 </td>
-                            @endif
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $isFormLocked ? 11 : 12 }}"
-                                class="px-4 py-10 text-sm text-center text-gray-400 dark:text-gray-600">
-                                <svg class="w-8 h-8 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                                Belum ada data obat
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
+                            </tr>
+                        @endforelse
+                    </tbody>
 
-                @if (!empty($rjObat))
-                    <tfoot class="border-t border-gray-200 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
-                        <tr>
-                            <td colspan="{{ $isFormLocked ? 10 : 11 }}"
-                                class="px-3 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">Total</td>
-                            <td class="ds-td-strong text-right">
-                                Rp {{ number_format(collect($rjObat)->sum('total')) }}
-                            </td>
-                            @if (!$isFormLocked)
-                                <td></td>
-                            @endif
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
+                    @if (!empty($rjObat))
+                        <tfoot class="border-t border-gray-200 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
+                            <tr>
+                                <td colspan="2" class="px-3 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">Total</td>
+                                <td class="text-right ds-td-strong whitespace-nowrap">
+                                    Rp {{ number_format(collect($rjObat)->sum('total')) }}
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
         </div>
     </div>
 

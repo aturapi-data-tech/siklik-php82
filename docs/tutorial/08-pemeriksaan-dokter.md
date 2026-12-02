@@ -154,4 +154,4 @@ Terlihat **Keluar Poli** dengan jamnya, **EMR 100%** dan **E-Resep 100%**. Pasie
 
 ---
 
-Berikutnya: Bagian 9 — Coding SATUSEHAT *(segera)*.
+Berikutnya: [Bagian 9 — Pelayanan Apotek](09-apotek.md).

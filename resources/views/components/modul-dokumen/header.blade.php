@@ -12,18 +12,31 @@
     'readOnly' => false,
     // Method Livewire tombol tutup.
     'tutup' => 'closeModal',
+    // Nama x-modal untuk modal di luar komponen Livewire (mis. panduan di layout): tombol tutup
+    // mengirim event close-modal lewat Alpine, prop tutup diabaikan. null = pakai wire:click tutup.
+    'namaModal' => null,
+    // Ekspresi Alpine untuk tombol tutup (mis. "tryClose()" pada modal ber-cek perubahan
+    // x-dirty-modal-content). Menang atas namaModal & tutup. null = perilaku di atas.
+    'tutupAlpine' => null,
 ])
 
 @php
     $labelJalur = ['RJ' => 'Rawat Jalan'][$jalur] ?? null;
     $teksDeskripsi = trim(strip_tags((string) $slot));
+    $atributTutup = new \Illuminate\View\ComponentAttributeBag(match (true) {
+        filled($tutupAlpine) => ['x-on:click' => $tutupAlpine],
+        filled($namaModal) => ['x-on:click' => "\$dispatch('close-modal', { name: '{$namaModal}' })"],
+        default => ['wire:click' => $tutup],
+    });
 @endphp
 
-{{-- Header modal modul dokumen (docs/modul-dokumen-rj-pattern.md §6a):
+{{-- Header modal modul dokumen (docs/modul-dokumen-rj-pattern.md §6a; disamakan dgn sirus 2 Des 2026):
      [ikon] Judul · deskripsi ················ [jalur] [N tersimpan] [slot badge] [Read Only] [✕]
      Slot bawaan = deskripsi (boleh HTML); lebih dari 90 karakter otomatis diringkas dengan
-     tombol "Selengkapnya". Slot "badge" = badge khusus modul (mis. Terkunci/Draft).
-     Tombol tutup = anak terakhir baris flex dengan ml-auto. --}}
+     tombol "Selengkapnya". Slot "badge" = badge khusus modul (mis. Mode Lihat/Edit, transit).
+     Slot "tab" (opsional) = navigasi tab tepat di sebelah judul, mis. modal gabungan EMR + Coding
+     (mis. emr-coding-rj) — tak diisi = tampilan bawaan tak berubah.
+     Tombol tutup = anak terakhir baris flex dengan ml-auto (aturan §2a). --}}
 <div {{ $attributes->merge(['class' => 'px-6 py-2.5 border-b shrink-0 bg-surface-soft border-hairline dark:border-gray-700']) }}>
     <div class="flex items-center min-w-0 gap-3">
         <div class="flex items-center justify-center w-7 h-7 rounded-lg shrink-0 bg-brand-green/10 dark:bg-brand-lime/15">
@@ -32,8 +45,12 @@
             </svg>
         </div>
 
-        <div class="flex items-baseline flex-1 min-w-0 gap-2">
+        {{-- Ada slot tab (pill, lebih tinggi dari teks) → rata tengah vertikal; tanpa tab tetap baseline seperti semula. --}}
+        <div @class(['flex flex-1 min-w-0 gap-2', 'items-center' => isset($tab), 'items-baseline' => !isset($tab)])>
             <h2 class="text-sm font-semibold truncate shrink-0 text-ink dark:text-gray-100">{{ $judul }}</h2>
+            @isset($tab)
+                <div class="flex items-center min-w-0 ml-2">{{ $tab }}</div>
+            @endisset
             @if ($teksDeskripsi !== '')
                 @if (mb_strlen($teksDeskripsi) > 90)
                     <x-deskripsi-ringkas class="hidden text-xs sm:flex">{{ $slot }}</x-deskripsi-ringkas>
@@ -56,7 +73,7 @@
             @endif
         </div>
 
-        <x-icon-button color="gray" type="button" wire:click="{{ $tutup }}" class="ml-auto shrink-0">
+        <x-icon-button color="gray" type="button" :attributes="$atributTutup" class="ml-auto shrink-0">
             <span class="sr-only">Tutup</span>
             <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
