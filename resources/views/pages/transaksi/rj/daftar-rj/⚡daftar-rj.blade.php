@@ -404,7 +404,7 @@ new class extends Component {
 
                 // SATUSEHAT — status kirim PER-RESOURCE, dibaca dari blok 'satusehat'
                 // pada $json yang SUDAH di-decode di atas: nol query dan nol pembacaan
-                // CLOB tambahan, jadi CLOB-defer halaman ini tetap utuh. 13 chip, urutannya
+                // CLOB tambahan, jadi CLOB-defer halaman ini tetap utuh. Satu chip per langkah, urutannya
                 // SAMA dengan URUTAN_KIRIM di satu-sehat-rj-actions (tambah langkah = tambah chip). Penandanya ada
                 // yang skalar (encounterId) dan ada yang larik (conditionIds, ...).
                 $satuSehat = $json['satusehat'] ?? [];
@@ -413,16 +413,23 @@ new class extends Component {
                     ['label' => 'Encounter',          'full' => 'Encounter (kunjungan)',            'sent' => $sudahTerisi($satuSehat['encounterId'] ?? null)],
                     ['label' => 'Condition',          'full' => 'Condition (diagnosa ICD-10)',      'sent' => $sudahTerisi($satuSehat['conditionIds'] ?? null)],
                     ['label' => 'Observation',        'full' => 'Observation (tanda vital)',        'sent' => $sudahTerisi($satuSehat['observationIds'] ?? null)],
+                    ['label' => 'Head to Toe', 'full' => 'Observation pemeriksaan fisik head to toe', 'sent' => $sudahTerisi($satuSehat['headToToeIds'] ?? null)],
                     ['label' => 'Procedure',          'full' => 'Procedure (tindakan ICD-9-CM)',    'sent' => $sudahTerisi($satuSehat['procedureIds'] ?? null)],
                     ['label' => 'Medication Request', 'full' => 'Medication Request (resep obat)',  'sent' => $sudahTerisi($satuSehat['medicationRequestIds'] ?? null)],
                     ['label' => 'Chief Complaint',    'full' => 'Chief Complaint (keluhan utama)',  'sent' => $sudahTerisi($satuSehat['chiefComplaintId'] ?? null)],
+                    ['label' => 'Riwayat Perjalanan', 'full' => 'ClinicalImpression riwayat perjalanan penyakit', 'sent' => $sudahTerisi($satuSehat['riwayatPerjalananId'] ?? null)],
                     ['label' => 'Allergy',            'full' => 'Allergy Intolerance (alergi)',     'sent' => $sudahTerisi($satuSehat['allergyId'] ?? null)],
                     ['label' => 'Medication Dispense', 'full' => 'Medication Dispense (obat diserahkan)', 'sent' => $sudahTerisi($satuSehat['medicationDispenseIds'] ?? null)],
                     ['label' => 'Lab',                'full' => 'Penunjang Lab (ServiceRequest/Specimen/hasil)', 'sent' => $sudahTerisi($satuSehat['labServiceRequestIds'] ?? null) || $sudahTerisi($satuSehat['labDiagnosticReportIds'] ?? null)],
                     ['label' => 'Radiologi',          'full' => 'Penunjang Radiologi (ServiceRequest/hasil)', 'sent' => $sudahTerisi($satuSehat['radServiceRequestIds'] ?? null) || $sudahTerisi($satuSehat['radDiagnosticReportIds'] ?? null)],
+                    ['label' => 'Clinical Impression', 'full' => 'ClinicalImpression (asesmen dokter)', 'sent' => $sudahTerisi($satuSehat['clinicalImpressionId'] ?? null)],
+                    ['label' => 'Penilaian', 'full' => 'Observation penilaian (risiko jatuh, gizi)', 'sent' => $sudahTerisi($satuSehat['penilaianObservationIds'] ?? null)],
                     ['label' => 'Nyeri & Kesadaran',  'full' => 'Observation (skala nyeri & tingkat kesadaran)', 'sent' => $sudahTerisi($satuSehat['nyeriKesadaranObservationIds'] ?? null)],
+                    ['label' => 'Status Psikologis', 'full' => 'Observation status psikologis', 'sent' => $sudahTerisi($satuSehat['statusPsikologisIds'] ?? null)],
                     ['label' => 'Telaah Resep',       'full' => 'QuestionnaireResponse (telaah resep apoteker)', 'sent' => $sudahTerisi($satuSehat['telaahResepQuestionnaireId'] ?? null)],
+                    ['label' => 'Rencana Tindak Lanjut', 'full' => 'ServiceRequest rencana kontrol', 'sent' => $sudahTerisi($satuSehat['rencanaTindakLanjutId'] ?? null)],
                     ['label' => 'Selesai',            'full' => 'Encounter selesai (finished)',     'sent' => $sudahTerisi($satuSehat['encounterFinished'] ?? null)],
+                    ['label' => 'Resume Medis', 'full' => 'Composition resume medis', 'sent' => $sudahTerisi($satuSehat['compositionId'] ?? null)],
                 ];
 
                 return $row;

@@ -447,6 +447,28 @@ saja yang belum akurat.
 
 ---
 
+### 5.7 Tahap A penyelarasan dengan sirus (Des 2026) — 7 kartu baru, 20 langkah
+
+Port dari sirus (pola sama, key dicocokkan ke JSON EMR siklik nyata — template EMR siklik = sirus):
+
+| # | Kartu | Resource | Sumber EMR siklik | Status id (`satusehat.*`) |
+|---|---|---|---|---|
+| 4 | Head to Toe | Observation exam (LOINC per bagian, `HeadToToeMap`) | `pemeriksaan.anatomi` (`payudarah` dirapikan `AnatomiPemeriksaan`) | `headToToeIds` |
+| 8 | Riwayat Perjalanan | ClinicalImpression 312850006 | `anamnesa.riwayatPenyakitSekarangUmum` | `riwayatPerjalananId` |
+| 13 | Clinical Impression | ClinicalImpression | `diagnosis[]` | `clinicalImpressionId` |
+| 14 | Penilaian | Observation Morse + BB/TB/IMT (`PenilaianObservationMap`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
+| 16 | Status Psikologis | Observation 8693-4 (`StatusPsikologisMap`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
+| 18 | Rencana Tindak Lanjut | ServiceRequest kontrol | `kontrol.tglKontrol` — **siklik belum punya form kontrol**, kartu melapor "opsional, belum ada" | `rencanaTindakLanjutId` |
+| 20 | Resume Medis | Composition (`ResumeMedisSection`) | resource yang sudah terkirim | `compositionId` |
+
+Trait baru: `ClinicalImpressionTrait`, `CompositionTrait`, `FamilyMemberHistoryTrait`. Diuji dry-run dengan
+`Http::fake()` + `Http::preventStrayRequests()` (semua kartu → payload valid, tanggal dari data, tanpa `[]`).
+
+Belum (Tahap B/C — butuh kolom/LOV SNOMED di form EMR): Keluhan Penyerta, Riwayat Penyakit (SNOMED per
+penyakit), Riwayat Keluarga (`kirim-riwayat-keluarga` sudah diport, belum disambung: blok
+`penyakitKeluarga` di form anamnesa siklik dinonaktifkan), Riwayat Pengobatan (rekonsiliasi obat belum
+dipakai), Prognosis, Kondisi Pulang.
+
 ## 6. Aturan payload universal — 14 butir
 
 Semuanya pernah **ditolak sungguhan** oleh validator Kemkes (OperationOutcome +
