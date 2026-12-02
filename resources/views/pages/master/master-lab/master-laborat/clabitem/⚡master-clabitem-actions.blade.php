@@ -117,7 +117,8 @@ new class extends Component {
             'clabitem_desc'  => (string) ($row->clabitem_desc ?? ''),
             'clab_id'        => (string) $row->clab_id,
             'product_id'     => (string) $row->product_id,
-            'is_group'       => (string) ($row->is_group ?? ''),
+            // "Bagian dari Paket?" = clabitem_group terisi. Kolom IS_GROUP berarti lain (penanda paket induk).
+            'is_group'       => filled($row->clabitem_group) ? '1' : '',
             'clabitem_group' => (string) ($row->clabitem_group ?? ''),
             'price'          => (string) ($row->price ?? '0'),
             'dosage'         => (string) ($row->dosage ?? '0'),
@@ -400,8 +401,10 @@ new class extends Component {
         $payload = [
             'clabitem_desc'  => $this->formClabitem['clabitem_desc'],
             'product_id'     => $produkBaru ?: '0',
-            'is_group'       => $this->formClabitem['is_group'] ?: null,
-            'clabitem_group' => $this->formClabitem['clabitem_group'] ?: null,
+            // Pilihan "Bagian dari Paket?" (formClabitem.is_group) hanya status form; kolom IS_GROUP di tabel
+            // dibaca daftar & kirim-lab sebagai penanda PAKET INDUK, jadi tidak ditulis dari sini.
+            // "Tidak" → lepas dari paket induk.
+            'clabitem_group' => $this->formClabitem['is_group'] === '1' ? ($this->formClabitem['clabitem_group'] ?: null) : null,
             'price'          => (int) ($this->formClabitem['price'] ?: 0),
             'dosage'         => (int) ($this->formClabitem['dosage'] ?: 0),
             'unit_desc'      => $this->formClabitem['unit_desc'] ?: null,

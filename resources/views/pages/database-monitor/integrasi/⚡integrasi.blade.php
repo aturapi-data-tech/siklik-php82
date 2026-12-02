@@ -159,6 +159,7 @@ new class extends Component {
         <div class="px-4 py-3 text-sm border rounded-lg bg-gray-50 border-gray-200 text-gray-600 dark:bg-gray-800/50 dark:border-gray-700 dark:text-gray-300">
             Label sumber: <x-badge variant="success">DB</x-badge> diatur dari layar ini ·
             <x-badge variant="gray">.env</x-badge> masih dari file .env ·
+            <x-badge variant="gray">bawaan</x-badge> nilai bawaan aplikasi ·
             <x-badge variant="warning">kosong</x-badge> belum diisi.
             Kolom rahasia tidak pernah ditampilkan — kosongkan untuk tidak mengubah, ketik untuk mengganti.
             <code>APP_KEY</code> & koneksi database siklik tetap di .env. Mengganti <code>APP_KEY</code> membuat rahasia di sini harus diisi ulang.
@@ -190,6 +191,8 @@ new class extends Component {
                                             <x-badge variant="danger">tak terbaca</x-badge>
                                         @elseif ($sumber === 'env')
                                             <x-badge variant="gray">.env</x-badge>
+                                        @elseif ($sumber === 'bawaan')
+                                            <x-badge variant="gray">bawaan</x-badge>
                                         @else
                                             <x-badge variant="warning">kosong</x-badge>
                                         @endif

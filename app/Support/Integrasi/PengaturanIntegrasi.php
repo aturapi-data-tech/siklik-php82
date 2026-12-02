@@ -77,7 +77,7 @@ final class PengaturanIntegrasi
         };
     }
 
-    /** 'db' | 'env' | 'kosong' | 'rusak' */
+    /** 'db' | 'env' | 'bawaan' | 'kosong' | 'rusak' */
     public static function sumber(string $kunci): string
     {
         if (isset(self::$rusak[$kunci])) {
@@ -87,8 +87,13 @@ final class PengaturanIntegrasi
             return 'db';
         }
         $nilai = config($kunci);
+        if ($nilai === null || $nilai === '') {
+            return 'kosong';
+        }
+        $env = KatalogIntegrasi::kolom()[$kunci]['env'] ?? null;
 
-        return $nilai === null || $nilai === '' ? 'kosong' : 'env';
+        // Tak ada di .env tapi config punya nilai → nilai bawaan config/*.php (mis. service name 'orcl').
+        return $env !== null && env($env) !== null ? 'env' : 'bawaan';
     }
 
     /** Nilai bawaan .env (sebelum ditimpa) — untuk ditampilkan di samping nilai DB. Jangan dipakai untuk rahasia. */

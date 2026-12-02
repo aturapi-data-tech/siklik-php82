@@ -140,7 +140,7 @@ new class extends Component {
 
     <x-page-title
         title="Master Produk Apotek"
-        subtitle="Inventory obat &amp; alkes — referensi untuk transaksi penjualan/pembelian" />
+        subtitle="Inventory obat & alkes — referensi untuk transaksi penjualan/pembelian" />
 
     <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-white dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
