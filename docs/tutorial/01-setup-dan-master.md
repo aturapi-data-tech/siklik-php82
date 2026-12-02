@@ -2,7 +2,7 @@
 
 > Untuk admin dan petugas klinik. Semua langkah di bawah dipraktikkan langsung di siklik (dev lokal,
 > 1 Des 2026) dan tangkapan layarnya diambil dari aplikasi.
-> Bagian berikutnya: [Master Laboratorium](02-master-laboratorium.md) → [Produk Apotek](03-master-produk-apotek.md) → [Akuntansi](04-master-akuntansi.md) → Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
+> Bagian berikutnya: [Master Laboratorium](02-master-laboratorium.md) → [Produk Apotek](03-master-produk-apotek.md) → [Akuntansi](04-master-akuntansi.md) → [Poli, Dokter & Pasien](05-dokter-poli-pasien.md) → Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
 
 ---
 
@@ -148,6 +148,9 @@ Tarif: Jasa Dokter, Jasa Karyawan, Jasa Paramedis, Lain-lain, Radiologi
 ```
 
 ### Master Klinik
+
+> Penjelasan lengkap Poli, Dokter & Pasien (kode BPJS, UUID SATUSEHAT, NIK, tarif): **[Bagian 5](05-dokter-poli-pasien.md)**.
+
 
 | Master | Wajib diisi | Penting untuk integrasi / dipakai di |
 |---|---|---|
