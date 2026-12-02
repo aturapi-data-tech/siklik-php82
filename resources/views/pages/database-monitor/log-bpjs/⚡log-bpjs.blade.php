@@ -336,11 +336,11 @@ new class extends Component {
 
                 <div
                     class="flex-1 min-h-0 overflow-x-auto overflow-y-auto rounded-t-2xl">
-                    <table class="w-full min-w-full text-sm border-separate border-spacing-y-2 table-fixed">
+                    <table class="w-full min-w-full text-sm -mt-2 border-separate border-spacing-y-2 table-fixed">
 
-                        <thead class="sticky top-0 z-10">
+                        <thead class="sticky top-0 z-10 [&_th]:px-4 [&_th]:py-3 [&_th]:bg-surface-card dark:[&_th]:bg-gray-800">
                             <tr
-                                class="text-sm font-semibold tracking-wide text-left text-gray-600 uppercase dark:text-gray-300">
+                                class="font-semibold text-left uppercase text-caption-up text-muted dark:text-gray-300">
                                 <th class="w-[10%]">Service</th>
                                 <th class="w-[78%]">Waktu / URL Endpoint</th>
                                 <th class="w-[12%] ds-c">Status</th>

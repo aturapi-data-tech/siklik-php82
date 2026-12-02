@@ -391,24 +391,20 @@ new class extends Component {
                 {{-- KOLOM KANAN — daftar nota hutang --}}
                 <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                     @php $allChecked = $this->rcvList->isNotEmpty() && $this->rcvList->every(fn ($r) => $r->is_checked); @endphp
-                    <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-hairline dark:border-gray-700">
-                        <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">
-                            Nota Hutang
-                            @if ($suppId)
-                                <span class="font-normal normal-case">({{ $this->summary['jumlah_checked'] }} dari {{ $this->summary['jumlah'] }} dipilih)</span>
-                            @endif
-                        </div>
-                        @if ($suppId)
-                            <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
-                                :disabled="!auth()->user()?->can('keuangan.pembayaran-hutang-pbf.tambah')" wireClick="toggleCheckBoxAll" label="Centang semua nota" />
-                        @endif
-                    </div>
-
+                    {{-- Bingkai hanya berisi tabel (standar); saklar centang semua di kepala kolom Pilih,
+                         jumlah nota & terpilih ada di panel kiri. --}}
                     <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
                         <table class="w-full min-w-full text-sm">
-                            <thead class="sticky top-0 z-10 text-left text-muted bg-surface-soft dark:bg-gray-800 dark:text-gray-300">
+                            <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                                 <tr class="text-xs font-semibold tracking-wide uppercase">
-                                    <th class="w-28 px-4 py-3">Pilih</th>
+                                    <th class="w-28 px-4 py-3">
+                                        @if ($suppId && $this->rcvList->isNotEmpty())
+                                            <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
+                                                :disabled="!auth()->user()?->can('keuangan.pembayaran-hutang-pbf.tambah')" wireClick="toggleCheckBoxAll" />
+                                        @else
+                                            Pilih
+                                        @endif
+                                    </th>
                                     <th class="px-4 py-3">No Nota</th>
                                     <th class="px-4 py-3">Tgl Beli</th>
                                     <th class="px-4 py-3">Jatuh Tempo</th>

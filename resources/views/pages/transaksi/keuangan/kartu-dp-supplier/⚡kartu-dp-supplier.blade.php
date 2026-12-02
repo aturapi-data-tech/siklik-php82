@@ -247,12 +247,13 @@ new class extends Component {
             <div class="grid flex-1 min-h-0 grid-cols-1 gap-4 lg:grid-cols-12">
 
                 {{-- KIRI: daftar supplier --}}
-                <div class="flex flex-col min-h-0 border shadow-sm lg:col-span-3 bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
+                {{-- Judul di luar bingkai — bingkai hanya berisi tabel (standar) --}}
+                <div class="flex flex-col min-h-0 gap-2 lg:col-span-3">
                     @php $daftar = $this->daftar; @endphp
-                    <div class="px-4 py-3 text-sm font-semibold tracking-wide uppercase border-b text-muted border-hairline dark:text-gray-300 dark:border-gray-700">
+                    <div class="px-1 text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">
                         Supplier {{ $tahun }} <span class="font-normal normal-case">({{ count($daftar) }})</span>
                     </div>
-                    <div class="flex-1 min-h-0 overflow-auto">
+                    <div class="flex-1 min-h-0 overflow-auto border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                         <table class="ds-table">
                             <thead class="sticky top-0 z-10">
                                 <tr>
@@ -291,15 +292,15 @@ new class extends Component {
                         <div class="grid flex-1 min-h-0 grid-cols-1 gap-3 lg:grid-cols-12">
 
                             {{-- Riwayat mutasi --}}
-                            <div class="flex flex-col min-h-0 border shadow-sm lg:col-span-8 bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                                <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-hairline dark:border-gray-700">
+                            <div class="flex flex-col min-h-0 gap-2 lg:col-span-8">
+                                <div class="flex items-center justify-between gap-2 px-1">
                                     <div>
                                         <div class="font-semibold text-ink dark:text-gray-100">{{ $suppName }}</div>
                                         <div class="font-mono text-xs text-muted dark:text-gray-400">{{ $suppId }} · {{ $jenis === 'pbf' ? 'PBF' : 'Non-Medis' }} · {{ $tahun }}</div>
                                     </div>
                                     <x-secondary-button type="button" wire:click="tutupSupplier"><x-ikon nama="batal" /> Tutup</x-secondary-button>
                                 </div>
-                                <div class="flex-1 min-h-0 overflow-auto">
+                                <div class="flex-1 min-h-0 overflow-auto border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                                     {{-- Pola Kartu Stock: tanggal + jenis + keterangan satu kolom → Masuk/Keluar/Saldo tanpa gulir samping.
                                          Warna angka di span: .ds-table td menimpa warna utilitas di td. --}}
                                     <table class="ds-table ds-table-rapat">

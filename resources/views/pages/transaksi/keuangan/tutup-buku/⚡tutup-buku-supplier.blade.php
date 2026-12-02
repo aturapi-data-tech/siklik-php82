@@ -140,7 +140,7 @@ new class extends Component
 
     <div class="overflow-auto border shadow-sm max-h-[60vh] bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
         <table class="w-full min-w-full text-sm">
-            <thead class="sticky top-0 z-10 text-left text-muted bg-surface-soft dark:bg-gray-800 dark:text-gray-300">
+            <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                 <tr class="text-xs font-semibold tracking-wide uppercase">
                     <th class="px-4 py-2">Supplier</th>
                     <th class="px-3 py-2 text-right">Awal {{ $tahun }}</th>

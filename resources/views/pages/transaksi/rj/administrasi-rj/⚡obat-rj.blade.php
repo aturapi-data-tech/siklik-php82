@@ -575,16 +575,16 @@ new class extends Component {
         </div>
 
         {{-- TABEL DATA --}}
-        <div class="overflow-hidden bg-white border border-gray-200 lg:col-span-3 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+        <div class="space-y-2 lg:col-span-3">
+            <div class="flex items-center justify-between px-1">
                 <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Daftar Obat</h3>
                 <x-badge variant="gray">{{ count($rjObat) }} item</x-badge>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto border bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                 <table class="ds-table">
                     <thead
-                        class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
+                        class="text-left">
                         <tr>
                             <th>Obat</th>
                             <th class="text-right">Qty</th>

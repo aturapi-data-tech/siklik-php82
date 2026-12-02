@@ -612,11 +612,11 @@ new class extends Component {
 
                 <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto rounded-t-2xl">
                     {{-- Lebar kolom tetap (pola sirus): isi panjang membungkus di dalam kolomnya, tidak menggeser kolom lain. --}}
-                    <table class="w-full min-w-[1100px] text-base border-separate table-fixed border-spacing-y-3">
+                    <table class="w-full min-w-[1100px] text-base -mt-3 border-separate table-fixed border-spacing-y-3">
 
-                        <thead class="sticky top-0 z-10">
+                        <thead class="sticky top-0 z-10 [&_th]:px-4 [&_th]:py-3 [&_th]:bg-surface-card dark:[&_th]:bg-gray-800">
                             <tr
-                                class="text-sm font-semibold tracking-wide text-left text-gray-600 uppercase bg-white dark:bg-gray-900 dark:text-gray-300">
+                                class="font-semibold text-left uppercase text-caption-up text-muted dark:text-gray-300">
                                 <th class="px-4 py-3 w-[24%]">Pasien</th>
                                 <th class="px-4 py-3 w-[18%]">Poli</th>
                                 <th class="px-4 py-3 w-[17%]">Status Layanan</th>

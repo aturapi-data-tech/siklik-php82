@@ -348,35 +348,23 @@ new class extends Component {
                 {{-- KOLOM KANAN — daftar nota piutang --}}
                 <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                     @php $allChecked = $this->rjList->isNotEmpty() && $this->rjList->every(fn ($r) => $r->is_checked); @endphp
-                    <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-hairline dark:border-gray-700">
-                        <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">
-                            Nota Piutang RJ
-                            @if ($regNo)
-                                <span class="font-normal normal-case">({{ $this->summary['jumlah_checked'] }} dari {{ $this->summary['jumlah'] }} dipilih)</span>
-                            @endif
-                        </div>
-                        @if ($regNo)
-                            <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
-                                :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')" wireClick="toggleAllCekBayar" label="Centang semua nota" />
-                        @endif
-                    </div>
-
-                    <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
-                        <table class="ds-table">
+                    {{-- Tabel standar ds-table tanpa bilah judul; saklar "centang semua" di kepala kolom Pilih.
+                         Komponen tagihan diringkas di kolom Rincian (hanya yang bernilai) → tanpa gulir samping.
+                         Warna angka di span: .ds-table td menimpa warna utilitas di td. --}}
+                    <div class="flex-1 min-h-0 overflow-y-auto">
+                        <table class="ds-table ds-table-rapat">
                             <thead class="sticky top-0 z-10">
                                 <tr>
-                                    <th class="w-16">Pilih</th>
-                                    <th>RJ No</th>
-                                    <th>Tanggal</th>
-                                    <th class="text-right">Honor Dokter</th>
-                                    <th class="text-right">Obat</th>
-                                    <th class="text-right">Jasa Karyawan</th>
-                                    <th class="text-right">Jasa Medis</th>
-                                    <th class="text-right">Lab</th>
-                                    <th class="text-right">Radiologi</th>
-                                    <th class="text-right">Lain</th>
-                                    <th class="text-right">Adm/Poli</th>
-                                    <th class="text-right">Diskon</th>
+                                    <th class="w-16">
+                                        @if ($regNo && $this->rjList->isNotEmpty())
+                                            <x-toggle :current="$allChecked ? '1' : '0'" trueValue="1" falseValue="0"
+                                                :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')" wireClick="toggleAllCekBayar" />
+                                        @else
+                                            Pilih
+                                        @endif
+                                    </th>
+                                    <th>Kunjungan</th>
+                                    <th>Rincian</th>
                                     <th class="text-right">Total</th>
                                     <th class="text-right">Bayar</th>
                                     <th class="text-right">Sisa</th>
@@ -384,30 +372,38 @@ new class extends Component {
                             </thead>
                             <tbody>
                                 @forelse ($this->rjList as $row)
+                                    @php
+                                        $rincian = array_filter([
+                                            'Dokter' => $row->hn, 'Obat' => $row->obat, 'Jasa Karyawan' => $row->jk,
+                                            'Jasa Medis' => $row->jm, 'Lab' => $row->lab, 'Radiologi' => $row->rad,
+                                            'Lain' => $row->other, 'Adm/Poli' => $row->admin + $row->poli_price,
+                                        ], fn ($nilai) => (float) $nilai != 0);
+                                    @endphp
                                     <tr wire:key="piutang-rj-{{ $row->rj_no }}"
                                         class="{{ $row->is_checked ? 'bg-brand-green/5 dark:bg-brand-lime/10' : '' }}">
                                         <td>
                                             <x-toggle :current="$row->is_checked ? '1' : '0'" trueValue="1" falseValue="0"
                                                 :disabled="!auth()->user()?->can('keuangan.pembayaran-piutang-rj.tambah')" wireClick="toggleCekBayar({{ $row->rj_no }})" />
                                         </td>
-                                        <td class="ds-td-token whitespace-nowrap">{{ $row->rj_no }}</td>
-                                        <td class="whitespace-nowrap">{{ $row->rj_date_display }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->hn, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->obat, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->jk, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->jm, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->lab, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->rad, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->other, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right">{{ number_format($row->admin + $row->poli_price, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right text-rose-600">-{{ number_format($row->diskon, 0, ',', '.') }}</td>
+                                        <td class="whitespace-nowrap">
+                                            <div class="ds-td-token">RJ {{ $row->rj_no }}</div>
+                                            <div class="text-xs text-muted dark:text-gray-400">{{ $row->rj_date_display }}</div>
+                                        </td>
+                                        <td class="text-xs">
+                                            @foreach ($rincian as $nama => $nilai)
+                                                <span class="whitespace-nowrap">{{ $nama }} <span class="font-mono">{{ number_format($nilai, 0, ',', '.') }}</span></span>@if (!$loop->last)<span class="text-muted"> · </span>@endif
+                                            @endforeach
+                                            @if ((float) $row->diskon != 0)
+                                                <span class="text-muted"> · </span><span class="whitespace-nowrap text-rose-600 dark:text-rose-400">Diskon <span class="font-mono">-{{ number_format($row->diskon, 0, ',', '.') }}</span></span>
+                                            @endif
+                                        </td>
                                         <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->total, 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right text-emerald-700 dark:text-emerald-400">{{ number_format($row->bayar, 0, ',', '.') }}</td>
-                                        <td class="ds-td-strong ds-td-token text-right text-rose-700 dark:text-rose-300">{{ number_format($row->sisa, 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ number_format($row->bayar, 0, ',', '.') }}</span></td>
+                                        <td class="ds-td-strong ds-td-token text-right"><span class="text-rose-700 dark:text-rose-300">{{ number_format($row->sisa, 0, ',', '.') }}</span></td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="15" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                        <td colspan="6" class="px-6 py-16 text-center text-muted dark:text-gray-400">
                                             {{ $regNo ? 'Pasien ini tidak punya tagihan RJ berstatus piutang.' : 'Pilih pasien dulu untuk melihat daftar piutangnya.' }}
                                         </td>
                                     </tr>
@@ -416,10 +412,10 @@ new class extends Component {
                             @if ($this->rjList->isNotEmpty())
                                 <tfoot class="sticky bottom-0 z-10 font-semibold border-t text-body bg-surface-soft border-hairline dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700">
                                     <tr>
-                                        <td colspan="12" class="px-3 py-3 text-right">TOTAL</td>
+                                        <td colspan="3" class="px-3 py-3 text-right">TOTAL</td>
                                         <td class="ds-td-token text-right">{{ number_format($this->summary['tottotal'], 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right text-emerald-700 dark:text-emerald-400">{{ number_format($this->summary['totbayar'], 0, ',', '.') }}</td>
-                                        <td class="ds-td-token text-right text-rose-700 dark:text-rose-300">{{ number_format($this->summary['totsisa'], 0, ',', '.') }}</td>
+                                        <td class="ds-td-token text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ number_format($this->summary['totbayar'], 0, ',', '.') }}</span></td>
+                                        <td class="ds-td-token text-right"><span class="text-rose-700 dark:text-rose-300">{{ number_format($this->summary['totsisa'], 0, ',', '.') }}</span></td>
                                     </tr>
                                 </tfoot>
                             @endif

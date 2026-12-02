@@ -496,11 +496,11 @@ new class extends Component {
             {{-- TABLE --}}
             <div class="flex flex-col flex-1 min-h-0 bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                 <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto rounded-t-2xl">
-                    <table class="min-w-full text-base border-separate border-spacing-y-2">
+                    <table class="min-w-full text-base -mt-2 border-separate border-spacing-y-2">
 
-                        <thead class="sticky top-0 z-10">
+                        <thead class="sticky top-0 z-10 [&_th]:px-4 [&_th]:py-3 [&_th]:bg-surface-card dark:[&_th]:bg-gray-800">
                             <tr
-                                class="text-sm font-semibold tracking-wide text-left text-gray-600 uppercase dark:text-gray-300">
+                                class="font-semibold text-left uppercase text-caption-up text-muted dark:text-gray-300">
                                 <th>Pasien</th>
                                 <th>Poli / Dokter</th>
                                 <th>Status Layanan</th>

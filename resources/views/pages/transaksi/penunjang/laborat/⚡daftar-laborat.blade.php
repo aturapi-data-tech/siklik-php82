@@ -266,11 +266,11 @@ new class extends Component {
                 class="mt-4 bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
 
                 <div class="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-320px)] rounded-t-2xl">
-                    <table class="min-w-full text-base border-separate border-spacing-y-3">
+                    <table class="min-w-full text-base -mt-3 border-separate border-spacing-y-3">
 
-                        <thead class="sticky top-0 z-10">
+                        <thead class="sticky top-0 z-10 [&_th]:px-4 [&_th]:py-3 [&_th]:bg-surface-card dark:[&_th]:bg-gray-800">
                             <tr
-                                class="text-base font-semibold tracking-wide text-left text-gray-600 uppercase dark:text-gray-300">
+                                class="font-semibold text-left uppercase text-caption-up text-muted dark:text-gray-300">
                                 <th>No</th>
                                 <th>Pasien</th>
                                 <th>Tanggal / Layanan</th>

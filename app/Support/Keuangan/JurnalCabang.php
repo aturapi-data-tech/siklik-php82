@@ -41,6 +41,13 @@ final class JurnalCabang
     public const CONF_UANG_MUKA = '14';
 
     /**
+     * PPN nota penerimaan = (Σ detail setelah diskon kaskade − diskon nota) × rcv_ppn / 100 — rumus kolom TOTALPPN
+     * view SKVIEW_RCVHDRS, ditulis langsung supaya jurnal/arus kas tidak membaca view (2026-12-02). Join supplier
+     * (b) dipertahankan seperti view: nota tanpa supplier master tidak ikut.
+     */
+    private const RCV_TOTAL_PPN = '((select sum((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0)-(((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0))*(nvl(dtl_persen1,0)/100))-nvl(dtl_diskon1,0)) from sktxn_rcvdtls z where z.rcv_no=a.rcv_no)-nvl(a.rcv_diskon,0))*nvl(a.rcv_ppn,0)/100';
+
+    /**
      * 'sumber' (opsional, hanya cabang 'WEB') = cabang tanpa padanan di view 6i; siklik:verif-jurnal mengecualikannya.
      *
      * @return list<array{sumber?:string,label:string,akun:string,akunLawan:string,tanggal:string,debit:string,kredit:string,from:string,where:string}>
@@ -236,19 +243,19 @@ final class JurnalCabang
                 'akunLawan' => 'conf:13',
                 'tanggal'   => 'RCV_date',
                 'debit'     => '0',
-                'kredit'    => 'nvl(totalppn,0)',
-                'from'      => 'SKVIEW_RCVHDRS a',
-                'where'     => 'RCV_status in (\'H\',\'L\')',
+                'kredit'    => 'nvl('.self::RCV_TOTAL_PPN.',0)',
+                'from'      => 'SKTXN_RCVHDRS a, SKMST_SUPPLIERS b',
+                'where'     => 'a.supp_id=b.supp_id and RCV_status in (\'H\',\'L\')',
             ],
             [
                 'label'     => '\'RCV PPN TOTAL TRANSAKSI\'',
                 'akun'      => 'conf:13',
                 'akunLawan' => 'conf:8',
                 'tanggal'   => 'RCV_date',
-                'debit'     => 'nvl(totalppn,0)',
+                'debit'     => 'nvl('.self::RCV_TOTAL_PPN.',0)',
                 'kredit'    => '0',
-                'from'      => 'SKVIEW_RCVHDRS a',
-                'where'     => 'RCV_status in (\'H\',\'L\') and nvl(totalppn,0)>0',
+                'from'      => 'SKTXN_RCVHDRS a, SKMST_SUPPLIERS b',
+                'where'     => 'a.supp_id=b.supp_id and RCV_status in (\'H\',\'L\') and nvl('.self::RCV_TOTAL_PPN.',0)>0',
             ],
             [
                 // Keterangan petugas ikut dalam kurung (pola BAYAR RJ): rekap per jenis tetap 'CASH OUT' (2 kata pertama).

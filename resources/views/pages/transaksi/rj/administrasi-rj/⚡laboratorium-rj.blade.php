@@ -89,8 +89,8 @@ new class extends Component {
         </div>
     @endif
 
-    <div class="overflow-hidden bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+    <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
             <div>
                 <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Daftar Laboratorium</h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Tarif dikirim dari modul Laboratorium — tambah,
@@ -99,10 +99,10 @@ new class extends Component {
             <x-badge variant="gray">{{ count($rjLab) }} item</x-badge>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto border bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
             <table class="ds-table">
                 <thead
-                    class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
+                    class="text-left">
                     <tr>
                         <th>No. Lab</th>
                         <th>Keterangan</th>

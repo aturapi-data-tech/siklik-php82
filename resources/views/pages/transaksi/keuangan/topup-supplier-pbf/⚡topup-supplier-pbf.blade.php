@@ -54,7 +54,8 @@ new class extends Component {
     public string  $cariRekap  = '';
     /** false = hanya supplier yang saldonya masih ada / bertransaksi; true = semua supplier. */
     public bool    $rekapSemua = false;
-    /** Tahun rekap (pola saldo kas): saldo awal 1 Jan → mutasi tahun itu → saldo akhir. */
+    /** Tahun rekap = tahun berjalan (tanpa pilihan; riwayat tahun lalu lewat Kartu DP Supplier). */
+    #[\Livewire\Attributes\Locked]
     public int     $tahunRekap = 0;
 
     public array $renderVersions = [];
@@ -523,20 +524,14 @@ new class extends Component {
                         $rekap = $this->rekapSaldo;
                         $totalRekap = collect($rekap);
                     @endphp
-                    <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-hairline dark:border-gray-700">
+                    <div class="flex flex-col flex-1 min-w-0 min-h-0 gap-3">
+                        {{-- Judul & parameter di luar bingkai — bingkai hanya berisi tabel (standar) --}}
+                        <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">
                                 Rekap Saldo DP Supplier PBF {{ $tahunRekap }}
                                 <span class="font-normal normal-case">({{ count($rekap) }} supplier{{ $tahunRekap === (int) now()->year ? ', s.d. hari ini' : '' }})</span>
                             </div>
                             <div class="flex items-center gap-3 flex-nowrap">
-                                <div class="w-24 shrink-0">
-                                    <x-select-input wire:model.live="tahunRekap" class="text-sm" title="Tahun rekap">
-                                        @for ($th = (int) now()->year; $th >= 2020; $th--)
-                                            <option value="{{ $th }}">{{ $th }}</option>
-                                        @endfor
-                                    </x-select-input>
-                                </div>
                                 <div class="w-44 shrink-0">
                                     <x-text-input type="text" wire:model.live.debounce.400ms="cariRekap"
                                         placeholder="Cari supplier..." class="text-sm" />
@@ -546,7 +541,7 @@ new class extends Component {
                             </div>
                         </div>
 
-                        <div class="flex-1 min-h-0 overflow-auto">
+                        <div class="flex-1 min-h-0 overflow-auto border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                             <table class="ds-table">
                                 <thead class="sticky top-0 z-10">
                                     <tr>
@@ -602,10 +597,10 @@ new class extends Component {
                         </div>
                     </div>
                 @else
-                    <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                        {{-- Ringkasan saldo DP — satu baris ringkas di atas riwayat --}}
+                    <div class="flex flex-col flex-1 min-w-0 min-h-0 gap-3">
+                        {{-- Ringkasan saldo DP & judul di luar bingkai — bingkai hanya berisi tabel (standar) --}}
                         @php $rk = $this->ringkasan; @endphp
-                        <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-2.5 text-sm border-b border-hairline bg-surface-soft dark:bg-gray-800/60 dark:border-gray-700">
+                        <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-2.5 text-sm border rounded-2xl border-hairline bg-canvas dark:bg-gray-900 dark:border-gray-700">
                             <span class="text-muted dark:text-gray-400">Disetor
                                 <span class="ml-1 font-mono font-medium text-body dark:text-gray-200">Rp {{ number_format($rk['setor'], 0, ',', '.') }}</span></span>
                             <span class="text-muted dark:text-gray-400">Terpakai
@@ -617,11 +612,9 @@ new class extends Component {
                             <span class="text-muted dark:text-gray-400">Saldo DP
                                 <span class="ml-1 font-mono text-base font-bold {{ $rk['saldo'] < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-brand-green dark:text-brand-lime' }}">Rp {{ number_format($rk['saldo'], 0, ',', '.') }}</span></span>
                         </div>
-                        <div class="px-5 py-3 border-b border-hairline dark:border-gray-700">
-                            <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">Riwayat Setor, Pemakaian &amp; Opname DP</div>
-                        </div>
+                        <div class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-300">Riwayat Setor, Pemakaian &amp; Opname DP</div>
 
-                        <div class="flex-1 min-h-0 overflow-auto">
+                        <div class="flex-1 min-h-0 overflow-auto border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                             <table class="ds-table">
                                 <thead class="sticky top-0 z-10">
                                     <tr>

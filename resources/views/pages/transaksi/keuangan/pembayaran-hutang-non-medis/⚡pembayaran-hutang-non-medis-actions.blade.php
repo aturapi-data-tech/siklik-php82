@@ -828,15 +828,15 @@ new class extends Component {
 
                     <div class="space-y-4">
                         {{-- Nota yang akan dibayar --}}
-                        <div class="overflow-hidden border border-hairline rounded-2xl bg-canvas dark:bg-gray-900 dark:border-gray-700">
-                            <div class="px-4 py-3 border-b border-hairline dark:border-gray-700">
+                        <div class="space-y-2">
+                            <div class="px-1">
                                 <h3 class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-400">
                                     Nota yang diproses ({{ count($baris) }}) — urut klik
                                 </h3>
                             </div>
-                            <div class="overflow-x-auto overflow-y-auto max-h-[40vh]">
+                            <div class="overflow-x-auto overflow-y-auto border border-hairline rounded-2xl bg-canvas dark:bg-gray-900 dark:border-gray-700 max-h-[40vh]">
                                 <table class="w-full text-sm">
-                                    <thead class="sticky top-0 z-10 text-left text-muted bg-surface-soft dark:bg-gray-800 dark:text-gray-300">
+                                    <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                                         <tr>
                                             <th class="w-12 px-4 py-2 font-semibold text-center">#</th>
                                             <th class="px-4 py-2 font-semibold">No Nota</th>
@@ -882,8 +882,8 @@ new class extends Component {
                         </div>
 
                         {{-- Riwayat pembayaran nota terpilih --}}
-                        <div class="overflow-hidden border border-hairline rounded-2xl bg-canvas dark:bg-gray-900 dark:border-gray-700">
-                            <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-hairline dark:border-gray-700">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2 px-1">
                                 <h3 class="text-sm font-semibold tracking-wide uppercase text-muted dark:text-gray-400">
                                     Riwayat Pembayaran{{ $notaDipilih ? ' — Nota ' . $notaDipilih : '' }}
                                 </h3>
@@ -891,9 +891,9 @@ new class extends Component {
                                     <x-badge variant="gray">{{ count($riwayatBayar) }} pembayaran</x-badge>
                                 @endif
                             </div>
-                            <div class="overflow-x-auto overflow-y-auto max-h-[30vh]">
+                            <div class="overflow-x-auto overflow-y-auto border border-hairline rounded-2xl bg-canvas dark:bg-gray-900 dark:border-gray-700 max-h-[30vh]">
                                 <table class="w-full text-sm">
-                                    <thead class="sticky top-0 z-10 text-left text-muted bg-surface-soft dark:bg-gray-800 dark:text-gray-300">
+                                    <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                                         <tr>
                                             <th class="px-4 py-2 font-semibold">Tanggal</th>
                                             <th class="px-4 py-2 font-semibold">Cara Bayar</th>

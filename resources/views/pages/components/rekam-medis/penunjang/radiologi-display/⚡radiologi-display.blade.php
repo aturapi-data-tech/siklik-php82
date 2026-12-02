@@ -191,7 +191,7 @@ new class extends Component {
                             <div class="mb-2 overflow-hidden shadow sm:rounded-lg">
                                 <table class="w-full text-sm text-left text-gray-500 table-auto dark:text-gray-400">
                                     <thead
-                                        class="text-sm text-gray-700 uppercase bg-gray-100 dark:bg-gray-700 dark:text-gray-400">
+                                        class="font-semibold uppercase text-caption-up text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                                         <tr>
                                             <th scope="col" class="px-4 py-3">
                                                 <div class="flex items-center space-x-2">

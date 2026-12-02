@@ -113,8 +113,9 @@ new class extends Component {
 
             {{-- BODY --}}
             <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
-                <div class="overflow-hidden bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                {{-- Filter & jumlah di luar bingkai — bingkai hanya berisi tabel (standar) --}}
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                         <div class="flex items-center gap-1">
                             @php
                                 $tabs = ['' => 'Semua', 'ADMIN' => 'Administrasi', 'MR' => 'Rekam Medis'];
@@ -131,9 +132,9 @@ new class extends Component {
                         </div>
                         <x-badge variant="gray">{{ count($adminLogs) }} entri</x-badge>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto border bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                         <table class="ds-table">
-                            <thead class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
+                            <thead class="text-left">
                                 <tr>
                                     <th>Tanggal</th>
                                     <th>Kategori</th>
