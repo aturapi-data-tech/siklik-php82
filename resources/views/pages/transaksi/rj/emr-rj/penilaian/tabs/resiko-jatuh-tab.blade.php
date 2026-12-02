@@ -64,7 +64,7 @@
                                         {{ $formEntryResikoJatuh['resikoJatuh']['kategoriResiko'] }}
                                     </span>
                                 @endif
-                                <span class="text-xs text-gray-400">Interpretasi: &lt;25 Rendah | 25–44 Sedang | ≥45
+                                <span class="text-sm text-gray-400">Interpretasi: &lt;25 Rendah | 25–44 Sedang | ≥45
                                     Tinggi</span>
                             </div>
                             <div class="grid grid-cols-1 gap-3">
@@ -108,7 +108,7 @@
                                         {{ $formEntryResikoJatuh['resikoJatuh']['kategoriResiko'] }}
                                     </span>
                                 @endif
-                                <span class="text-xs text-gray-400">Interpretasi: &lt;12 Rendah | 12–15 Sedang | ≥16
+                                <span class="text-sm text-gray-400">Interpretasi: &lt;12 Rendah | 12–15 Sedang | ≥16
                                     Tinggi</span>
                             </div>
                             <div class="grid grid-cols-1 gap-3">

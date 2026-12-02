@@ -269,7 +269,7 @@ new class extends Component {
             </div>
 
             {{-- BODY --}}
-            <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
+            <div class="flex-1 px-4 py-4 text-base bg-gray-50/70 dark:bg-gray-950/20">
                 <div class="max-w-full mx-auto">
                     <div
                         class="p-4 space-y-6 bg-white border border-gray-200 shadow-sm rounded-2xl dark:bg-gray-900 dark:border-gray-700">
@@ -281,8 +281,9 @@ new class extends Component {
                                 wire:key="emr-rj-display-pasien-rj-{{ $rjNo }}" />
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2">
-
+                        {{-- Tata letak sirus (emr-rj-isi): baris 1 S | O; baris 2 kelompok A | P dengan N di bawahnya
+                             (2/3) + R di kanan (1/3). --}}
+                        <div class="grid grid-cols-2 gap-2">
                             {{-- S — ANAMNESA --}}
                             <div>
                                 <x-emr.judul-soap huruf="S" judul="Subjective — Anamnesa" />
@@ -296,32 +297,32 @@ new class extends Component {
                                 <livewire:pages::transaksi.rj.emr-rj.pemeriksaan.rm-pemeriksaan-rj-actions :rjNo="$rjNo"
                                     wire:key="pemeriksaan-rj-{{ $rjNo }}" />
                             </div>
-
-                            {{-- N — PENILAIAN --}}
-                            <div>
-                                <x-emr.judul-soap huruf="N" judul="Penilaian — Nyeri / Risiko Jatuh / Gizi" />
-                                <livewire:pages::transaksi.rj.emr-rj.penilaian.rm-penilaian-rj-actions :rjNo="$rjNo"
-                                    wire:key="penilaian-rj-{{ $rjNo }}" />
-                            </div>
                         </div>
 
-
                         <div class="grid grid-cols-3 gap-2">
-                            {{-- A — DIAGNOSA --}}
-                            <div>
-                                <x-emr.judul-soap huruf="A" judul="Assessment — Diagnosis" />
-                                <livewire:pages::transaksi.rj.emr-rj.diagnosa.rm-diagnosa-rj-actions :rjNo="$rjNo"
-                                    wire:key="diagnosa-rj-{{ $rjNo }}" />
+                            {{-- KELOMPOK A | P, N di bawahnya --}}
+                            <div class="grid grid-cols-2 col-span-2 gap-2 content-start">
+                                {{-- A — DIAGNOSA --}}
+                                <div>
+                                    <x-emr.judul-soap huruf="A" judul="Assessment — Diagnosis" />
+                                    <livewire:pages::transaksi.rj.emr-rj.diagnosa.rm-diagnosa-rj-actions :rjNo="$rjNo"
+                                        wire:key="diagnosa-rj-{{ $rjNo }}" />
+                                </div>
+
+                                {{-- P — PERENCANAAN --}}
+                                <div>
+                                    <x-emr.judul-soap huruf="P" judul="Plan — Perencanaan" />
+                                    <livewire:pages::transaksi.rj.emr-rj.perencanaan.rm-perencanaan-rj-actions :rjNo="$rjNo"
+                                        wire:key="perencanaan-rj-{{ $rjNo }}" />
+                                </div>
+
+                                {{-- N — PENILAIAN (di bawah A | P, selebar keduanya) --}}
+                                <div class="col-span-2">
+                                    <x-emr.judul-soap huruf="N" judul="Penilaian — Nyeri / Risiko Jatuh / Gizi" />
+                                    <livewire:pages::transaksi.rj.emr-rj.penilaian.rm-penilaian-rj-actions :rjNo="$rjNo"
+                                        wire:key="penilaian-rj-{{ $rjNo }}" />
+                                </div>
                             </div>
-
-                            {{-- P — PERENCANAAN --}}
-                            <div>
-                                <x-emr.judul-soap huruf="P" judul="Plan — Perencanaan" />
-                                <livewire:pages::transaksi.rj.emr-rj.perencanaan.rm-perencanaan-rj-actions :rjNo="$rjNo"
-                                    wire:key="perencanaan-rj-{{ $rjNo }}" />
-                            </div>
-
-
 
                             {{-- R — REKAM MEDIS (riwayat kunjungan, copy resep) --}}
                             <div>

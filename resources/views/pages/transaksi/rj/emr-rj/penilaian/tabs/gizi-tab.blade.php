@@ -61,7 +61,7 @@
                                     {{ $formEntryGizi['gizi']['kategoriGizi'] }}
                                 </span>
                             @endif
-                            <span class="text-xs text-gray-400">Interpretasi: Skor ≥2 = Berisiko Malnutrisi</span>
+                            <span class="text-sm text-gray-400">Interpretasi: Skor ≥2 = Berisiko Malnutrisi</span>
                         </div>
                         <div class="grid grid-cols-1 gap-3">
                             @foreach ($skriningGiziAwalOptions as $key => $options)

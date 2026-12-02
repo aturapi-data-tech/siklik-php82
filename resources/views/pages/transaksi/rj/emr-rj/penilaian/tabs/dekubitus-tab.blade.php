@@ -44,7 +44,7 @@
                                         {{ $katForm }}
                                     </span>
                                 @endif
-                                <span class="text-xs text-gray-400">Interpretasi: ≤12 Sangat Tinggi | 13–14 Tinggi |
+                                <span class="text-sm text-gray-400">Interpretasi: ≤12 Sangat Tinggi | 13–14 Tinggi |
                                     15–18 Sedang | ≥19 Rendah</span>
                             </div>
                             <div class="grid grid-cols-1 gap-3">

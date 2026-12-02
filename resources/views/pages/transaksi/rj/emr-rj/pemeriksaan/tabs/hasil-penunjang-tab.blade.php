@@ -2,7 +2,7 @@
 
     {{-- ── TAB NAV ──────────────────────────────────────────────── --}}
     <div class="border-b border-gray-200 dark:border-gray-700 mb-4">
-        <ul class="flex flex-wrap -mb-px text-xs font-medium text-gray-500 dark:text-gray-400">
+        <ul class="flex flex-wrap -mb-px text-sm font-medium text-gray-500 dark:text-gray-400">
 
             <li class="mr-2">
                 <button type="button" @click="activeTab = 'laboratorium'"

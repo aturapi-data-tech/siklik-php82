@@ -72,7 +72,7 @@
                 @if ($formEntryNyeri['nyeri']['nyeri'] === 'Ya' && $formEntryNyeri['nyeri']['nyeriMetode']['nyeriMetode'] === 'NRS')
                     <x-border-form :title="__('Numeric Rating Scale (NRS)')" :align="__('start')" :bgcolor="__('bg-white')">
                         <div class="mt-4 space-y-3">
-                            <p class="text-xs text-gray-400">Interpretasi: 0 Tidak Nyeri | 1–3 Ringan | 4–6 Sedang |
+                            <p class="text-sm text-gray-400">Interpretasi: 0 Tidak Nyeri | 1–3 Ringan | 4–6 Sedang |
                                 7–10 Berat</p>
                             <div>
                                 <x-input-label value="Skor NRS (0–10)" :required="true" />
@@ -89,7 +89,7 @@
                 @if ($formEntryNyeri['nyeri']['nyeri'] === 'Ya' && $formEntryNyeri['nyeri']['nyeriMetode']['nyeriMetode'] === 'VAS')
                     <x-border-form :title="__('Visual Analog Scale (VAS)')" :align="__('start')" :bgcolor="__('bg-white')">
                         <div class="mt-4 space-y-3">
-                            <p class="text-xs text-gray-400">Interpretasi: 0 Tidak Nyeri | 1–3 Ringan | 4–6 Sedang |
+                            <p class="text-sm text-gray-400">Interpretasi: 0 Tidak Nyeri | 1–3 Ringan | 4–6 Sedang |
                                 7–10 Berat</p>
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($formEntryNyeri['nyeri']['nyeriMetode']['dataNyeri'] as $opt)
@@ -110,7 +110,7 @@
                 @if ($formEntryNyeri['nyeri']['nyeri'] === 'Ya' && $formEntryNyeri['nyeri']['nyeriMetode']['nyeriMetode'] === 'FLACC')
                     <x-border-form :title="__('FLACC Scale')" :align="__('start')" :bgcolor="__('bg-white')">
                         <div class="mt-4 space-y-4">
-                            <p class="text-xs text-gray-400">Interpretasi: 0 Santai | 1–3 Ketidaknyamanan ringan | 4–6
+                            <p class="text-sm text-gray-400">Interpretasi: 0 Santai | 1–3 Ketidaknyamanan ringan | 4–6
                                 Nyeri sedang | 7–10 Nyeri berat</p>
                             @foreach ($formEntryNyeri['nyeri']['nyeriMetode']['dataNyeri'] as $category => $items)
                                 <div>
@@ -141,10 +141,10 @@
                     <x-border-form :title="__($formEntryNyeri['nyeri']['nyeriMetode']['nyeriMetode'])" :align="__('start')" :bgcolor="__('bg-white')">
                         <div class="mt-4 space-y-3">
                             @if ($formEntryNyeri['nyeri']['nyeriMetode']['nyeriMetode'] === 'BPS')
-                                <p class="text-xs text-gray-400">Interpretasi: 3 Tidak Nyeri | 4–6 Nyeri Ringan | 7–9
+                                <p class="text-sm text-gray-400">Interpretasi: 3 Tidak Nyeri | 4–6 Nyeri Ringan | 7–9
                                     Nyeri Sedang | 10–12 Nyeri Berat</p>
                             @else
-                                <p class="text-xs text-gray-400">Interpretasi: 0–2 Tidak Nyeri | 3–4 Nyeri Ringan | 5–6
+                                <p class="text-sm text-gray-400">Interpretasi: 0–2 Tidak Nyeri | 3–4 Nyeri Ringan | 5–6
                                     Nyeri Sedang | 7 Nyeri Berat</p>
                             @endif
                             <div>

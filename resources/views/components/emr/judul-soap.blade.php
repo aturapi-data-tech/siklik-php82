@@ -12,6 +12,6 @@
     ][$huruf] ?? ['bg-gray-100 border-gray-200', 'text-gray-700'];
 @endphp
 <div {{ $attributes->merge(['class' => 'mb-2 p-2 flex items-center gap-2 rounded-t-lg border ' . $warna[0]]) }}>
-    <span class="inline-flex items-center justify-center w-7 h-7 text-sm font-bold bg-white rounded-full dark:bg-gray-900 {{ $warna[1] }}">{{ $huruf }}</span>
-    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ $judul }}</span>
+    <span class="inline-flex items-center justify-center w-8 h-8 text-base font-bold bg-white rounded-full dark:bg-gray-900 {{ $warna[1] }}">{{ $huruf }}</span>
+    <span class="text-base font-semibold text-gray-700 dark:text-gray-200">{{ $judul }}</span>
 </div>
