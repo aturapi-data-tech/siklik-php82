@@ -725,6 +725,10 @@ new class extends Component {
             <div class="p-3 text-sm border rounded-lg bg-green-50 border-green-200 text-green-700">
                 Status: <strong>Selesai</strong> — Hasil laboratorium sudah tersimpan dan terkunci.
             </div>
+        @elseif ($labStatus === 'F')
+            <div class="p-3 text-sm border rounded-lg bg-red-50 border-red-200 text-red-700">
+                Status: <strong>Dibatalkan</strong> — Order lab ini sudah dibatalkan dan tidak diproses.
+            </div>
         @endif
 
         {{-- ITEM PICKER GRID (hanya tampil saat P) --}}

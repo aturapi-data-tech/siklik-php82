@@ -7,9 +7,10 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Http\Traits\Txn\Rj\EmrRJTrait;
 
 new class extends Component {
-    use WithRenderVersioningTrait;
+    use WithRenderVersioningTrait, EmrRJTrait;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['lab-actions-modal'];
@@ -22,6 +23,10 @@ new class extends Component {
     public string $activeTab = 'PemeriksaanLab'; // PemeriksaanLab | PemeriksaanLuar | Obat
     #[Locked] // diisi server; status di dalamnya menentukan aksi yang boleh
     public array $headerData = [];
+
+    /** Alasan tombol batal dimatikan (kunjungan induk sudah lunas/batal) — '' = boleh. Guard sesungguhnya tetap di method batal. */
+    #[Locked]
+    public string $indukTerkunciAlasan = '';
 
     // -- Tab Badge Counts --
     public int $countDtl = 0;
@@ -109,6 +114,43 @@ new class extends Component {
             ->first();
 
         $this->headerData = $header ? (array) $header : [];
+        $this->indukTerkunciAlasan = $this->alasanIndukTerkunci(
+            strtoupper($this->headerData['status_rjri'] ?? ''),
+            $this->headerData['ref_no'] ?? null
+        );
+    }
+
+    /* =======================
+     | KUNJUNGAN INDUK TERKUNCI (pola sirus evaluasiIndukTerkunci) — biaya lab tak boleh ditarik/ditambah
+     | lagi bila kunjungan RJ sudah lunas (L), dibatalkan (F), atau ditransfer (I). Dipakai tombol (UX)
+     | DAN method batal (guard).
+     * ======================= */
+    private function alasanIndukTerkunci(string $statusRjri, $refNo): string
+    {
+        if ($statusRjri !== 'RJ' || empty($refNo)) {
+            return '';
+        }
+
+        return match (DB::table('sktxn_rjhdrs')->where('rj_no', $refNo)->value('rj_status')) {
+            'L' => 'Tidak bisa dibatalkan — kunjungan RJ sudah dibayar. Batalkan dulu pembayarannya di kasir.',
+            'F' => 'Tidak bisa dibatalkan — kunjungan RJ sudah dibatalkan.',
+            'I' => 'Tidak bisa dibatalkan — kunjungan RJ ditransfer ke rawat inap.',
+            default => '',
+        };
+    }
+
+    /* =======================
+     | JEJAK AUDIT ke Log Aktivitas kunjungan induk (pola sirus logKeParent). Panggil DI DALAM transaksi.
+     | Kategori MR (aksi layanan penunjang). Diam bila bukan RJ / induk tak diketahui.
+     * ======================= */
+    private function logKeParent(string $statusRjri, $refNo, string $keterangan): void
+    {
+        if ($statusRjri !== 'RJ' || empty($refNo)) {
+            return;
+        }
+
+        $this->lockRJRow((int) $refNo);
+        $this->appendAdminLogRJ((int) $refNo, $keterangan, 'MR');
     }
 
     /* =======================
@@ -309,6 +351,9 @@ new class extends Component {
                     DB::table('sktxn_checkuphdrs')
                         ->where('checkup_no', $this->checkupNo)
                         ->update($updateData);
+
+                    $this->logKeParent($statusRjri, $refNo, 'Lab ' . $this->checkupNo . ' diproses administrasi — biaya Rp '
+                        . number_format($totalLabPrice, 0, ',', '.') . ' masuk tagihan');
                 });
 
                 $this->loadHeader();
@@ -391,6 +436,8 @@ new class extends Component {
                     DB::table('sktxn_checkuphdrs')
                         ->where('checkup_no', $this->checkupNo)
                         ->update($updateData);
+
+                    $this->logKeParent(strtoupper($hdr->status_rjri ?? ''), $hdr->ref_no, 'Hasil lab ' . $this->checkupNo . ' disimpan (selesai)');
                 });
 
                 $this->loadHeader();
@@ -422,7 +469,7 @@ new class extends Component {
     }
 
     /* =======================
-     | BATALKAN TRANSAKSI (H/C -> F)
+     | BATALKAN TRANSAKSI (H/C -> P, biaya ditarik dari tagihan)
      * ======================= */
     #[Authorize('transaksi.penunjang.laborat.batal')]
     public function batalkanTransaksi(): void
@@ -460,18 +507,12 @@ new class extends Component {
                 $statusRjri = strtoupper($hdr->status_rjri ?? '');
                 $refNo = $hdr->ref_no;
 
-                // Cek status transaksi induk (RJ/UGD/RI)
+                // Kunjungan induk sudah lunas/batal/transfer → biaya lab tak boleh ditarik lagi.
+                $alasan = $this->alasanIndukTerkunci($statusRjri, $refNo);
+                if ($alasan !== '') {
+                    throw new \RuntimeException($alasan);
+                }
                 if ($statusRjri === 'RJ' && $refNo) {
-                    $rjStatus = DB::table('sktxn_rjhdrs')->where('rj_no', $refNo)->value('rj_status');
-                    if ($rjStatus === 'L') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi RJ sudah ditutup.');
-                    }
-                    if ($rjStatus === 'F') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi RJ sudah dibatalkan.');
-                    }
-                    if ($rjStatus === 'I') {
-                        throw new \RuntimeException('Tidak bisa membatalkan, transaksi RJ ditransfer ke rawat inap.');
-                    }
                     // Hapus biaya lab dari RJ
                     DB::table('sktxn_rjlabs')->where('checkup_no', $this->checkupNo)->delete();
                 }
@@ -484,6 +525,9 @@ new class extends Component {
                         'waktu_masuk_pelayanan' => null,
                         'waktu_selesai_pelayanan' => null,
                     ]);
+
+                $this->logKeParent($statusRjri, $refNo, 'Lab ' . $this->checkupNo . ' dibatalkan dari status '
+                    . ($hdr->checkup_status === 'H' ? 'Selesai' : 'Proses') . ' — biaya ditarik dari tagihan, kembali ke Terdaftar');
             });
 
             $this->loadHeader();
@@ -491,6 +535,51 @@ new class extends Component {
             $this->loadSums();
             $this->dispatch('refresh-after-lab.saved');
             $this->dispatch('toast', type: 'success', message: 'Transaksi berhasil dibatalkan.');
+        } catch (\RuntimeException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+        } catch (\Exception $e) {
+            $this->dispatch('toast', type: 'error', message: 'Gagal membatalkan: ' . $e->getMessage());
+        }
+    }
+
+    /* =======================
+     | BATALKAN PENDAFTARAN (P -> F) — port sirus batalkanPendaftaran. Untuk order salah/dobel: di status
+     | Terdaftar belum ada biaya lab di tagihan, jadi cukup tandai F. Order F tak lagi mengunci kasir
+     | (checkLabPending hanya membaca P) dan disembunyikan dari rekam medis.
+     * ======================= */
+    #[Authorize('transaksi.penunjang.laborat.batal')]
+    public function batalkanPendaftaran(): void
+    {
+        if (($this->headerData['checkup_status'] ?? '') !== 'P') {
+            $this->dispatch('toast', type: 'error', message: 'Hanya order berstatus Terdaftar yang bisa dibatalkan di sini.');
+            return;
+        }
+
+        try {
+            DB::transaction(function () {
+                $hdr = DB::table('sktxn_checkuphdrs')->where('checkup_no', $this->checkupNo)->lockForUpdate()->first();
+
+                if (!$hdr) {
+                    throw new \RuntimeException('Data tidak ditemukan.');
+                }
+                if ($hdr->checkup_status !== 'P') {
+                    throw new \RuntimeException('Status sudah berubah, silakan refresh.');
+                }
+
+                $statusRjri = strtoupper($hdr->status_rjri ?? '');
+                $alasan = $this->alasanIndukTerkunci($statusRjri, $hdr->ref_no);
+                if ($alasan !== '') {
+                    throw new \RuntimeException($alasan);
+                }
+
+                DB::table('sktxn_checkuphdrs')->where('checkup_no', $this->checkupNo)->update(['checkup_status' => 'F']);
+
+                $this->logKeParent($statusRjri, $hdr->ref_no, 'Order lab ' . $this->checkupNo . ' dibatalkan (Terdaftar → Batal)');
+            });
+
+            $this->loadHeader();
+            $this->dispatch('refresh-after-lab.saved');
+            $this->dispatch('toast', type: 'success', message: 'Order lab ' . $this->checkupNo . ' dibatalkan.');
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
@@ -647,11 +736,13 @@ new class extends Component {
                                     'H' => 'Selesai',
                                     'C' => 'Proses',
                                     'P' => 'Terdaftar',
+                                    'F' => 'Dibatalkan',
                                     default => '-',
                                 };
                                 $stVariant = match($st) {
                                     'H' => 'success',
                                     'C' => 'warning',
+                                    'F' => 'danger',
                                     default => 'gray',
                                 };
                             @endphp
@@ -779,9 +870,26 @@ new class extends Component {
                     <div class="flex items-center gap-2">
                         @php $st = $headerData['checkup_status'] ?? ''; @endphp
 
-                        {{-- Batal (terpisah jauh dari tombol utama) --}}
-                        @if ($st === 'H' && auth()->user()?->can('transaksi.penunjang.laborat.batal'))
-                            <x-confirm-button variant="danger" action="batalkanTransaksi()"
+                        {{-- Batal (terpisah jauh dari tombol utama). Mati bila kunjungan induk sudah lunas/batal. --}}
+                        @php $bolehBatalLab = auth()->user()?->can('transaksi.penunjang.laborat.batal'); @endphp
+                        @if ($indukTerkunciAlasan !== '' && in_array($st, ['P', 'H'], true) && $bolehBatalLab)
+                            <span class="text-xs text-amber-700 dark:text-amber-400 max-w-xs">{{ $indukTerkunciAlasan }}</span>
+                        @endif
+
+                        @if ($st === 'P' && $bolehBatalLab)
+                            <x-confirm-button variant="danger" action="batalkanPendaftaran()" :disabled="$indukTerkunciAlasan !== ''"
+                                title="Batalkan Order Lab"
+                                message="Order lab ini ditandai Dibatalkan (untuk order salah/dobel). Belum ada biaya di tagihan, jadi tidak ada yang ditarik. Order batal tidak lagi mengunci pembayaran kasir dan tidak bisa diaktifkan kembali — buat order baru bila perlu."
+                                confirmText="Ya, batalkan order" cancelText="Batal"
+                                class="text-xs">
+                                <x-ikon nama="batal" /> Batalkan Order
+                            </x-confirm-button>
+
+                            <div class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+                        @endif
+
+                        @if ($st === 'H' && $bolehBatalLab)
+                            <x-confirm-button variant="danger" action="batalkanTransaksi()" :disabled="$indukTerkunciAlasan !== ''"
                                 title="Batalkan Transaksi"
                                 message="Biaya lab ditarik dari tagihan kunjungan dan status kembali ke Terdaftar (bisa diubah lalu diproses ulang). Hasil yang sudah diisi tetap tersimpan. Tidak bisa bila kunjungan sudah dibayar."
                                 confirmText="Ya, batalkan" cancelText="Batal"

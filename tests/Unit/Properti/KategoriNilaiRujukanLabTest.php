@@ -301,17 +301,35 @@ class KategoriNilaiRujukanLabTest extends TestCase
     }
 
     /**
-     * bakukanHasil idempoten untuk daftar kategori SEMBARANG (baris boleh tumpang tindih / wildcard).
+     * bakukanHasil idempoten untuk daftar kategori SEMBARANG (wildcard, baris angka, urutan bebas) yang
+     * lolos aturan master: tidak ada teks hasil persis yang dipakai dua baris (K::teksGanda).
      *
-     * TEMUAN (bergantung konfigurasi): bila sebuah kata muncul di dua baris, membakukan ulang hasil
-     * yang sudah baku bisa berpindah ke baris lain — mis. baris1 "A|POSITIF", baris2 "POSITIF|+":
-     * "+" → "POSITIF" → "A". Simpan ulang form hasil lab mengubah nilai yang sudah tersimpan.
+     * Dulu TEMUAN: bila sebuah kata muncul di dua baris, membakukan ulang bisa berpindah baris — mis.
+     * baris1 "(+", baris2 "+|A": "A" → "+" → "(+". Sejak 2 Des 2026 Master Laboratorium menolak
+     * konfigurasi seperti itu; data master saat itu tak punya satu pun item yang melanggar.
      */
-    #[\PHPUnit\Framework\Attributes\Group('temuan')]
+    /** Contoh temuan lama ditolak; kata sama di SATU baris & wildcard boleh. */
+    public function test_teks_ganda_contoh(): void
+    {
+        $baris = fn (string $teks) => ['nilaiTeks' => $teks];
+
+        $this->assertSame(['teks' => '+', 'barisPertama' => 0, 'barisKedua' => 1],
+            K::teksGanda([$baris('(+'), $baris('+|A')]));
+        $this->assertNotNull(K::teksGanda([$baris('A|POSITIF'), $baris('positif|+')]));
+        $this->assertNull(K::teksGanda([$baris('NEGATIF|NEG|-'), $baris('POSITIF|POS|+')]));
+        $this->assertNull(K::teksGanda([$baris('NEG|neg'), $baris('POS*'), $baris('POSITIF')]));
+        $this->assertNull(K::teksGanda([$baris(''), ['nilaiMin' => 1, 'nilaiMax' => 2]]));
+    }
+
     public function test_bakukan_hasil_idempoten_kategori_sembarang(): void
     {
         Acak::untukSetiap(self::N * 2, fn () => self::kasusAcak(), function (array $k) {
             [$hasil, $daftar] = $k;
+            if (K::teksGanda($daftar) !== null) {
+                $this->addToAssertionCount(1); // ditolak master — tak mungkin tersimpan
+
+                return;
+            }
             $sekali = K::bakukanHasil($hasil, $daftar);
             $this->assertSame($sekali, K::bakukanHasil($sekali, $daftar));
         });

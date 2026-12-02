@@ -102,6 +102,32 @@ class KategoriNilaiRujukanLab
         return preg_replace('/[\s()\[\]"\']+/u', '', mb_strtoupper($teks));
     }
 
+    /**
+     * Teks hasil persis (tanpa "*") yang dipakai DUA baris kategori berbeda, setelah normalisasi — atau null.
+     * Bila ada, bakukanHasil() tidak lagi idempoten: "A" → baris 2 → "+" → baris 1 → "(+)", jadi menyimpan
+     * ulang form hasil mengubah nilai yang sudah tersimpan. Master item menolak konfigurasi seperti ini.
+     *
+     * @return array{teks: string, barisPertama: int, barisKedua: int}|null indeks baris = kunci $kategoriList
+     */
+    public static function teksGanda(array $kategoriList): ?array
+    {
+        $pemilik = [];
+        foreach ($kategoriList as $indeks => $kategori) {
+            foreach (explode('|', (string) ($kategori['nilaiTeks'] ?? '')) as $alternatif) {
+                $baku = self::normalisasi($alternatif);
+                if ($baku === '' || str_contains($baku, '*')) {
+                    continue;
+                }
+                if (isset($pemilik[$baku]) && $pemilik[$baku] !== $indeks) {
+                    return ['teks' => trim($alternatif), 'barisPertama' => $pemilik[$baku], 'barisKedua' => $indeks];
+                }
+                $pemilik[$baku] = $indeks;
+            }
+        }
+
+        return null;
+    }
+
     /** Apakah hasil cocok dengan pola NILAI_TEKS ("A|B|C", "*" wildcard). */
     public static function cocokTeks(string $hasil, string $pola): bool
     {
