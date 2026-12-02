@@ -21,10 +21,24 @@ new class extends Component
     /** Tahun yang ditutup untuk tab Ringkasan (bawaan: tahun lalu). */
     public int $tahunRingkasan = 0;
 
+    /** Isian tahun (teks, bukan dropdown). */
+    public string $tahunRingkasanTeks = '';
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('keuangan.tutup-buku.lihat'), 403, 'Anda tidak memiliki akses ke Tutup Buku.');
         $this->tahunRingkasan = (int) now()->year - 1;
+        $this->tahunRingkasanTeks = (string) $this->tahunRingkasan;
+    }
+
+    /** Tahun diketik — dipakai bila 4 digit & dalam rentang 2020..tahun ini. */
+    public function updatedTahunRingkasanTeks(): void
+    {
+        $teks = $this->tahunRingkasanTeks;
+        if (preg_match('/^\d{4}$/', $teks) && (int) $teks >= 2020 && (int) $teks <= (int) now()->year) {
+            $this->tahunRingkasan = (int) $teks;
+            unset($this->ringkasan);
+        }
     }
 
     public function setTab(string $tab): void
@@ -35,30 +49,31 @@ new class extends Component
     }
 
     /**
-     * Ringkasan semua yang dipindahkan saldo akhir T → saldo awal T+1: jumlah baris Sama / Beda / Baru per bagian.
-     * Hanya membaca pratinjau (tidak menulis). Bagian "perlu diproses" bila ada Beda atau Baru.
+     * Ringkasan semua yang dipindahkan saldo akhir T → saldo awal T+1: jumlah baris per bagian + catatan bila ada
+     * yang perlu diperiksa dulu (stok minus / neraca tak seimbang). Hanya membaca pratinjau (tidak menulis).
      *
-     * @return list<array{tab: string, nama: string, isi: string, total: int, sama: int, beda: int, baru: int}>
+     * @return list<array{tab: string, nama: string, isi: string, total: int, catatan: string}>
      */
     #[Computed]
     public function ringkasan(): array
     {
-        $tahun = max(2020, min($this->tahunRingkasan, (int) now()->year - 1));
-        $hitung = fn (array $baris) => [
-            'total' => count($baris),
-            'sama' => count(array_filter($baris, fn ($b) => $b['status'] === 'sama')),
-            'beda' => count(array_filter($baris, fn ($b) => $b['status'] === 'beda')),
-            'baru' => count(array_filter($baris, fn ($b) => $b['status'] === 'baru')),
-        ];
-        // Baris akun tidak membawa status — diturunkan dengan pembanding yang sama dengan tab Saldo Akun.
-        $akun = array_map(fn ($b) => ['status' => !$b['ada'] ? 'baru' : (TutupBukuAkun::sama($b['lama'], $b['baru']) ? 'sama' : 'beda')],
-            TutupBukuAkun::pratinjau($tahun));
+        $tahun = max(2020, min($this->tahunRingkasan, (int) now()->year));
+        $akun = collect(TutupBukuAkun::pratinjau($tahun));
+        $selisihDK = $akun->where('dk', 'D')->sum('baru') - $akun->where('dk', 'K')->sum('baru');
+        $stok = function (string $jenis) use ($tahun) {
+            $baris = TutupBukuStok::pratinjau($jenis, $tahun);
+            $minus = count(array_filter($baris, fn ($b) => $b['whBaru'] < 0));
+
+            return ['total' => count($baris), 'catatan' => $minus > 0 ? "{$minus} produk saldo akhirnya minus" : ''];
+        };
 
         return [
-            ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan'] + $hitung($akun),
-            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun)),
-            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun)),
-            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier'] + $hitung(TutupBukuSupplier::pratinjau($tahun)),
+            ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan',
+                'total' => $akun->count(), 'catatan' => abs($selisihDK) >= 1 ? 'Debit − Kredit belum seimbang: '.number_format($selisihDK, 0, ',', '.') : ''],
+            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP'] + $stok(TutupBukuStok::JENIS_MEDIS),
+            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis'] + $stok(TutupBukuStok::JENIS_NON_MEDIS),
+            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier',
+                'total' => count(TutupBukuSupplier::pratinjau($tahun)), 'catatan' => ''],
         ];
     }
 };
@@ -87,10 +102,9 @@ new class extends Component
                     <li>Jalankan awal Januari untuk tahun yang baru berakhir, urutan bebas: Saldo Akun, Stok, Hutang Supplier.</li>
                     <li>Rumus sama dengan form Oracle "Proses Stock Awal Tahun" (tktxn_pros_001), jadi hasilnya tidak bentrok bila sebagian masih ditutup dari Forms.</li>
                     <li><strong>Saldo Akun</strong>: akun neraca = saldo awal + debit − kredit setahun (akun K: + kredit − debit). Laba (rugi) tahun itu (Σ pendapatan − beban, termasuk HPP) masuk ke akun <strong>LABA BERJALAN</strong> (konfigurasi akun no. 10), sama seperti view neraca Forms.</li>
-                    <li><strong>Stok</strong>: semua produk master, saldo awal + mutasi kartu stok gudang setahun. HPP baris baru = harga beli master saat diproses; HPP baris yang sudah ada dipertahankan.</li>
+                    <li><strong>Stok</strong>: semua produk master, saldo awal + masuk − keluar kartu stok gudang setahun. Saldo akhir <strong>minus</strong> berarti ada barang keluar tanpa penerimaan tercatat — betulkan penerimaan atau lakukan stock opname dulu.</li>
                     <li><strong>Hutang</strong>: saldo awal + total nota penerimaan − pembayaran hutang setahun, per supplier. Ikut disimpan <strong>saldo DP</strong>: DP awal + setor − dipakai bayar (opname DP dihitung terpisah), supaya saldo DP tahun depan tidak menghitung ulang semua tahun.</li>
-                    <li><strong>Status</strong>: Sama = baris tahun depan sudah sesuai · Beda = sudah ada tapi lain (koreksi manual / transaksi berubah setelah tutup buku) · Baru = belum ada.</li>
-                    <li>Default baris <em>Beda</em> TIDAK ditimpa (Saldo Akun &amp; Stok) — nyalakan "Timpa" hanya bila yakin hitungan ulang yang benar. Angka lama dicatat di log.</li>
+                    <li>Tiap tab menampilkan <strong>Saldo Awal · Masuk/Debit · Keluar/Kredit · Saldo Akhir</strong>. <strong>Proses</strong> memindahkan saldo akhir menjadi saldo awal tahun berikutnya; saldo awal yang sudah ada diganti (angka lama dicatat di log), jadi boleh diproses ulang bila ada transaksi yang terlambat dicatat.</li>
                     <li>Catatan: jurnal web memuat pembayaran hutang non-medis yang tidak ada di Forms, sehingga saldo akun hasil web bisa berbeda dari Forms sebesar transaksi itu.</li>
                 </ul>
             </div>
@@ -101,11 +115,7 @@ new class extends Component
             <div class="flex flex-wrap items-end gap-3">
                 <div class="w-36">
                     <x-input-label value="Tahun yang ditutup" />
-                    <x-select-input wire:model.live="tahunRingkasan" class="w-full mt-1">
-                        @for ($th = (int) now()->year - 1; $th >= 2023; $th--)
-                            <option value="{{ $th }}">{{ $th }}</option>
-                        @endfor
-                    </x-select-input>
+                    <x-text-input type="text" inputmode="numeric" maxlength="4" wire:model.live.debounce.600ms="tahunRingkasanTeks" class="w-full mt-1 font-mono text-center" />
                 </div>
                 <p class="pb-2 text-sm text-muted dark:text-gray-400">
                     → saldo akhir {{ $tahunRingkasan }} dipindahkan menjadi <strong>saldo awal {{ $tahunRingkasan + 1 }}</strong>.
@@ -117,11 +127,8 @@ new class extends Component
                     <thead>
                         <tr>
                             <th>Yang dipindahkan</th>
-                            <th class="text-right">Baris</th>
-                            <th class="text-right">Sama</th>
-                            <th class="text-right">Beda</th>
-                            <th class="text-right">Baru</th>
-                            <th>Status</th>
+                            <th class="text-right">Jumlah</th>
+                            <th>Catatan</th>
                             <th class="text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -132,19 +139,14 @@ new class extends Component
                                     <div class="font-medium text-ink dark:text-gray-100">{{ $r['nama'] }}</div>
                                     <div class="text-xs text-muted dark:text-gray-400">{{ $r['isi'] }}</div>
                                 </td>
-                                <td class="font-mono text-right">{{ $r['total'] }}</td>
-                                <td class="font-mono text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ $r['sama'] }}</span></td>
-                                <td class="font-mono text-right"><span class="{{ $r['beda'] ? 'text-rose-700 dark:text-rose-300 font-semibold' : '' }}">{{ $r['beda'] }}</span></td>
-                                <td class="font-mono text-right"><span class="{{ $r['baru'] ? 'text-blue-700 dark:text-blue-300 font-semibold' : '' }}">{{ $r['baru'] }}</span></td>
+                                <td class="font-mono text-right">{{ number_format($r['total'], 0, ',', '.') }}</td>
                                 <td>
                                     @if ($r['total'] === 0)
                                         <x-badge variant="gray">Tidak ada data</x-badge>
-                                    @elseif ($r['beda'] > 0)
-                                        <x-badge variant="danger">Periksa dulu — ada yang beda</x-badge>
-                                    @elseif ($r['baru'] > 0)
-                                        <x-badge variant="warning">Perlu diproses</x-badge>
+                                    @elseif ($r['catatan'] !== '')
+                                        <x-badge variant="danger">Periksa dulu — {{ $r['catatan'] }}</x-badge>
                                     @else
-                                        <x-badge variant="success">Sudah sesuai</x-badge>
+                                        <span class="text-xs text-muted dark:text-gray-400">—</span>
                                     @endif
                                 </td>
                                 <td class="text-right">

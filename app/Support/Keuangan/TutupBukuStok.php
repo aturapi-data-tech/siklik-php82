@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  *                      baris yang sudah ada dipertahankan HPP-nya (Forms menawarkan menimpa HPP semua baris).
  *                      Tabel non-medis tidak punya kolom HPP.
  * Siklik hanya punya stok gudang (tak ada kolom SA_STOCKAPT seperti sirus).
+ * Proses SELALU menulis saldo akhir T sebagai saldo awal T+1 (baris yang sudah ada diganti, angka lama dicatat
+ * di log) — keputusan user 2026-12-02: tampilan cukup Saldo Awal · Masuk · Keluar · Saldo Akhir, tanpa pilihan timpa.
  * Kolom beda tipe: SA_YEAR medis VARCHAR2(5) / non-medis VARCHAR2(4); PRODUCT_ID medis VARCHAR2 / non-medis NUMBER.
  */
 final class TutupBukuStok
@@ -44,8 +46,8 @@ final class TutupBukuStok
     }
 
     /**
-     * @return array<int, array{productId: string, nama: string, aktif: bool, whAwal: float, whMutasi: float,
-     *   whBaru: float, hpp: float, ada: bool, whLama: ?float, status: string}>
+     * @return array<int, array{productId: string, nama: string, aktif: bool, whAwal: float, masuk: float, keluar: float,
+     *   whMutasi: float, whBaru: float, hpp: float, ada: bool, whLama: ?float, status: string}>
      */
     public static function pratinjau(string $jenis, int $tahun): array
     {
@@ -54,7 +56,7 @@ final class TutupBukuStok
         $berikut = (string) ($tahun + 1);
 
         // Mutasi tahun T dari tabel transaksi langsung (pengganti view SKVIEW_IOSTOCKWHS[NON], 2026-12-02).
-        $mutasi = MutasiStok::bersihPerProduk($tabel['mutasi'], "{$thn}-01-01", "{$berikut}-01-01");
+        $mutasi = MutasiStok::perProduk($tabel['mutasi'], "{$thn}-01-01", "{$berikut}-01-01");
 
         $kolomSaldo = $tabel['hpp'] ? ['product_id', 'sa_stockwh', 'hpp_product'] : ['product_id', 'sa_stockwh'];
         $awal = DB::table($tabel['saldoAwal'])->where('sa_year', $thn)->get($kolomSaldo)->keyBy(fn ($r) => (string) $r->product_id);
@@ -67,7 +69,9 @@ final class TutupBukuStok
                 $saldoAwal = $awal[$id] ?? null;
                 $simpan = $tersimpan[$id] ?? null;
                 $whAwal = (float) ($saldoAwal->sa_stockwh ?? 0);
-                $whMutasi = (float) ($mutasi[$id] ?? 0);
+                $masuk = (float) ($mutasi[$id]['masuk'] ?? 0);
+                $keluar = (float) ($mutasi[$id]['keluar'] ?? 0);
+                $whMutasi = $masuk - $keluar;
                 $whBaru = $whAwal + $whMutasi;
 
                 return [
@@ -75,6 +79,8 @@ final class TutupBukuStok
                     'nama' => (string) ($produk->product_name ?? ''),
                     'aktif' => (string) ($produk->active_status ?? '') === '1',
                     'whAwal' => $whAwal,
+                    'masuk' => $masuk,
+                    'keluar' => $keluar,
                     'whMutasi' => $whMutasi,
                     'whBaru' => $whBaru,
                     // baris ada → HPP snapshot dipertahankan; baris baru → harga master sekarang
@@ -92,21 +98,21 @@ final class TutupBukuStok
     }
 
     /**
-     * Tulis saldo awal stok T+1: baris baru dibuat (HPP = harga master sekarang); baris beda diperbarui
-     * qty-nya saja (HPP tetap) bila $timpa; baris sama dilewati.
+     * Tulis saldo akhir T sebagai saldo awal stok T+1: baris baru dibuat (HPP = harga master sekarang); baris yang
+     * sudah ada diganti qty-nya (HPP tetap); baris yang angkanya sudah sama tidak disentuh.
      *
-     * @return array{tahunBaru: string, dibuat: int, diubah: int, sama: int, dilewati: int, sebelum: array<string, ?float>}
+     * @return array{tahunBaru: string, dibuat: int, diubah: int, sama: int, sebelum: array<string, ?float>}
      */
-    public static function proses(string $jenis, int $tahun, bool $timpa): array
+    public static function proses(string $jenis, int $tahun): array
     {
         $tabel = self::tabel($jenis);
         $berikut = (string) ($tahun + 1);
         $barisList = self::pratinjau($jenis, $tahun);
 
-        return DB::transaction(function () use ($tabel, $barisList, $berikut, $timpa) {
+        return DB::transaction(function () use ($tabel, $barisList, $berikut) {
             DB::table($tabel['saldoAwal'])->where('sa_year', $berikut)->lockForUpdate()->get(['product_id']);
 
-            $dibuat = $diubah = $sama = $dilewati = 0;
+            $dibuat = $diubah = $sama = 0;
             $sebelum = [];
             $sisipan = [];
             foreach ($barisList as $baris) {
@@ -122,11 +128,6 @@ final class TutupBukuStok
 
                     continue;
                 }
-                if (! $timpa) {
-                    $dilewati++;
-
-                    continue;
-                }
                 $sebelum[$baris['productId']] = $baris['whLama'];
                 DB::table($tabel['saldoAwal'])->where('sa_year', $berikut)->where('product_id', $baris['productId'])
                     ->update(['sa_stockwh' => $baris['whBaru']]);
@@ -137,7 +138,7 @@ final class TutupBukuStok
                 DB::table($tabel['saldoAwal'])->insert($potongan);
             }
 
-            return ['tahunBaru' => $berikut, 'dibuat' => $dibuat, 'diubah' => $diubah, 'sama' => $sama, 'dilewati' => $dilewati, 'sebelum' => $sebelum];
+            return ['tahunBaru' => $berikut, 'dibuat' => $dibuat, 'diubah' => $diubah, 'sama' => $sama, 'sebelum' => $sebelum];
         });
     }
 }

@@ -66,9 +66,64 @@ menu Pembayaran Hutang. Hapus dulu pelunasan itu ([Bagian 19 §4](19-hutang-dan-
 
 ---
 
-## 4. Ringkas
+## 4. Barang non-medis (ATK, kebersihan)
+
+Klinik memakai **satu stok gudang yang langsung dipakai** — tidak ada transfer ke apotek/unit. Untuk barang non-medis
+artinya: stok **bertambah** lewat penerimaan dari supplier, dan **berkurang lewat stock opname** (hitung fisik), karena
+tidak ada form pemakaian. Lakukan opname rutin, misalnya tiap akhir bulan, supaya stok di sistem sesuai kenyataan.
+
+> Gambar bagian ini dibuat 2 Des 2026 dengan data contoh (HVS A4 × 10 dan sabun cuci tangan × 6 dari ANSEL);
+> semua datanya **dihapus lagi** sesudahnya.
+
+### 4a. Daftarkan barangnya (sekali)
+
+**Master → Master Produk Non-Medis** → **+ Tambah Barang**: nama, satuan, harga beli, batas stok (untuk pengingat).
+Kolom **Stok** tidak diisi di sini — angkanya mengikuti penerimaan & opname.
+
+![Master non-medis](img/205-non-medis-master.jpg)
+
+![Form barang non-medis](img/206-non-medis-master-form.jpg)
+
+### 4b. Terima barang dari supplier
+
+**Gudang → Barang Non-Medis dari Supplier** → **Tambah Barang Non-Medis**. Cara isinya sama dengan §1–§2
+(tanpa batch & tanggal kedaluwarsa): supplier → barang, qty, harga → **Proses Pembayaran** → bayar sekarang atau
+jadikan hutang dengan jatuh tempo → **Simpan & Posting**. Stok langsung bertambah.
+
+![Daftar penerimaan non-medis](img/207-non-medis-penerimaan-daftar.jpg)
+
+![Nota non-medis](img/208-non-medis-penerimaan-nota.jpg)
+
+### 4c. Catat pemakaian lewat stock opname
+
+**Gudang → Kartu Stock — Non-Medis** → pilih barang → di panel **Stock Opname** nyalakan **Edit**, isi **Stock Fisik**
+hasil hitung di rak. Panel menampilkan selisihnya (mis. catatan 10, fisik 7 → keluar 3) sebelum disimpan.
+
+![Isi stock opname](img/209-non-medis-opname-isi.jpg)
+
+**Simpan Opname** → konfirmasi. Selisih tercatat di riwayat sebagai **Stock Opname** (kolom Keluar) dan saldo
+menjadi sama dengan fisik.
+
+![Kartu stock non-medis](img/210-non-medis-kartu-stok.jpg)
+
+Opname hanya bisa untuk **tahun berjalan** dan oleh petugas yang diberi hak *Kartu Stock Non-Medis: simpan stock opname*.
+
+### 4d. Bayar hutangnya
+
+**Keuangan → Pembayaran Hutang Non-Medis** → cari supplier → nyalakan saklar nota yang dibayar → **Proses Pembayaran**
+→ pilih **Cara Bayar** (kas) → nominal → **Proses Pembayaran** → **Ya, proses**. Nota yang tertutup penuh menjadi Lunas.
+Rinciannya sama dengan hutang PBF di [Bagian 19](19-hutang-dan-uang-muka.md), termasuk bayar dari Saldo DP.
+
+![Pilih nota hutang non-medis](img/211-non-medis-hutang-pilih.jpg)
+
+![Proses pembayaran non-medis](img/212-non-medis-hutang-bayar.jpg)
+
+---
+
+## 5. Ringkas
 
 1. **Gudang → Obat dari PBF** (atau Barang Non-Medis) → Tambah → supplier → barang, qty, harga, batch, ED → **+**
 2. **Proses Pembayaran** → bayar sekarang atau jadikan hutang (isi jatuh tempo) → **Simpan & Posting**
 3. Stok bertambah; sisa yang belum dibayar menjadi hutang
 4. Salah input → **Batalkan Transaksi** → ubah → posting ulang
+5. Non-medis: pemakaian dicatat lewat **stock opname** di Kartu Stock — Non-Medis (rutin, mis. akhir bulan)

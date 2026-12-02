@@ -1,6 +1,6 @@
 # Tutorial SIKLIK — Bagian 22: Tutup Buku Tahunan
 
-> Untuk **Admin keuangan**. Gambar dari data dev lokal 2 Des 2026 — hanya **Hitung** (pratinjau); tombol **Proses** tidak
+> Untuk **Admin keuangan**. Gambar dari data dev lokal 2 Des 2026 — hanya pratinjau; tombol **Proses** tidak
 > ditekan.
 >
 > Sebelumnya: [Bagian 21 — Laporan Keuangan](21-laporan-keuangan.md).
@@ -17,8 +17,8 @@ Menu **Keuangan → Tutup Buku Tahunan** punya tiga tab:
 | **Hutang & DP Supplier PBF** | sisa hutang dan saldo uang muka (DP) per supplier |
 
 **Mulai dari tab Ringkasan.** Pilih tahun yang ditutup; tabel memperlihatkan semua yang akan dipindahkan dari saldo akhir
-ke saldo awal tahun berikutnya, beserta jumlah baris **Sama / Beda / Baru** dan statusnya (*Sudah sesuai*, *Perlu
-diproses*, atau *Periksa dulu*). Tombol **Buka** membawa ke tab yang bersangkutan. Di bawahnya tercantum yang **tidak**
+ke saldo awal tahun berikutnya beserta jumlahnya, dan catatan **Periksa dulu** bila ada yang janggal (mis. stok yang saldo
+akhirnya minus). Tombol **Buka** membawa ke tab yang bersangkutan. Di bawahnya tercantum yang **tidak**
 diproses di tutup buku (piutang pasien RJ, HPP) beserta alasannya.
 
 ![Ringkasan tutup buku](img/204-tutup-buku-ringkasan.jpg)
@@ -30,25 +30,28 @@ diproses di tutup buku (piutang pasien RJ, HPP) beserta alasannya.
 
 ## 1. Cara kerja (sama di ketiga tab)
 
-1. Pilih **Tahun yang ditutup** (mis. 2025 → saldo awal 2026).
-2. Klik **Hitung** — pratinjau saja, belum menyimpan apa pun.
-3. Periksa kolom **Status**:
-   - **Sama** — saldo awal tahun berikutnya sudah ada dan sama dengan hasil hitung;
-   - **Baru** — belum ada, akan dibuat;
-   - **Beda** — sudah ada tapi berbeda dari hasil hitung (lihat §3).
-4. **Proses Tutup Buku** → konfirmasi. Baris *Baru* dibuat; baris *Beda* hanya ditimpa bila **Timpa … yang beda**
-   dinyalakan.
+1. Ketik **Tahun yang ditutup** (mis. 2025 → saldo awal 2026). Angkanya langsung dihitung.
+2. Tabel menampilkan empat angka per baris:
+
+   | Saldo Awal | Masuk / Debit (D) | Keluar / Kredit (K) | **Saldo Akhir** |
+   |---|---|---|---|
+   | saldo awal tahun itu | penambahan setahun | pengurangan setahun | yang dibawa ke tahun berikutnya |
+
+3. **Proses Tutup Buku** → **Ya, proses**. Saldo akhir menjadi saldo awal tahun berikutnya. Saldo awal yang sudah ada
+   (mis. dari aplikasi lama atau proses sebelumnya) **diganti** — angka lamanya dicatat di log sistem. Karena itu proses
+   boleh diulang bila ada transaksi yang terlambat dicatat.
 
 ![Tutup buku saldo akun](img/198-tutup-buku-akun.jpg)
 
-Ringkasan di atas tabel: jumlah akun, total kas awal tahun baru, dan selisih D − K (harus 0).
+Bila Σ akun Debit − Σ akun Kredit tidak 0, muncul peringatan merah — biasanya saldo awal tahun itu belum lengkap.
 
 ---
 
 ## 2. Stok & hutang
 
-Tab **Stok**: pilih Medis / Non-Medis. Saldo awal baru = saldo awal + mutasi tahun itu
-([Alur Stok](00-cara-kerja-emr.md#alur-stok-kas-backoffice)). **Hanya yang berubah / baru** menyembunyikan baris *Sama*.
+Tab **Stok**: pilih Medis / Non-Medis. Saldo akhir = saldo awal + masuk (penerimaan, opname lebih) − keluar (resep RJ
+lunas, penjualan, opname kurang) — [Alur Stok](00-cara-kerja-emr.md#alur-stok-kas-backoffice). Produk yang tidak punya
+saldo maupun transaksi tidak ditampilkan (tetap ikut diproses).
 
 ![Tutup buku stok](img/199-tutup-buku-stok.jpg)
 
@@ -60,22 +63,20 @@ cukup dihitung dari saldo awal ini, tidak menjumlah ulang semua tahun. Opname DP
 
 ---
 
-## 3. Bila banyak yang "Beda"
+## 3. Bila saldo akhir stok minus
 
-*Beda* berarti saldo awal yang sudah tersimpan (mis. hasil tutup buku lama di aplikasi sebelumnya, atau diisi manual)
-tidak sama dengan hasil hitung transaksi. Sebelum menimpa:
+Minus berarti ada barang **keluar tanpa penerimaan yang tercatat** — penerimaan terlewat, atau dicatat dalam satuan lain
+(mis. 3 *box* diketik sebagai 3 *pcs*). Sebelum memproses:
 
-1. Pastikan semua transaksi tahun itu sudah lengkap (faktur PBF diposting, kunjungan RJ yang menggantung diselesaikan —
+1. Pastikan semua transaksi tahun itu lengkap (faktur PBF diposting, kunjungan RJ yang menggantung diselesaikan —
    [Bagian 10](10-kasir.md#1-antrian-kasir)).
-2. Untuk stok, bandingkan dengan **stock opname** terakhir — angka fisik yang benar lebih penting daripada hitungan.
-3. Baru nyalakan **Timpa** bila yakin hasil hitung yang benar.
-
-> Proses boleh diulang; angka lama dicatat di log sistem.
+2. Betulkan faktur yang salah satuan (Batalkan Transaksi → ubah qty & harga → posting ulang — [Bagian 18](18-penerimaan-barang.md)).
+3. Lakukan **stock opname** — angka fisik yang benar lebih penting daripada hitungan.
 
 ---
 
 ## 4. Ringkas
 
 1. Awal Januari, setelah Desember lengkap → **Tutup Buku Tahunan**
-2. Tiap tab: pilih tahun → **Hitung** → periksa Sama/Baru/Beda → **Proses**
-3. *Beda* → selidiki dulu, timpa hanya bila yakin
+2. Tiap tab: pilih tahun → periksa **Saldo Awal · Masuk · Keluar · Saldo Akhir** → **Proses**
+3. Ada catatan *Periksa dulu* (stok minus / neraca tak seimbang) → betulkan transaksi atau opname dulu, lalu proses (ulang)

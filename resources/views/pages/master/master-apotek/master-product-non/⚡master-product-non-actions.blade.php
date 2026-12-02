@@ -263,7 +263,7 @@ new class extends Component {
                                 <span class="ml-1 font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                                     {{ number_format($qtyBox, 0, ',', '.') }}
                                 </span>
-                                <span class="ml-2 text-xs text-gray-400">— hanya bisa diubah lewat modul Penerimaan.</span>
+                                <span class="ml-2 text-xs text-gray-400">— berubah lewat Penerimaan (masuk) &amp; Stock Opname di Kartu Stock Non-Medis (pemakaian).</span>
                             </div>
                         @endif
 
