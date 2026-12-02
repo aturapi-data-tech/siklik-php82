@@ -93,6 +93,11 @@ new class extends Component {
     public function save(): void
     {
         Gate::authorize($this->formMode === 'create' ? 'master.tucico.tambah' : 'master.tucico.ubah');
+
+        // ID tampil huruf besar (CSS) — samakan nilainya SEBELUM validasi regex [A-Z0-9_-] & unique.
+        if ($this->formMode === 'create') {
+            $this->form['tucico_id'] = mb_strtoupper(trim((string) $this->form['tucico_id']));
+        }
         $rules = [
             'form.tucico_id'     => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skacc_tucicos,tucico_id'

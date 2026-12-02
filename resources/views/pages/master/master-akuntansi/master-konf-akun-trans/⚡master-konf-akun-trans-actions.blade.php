@@ -71,6 +71,12 @@ new class extends Component {
     #[Authorize('master.konf-akun-trans.hapus')]
     public function deleteKonf(string $confId): void
     {
+        if (in_array($confId, \App\Support\Keuangan\Jurnal::konfigurasiDipakai(), true)) {
+            $this->dispatch('toast', type: 'error',
+                message: "Konfigurasi {$confId} dipakai laporan keuangan dan tidak boleh dihapus — ganti akunnya lewat Edit.");
+            return;
+        }
+
         try {
             $deleted = DB::table('skacc_confacctxns')->where('conf_id', $confId)->delete();
             if ($deleted === 0) {

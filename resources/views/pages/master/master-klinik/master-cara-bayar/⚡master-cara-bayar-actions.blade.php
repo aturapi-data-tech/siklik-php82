@@ -98,13 +98,19 @@ new class extends Component {
     public function save(): void
     {
         Gate::authorize($this->formMode === 'create' ? 'master.cara-bayar.tambah' : 'master.cara-bayar.ubah');
+
+        // ID tampil huruf besar (CSS) — samakan nilainya SEBELUM validasi regex [A-Z0-9_-] & unique.
+        if ($this->formMode === 'create') {
+            $this->form['cb_id'] = mb_strtoupper(trim((string) $this->form['cb_id']));
+        }
         $rules = [
             'form.cb_id'         => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skacc_carabayars,cb_id'
                 : 'required|string',
             'form.cb_desc'       => 'required|string|max:100',
             'form.active_status' => 'required|in:0,1',
-            'form.acc_id'        => 'nullable|string|max:25|exists:skacc_accountses,acc_id',
+            // Wajib: tanpa akun, pembayaran dengan cara bayar ini tercatat tanpa sisi kas → jurnal tak seimbang.
+            'form.acc_id'        => 'required|string|max:25|exists:skacc_accountses,acc_id',
         ];
 
         $messages = [
@@ -115,6 +121,7 @@ new class extends Component {
             'form.cb_desc.required'    => 'Deskripsi wajib diisi.',
             'form.cb_desc.max'         => 'Deskripsi maksimal 100 karakter.',
             'form.active_status.in'    => 'Status hanya 0 (Non-aktif) atau 1 (Aktif).',
+            'form.acc_id.required'     => 'Akun kas wajib dipilih — tanpa akun, pembayaran tidak masuk jurnal.',
             'form.acc_id.exists'       => 'Akun tidak ditemukan di master akun.',
             'form.acc_id.max'          => 'Akun maksimal 25 karakter.',
         ];
