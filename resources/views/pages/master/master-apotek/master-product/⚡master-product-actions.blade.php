@@ -192,6 +192,11 @@ new class extends Component {
     public function save(): void
     {
         Gate::authorize($this->formMode === 'create' ? 'master.product.tambah' : 'master.product.ubah');
+
+        // Kolom ID tampil huruf besar (CSS) — samakan nilainya sebelum validasi regex [A-Z0-9_-].
+        if ($this->formMode === 'create') {
+            $this->form['product_id'] = mb_strtoupper(trim($this->form['product_id']));
+        }
         $rules = [
             'form.product_id'    => $this->formMode === 'create'
                 ? 'required|string|max:25|regex:/^[A-Z0-9_-]+$/|unique:skmst_products,product_id'

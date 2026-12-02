@@ -84,7 +84,7 @@ new class extends Component {
 
     <x-page-title
         title="Master Supplier"
-        subtitle="Kelola data supplier obat &amp; alkes untuk modul apotek" />
+        subtitle="Kelola data supplier obat & alkes untuk modul apotek" />
 
     <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-white dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">

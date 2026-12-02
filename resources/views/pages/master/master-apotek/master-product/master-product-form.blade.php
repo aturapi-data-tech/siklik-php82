@@ -98,7 +98,7 @@
                 </x-border-form>
 
                 {{-- Section 3: Harga & Margin --}}
-                <x-border-form title="Harga (HPP &amp; Jual)">
+                <x-border-form title="Harga (HPP & Jual)">
                     <div class="space-y-3">
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <div>
@@ -133,7 +133,7 @@
                 </x-border-form>
 
                 {{-- Section 4: Stok --}}
-                <x-border-form title="Stok &amp; Status">
+                <x-border-form title="Stok & Status">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <x-input-label value="Qty per Box (opsional)" />

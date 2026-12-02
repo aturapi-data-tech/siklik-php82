@@ -2,7 +2,7 @@
 
 > Untuk admin dan petugas klinik. Semua langkah di bawah dipraktikkan langsung di siklik (dev lokal,
 > 1 Des 2026) dan tangkapan layarnya diambil dari aplikasi.
-> Bagian berikutnya: Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
+> Bagian berikutnya: [Master Laboratorium](02-master-laboratorium.md) → [Produk Apotek](03-master-produk-apotek.md) → Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
 
 ---
 
@@ -173,12 +173,18 @@ Tarif: Jasa Dokter, Jasa Karyawan, Jasa Paramedis, Lain-lain, Radiologi
 | Jasa Dokter / Jasa Karyawan / Jasa Paramedis | Nama, Tarif, Status Aktif — muncul sebagai item di Administrasi RJ |
 
 ### Master Laboratorium
+
+> Penjelasan lengkap, dengan gambar per tab dan cara mengisi nilai rujukan: **[Bagian 2 — Master Laboratorium](02-master-laboratorium.md)**.
+
 | Bagian | Wajib diisi | Catatan |
 |---|---|---|
 | Kategori Lab | Nama kategori | Pengelompokan di form order & cetak hasil |
 | Item Pemeriksaan | ID, Nama, Kategori | Nilai normal: **Kuantitatif** (batas bawah/atas, satuan), **Kualitatif** (teks hasil normal), atau **Semikuantitatif** (kategori, mis. NEG/+1/+2). **Kode LOINC** untuk SATUSEHAT. Tulis pola kategori tanpa `|` di depan (`NEG|NEGATIF`, bukan `|NEG`) |
 
 ### Master Apotek
+
+> Penjelasan lengkap form Produk (harga, satuan, limit stok, KFA): **[Bagian 3 — Master Produk Apotek](03-master-produk-apotek.md)**.
+
 | Master | Wajib diisi | Catatan |
 |---|---|---|
 | **Produk** | Nama, Jenis, Kategori, Satuan, Supplier, Harga Beli, Harga Jual, Status Aktif | **Kode KFA** wajib untuk kirim resep/obat ke SATUSEHAT |
