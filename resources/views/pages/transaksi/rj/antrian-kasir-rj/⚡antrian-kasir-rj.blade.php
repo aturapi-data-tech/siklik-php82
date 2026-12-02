@@ -524,30 +524,46 @@ new class extends Component {
                 {{-- Peringatan kunjungan tertunda dari hari sebelumnya (masih Antrian) --}}
                 @php $tertunda = $this->tertunda; @endphp
                 @if ($tertunda['jumlah'] > 0)
-                    <div class="flex flex-col gap-2 px-4 py-3 mt-3 text-sm border rounded-xl bg-warning-tint border-amber-300 text-warning-deep dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-200 lg:flex-row lg:items-center lg:justify-between">
-                        <div class="flex items-start gap-2">
-                            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    {{-- Buka-tutup (default tertutup) — ringkasan satu baris selalu tampil --}}
+                    <div x-data="{ open: false }" wire:key="kasir-rj-tertunda"
+                        class="mt-3 overflow-hidden text-sm border rounded-xl bg-warning-tint border-amber-300 text-warning-deep dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-200">
+                        <button type="button" @click="open = !open"
+                            class="flex items-center justify-between w-full gap-3 px-4 py-2.5 text-left hover:bg-amber-100/60 dark:hover:bg-amber-900/30">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                </svg>
+                                <span>
+                                    <span class="font-semibold">{{ $tertunda['jumlah'] }} kunjungan dari {{ $tertunda['hari'] }} hari sebelumnya masih di Antrian</span>
+                                    @if ($tertunda['obat'] > 0)
+                                        · {{ $tertunda['obat'] }} sudah ada obat (stok belum berkurang)
+                                    @endif
+                                </span>
+                            </span>
+                            <svg class="w-4 h-4 transition-transform shrink-0" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
-                            <div>
-                                <span class="font-semibold">{{ $tertunda['jumlah'] }} kunjungan dari {{ $tertunda['hari'] }} hari sebelumnya masih di Antrian.</span>
-                                @if ($tertunda['obat'] > 0)
-                                    {{ $tertunda['obat'] }} di antaranya sudah ada obat — <strong>stok obat belum berkurang</strong> sampai dibayar di kasir.
-                                @endif
-                                Selesaikan pembayarannya, atau batalkan kunjungan yang tidak jadi.
+                        </button>
+                        <div x-show="open" x-collapse>
+                            <div class="px-4 pb-3 space-y-2">
+                                <p>
+                                    Stok obat kunjungan RJ baru berkurang saat dibayar di kasir. Buka tanggalnya, lalu
+                                    <strong>selesaikan pembayaran</strong> kunjungan yang sudah dilayani, atau
+                                    <strong>batalkan</strong> kunjungan yang tidak jadi.
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @foreach ($tertunda['tanggal'] as $t)
+                                        <x-secondary-button wire:click="lihatTanggal('{{ $t['tgl'] }}')" class="!px-3 !py-1.5 !text-xs"
+                                            title="Buka antrian tanggal ini">
+                                            <x-ikon nama="waktu" />
+                                            {{ $t['tgl'] }} <span class="font-mono">({{ $t['n'] }})</span>
+                                        </x-secondary-button>
+                                    @endforeach
+                                    @if ($tertunda['hari'] > count($tertunda['tanggal']))
+                                        <span class="text-xs">+{{ $tertunda['hari'] - count($tertunda['tanggal']) }} hari lain — pilih lewat kolom Tanggal</span>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            @foreach ($tertunda['tanggal'] as $t)
-                                <button type="button" wire:click="lihatTanggal('{{ $t['tgl'] }}')"
-                                    class="px-2.5 py-1 text-xs font-medium border rounded-lg bg-canvas border-amber-300 hover:bg-amber-100 dark:bg-gray-900 dark:border-amber-700 dark:hover:bg-amber-900/40"
-                                    title="Buka antrian tanggal ini">
-                                    {{ $t['tgl'] }} <span class="font-mono">({{ $t['n'] }})</span>
-                                </button>
-                            @endforeach
-                            @if ($tertunda['hari'] > count($tertunda['tanggal']))
-                                <span class="text-xs">+{{ $tertunda['hari'] - count($tertunda['tanggal']) }} hari lain</span>
-                            @endif
                         </div>
                     </div>
                 @endif
