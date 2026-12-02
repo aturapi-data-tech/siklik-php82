@@ -63,6 +63,11 @@ new class extends Component {
     public function mount(): void
     {
         $this->registerAreas(['modal', 'pasien', 'dokter', 'satu-sehat']);
+
+        // Hanya tampilkan penjamin yang ada di Master Tipe Klaim — pilihan di luar itu ditolak validasi
+        // (exists:skmst_klaimtypes) sehingga pendaftaran gagal disimpan. JR/JML muncul sendiri bila kelak dibuat.
+        $ada = DB::table('skmst_klaimtypes')->pluck('klaim_id')->map(fn ($id) => trim((string) $id))->all();
+        $this->klaimOptions = array_values(array_filter($this->klaimOptions, fn ($opsi) => in_array($opsi['klaimId'], $ada, true)));
     }
 
     /* ===============================
@@ -162,6 +167,14 @@ new class extends Component {
             return;
         }
 
+        // Guard anti pendaftaran ganda (port sirus): cek dini — double klik / dua tab / dua petugas.
+        // Cek otoritatif diulang di dalam lock antrean dokter sebelum insert.
+        if ($this->formMode === 'create' && ($rjNoGanda = $this->cekDuplikatPendaftaran())) {
+            $this->dispatch('toast', type: 'error', title: 'Pendaftaran Ganda',
+                message: "Pasien sudah terdaftar di dokter yang sama hari ini (No. RJ {$rjNoGanda}). Pendaftaran ganda dibatalkan.");
+            return;
+        }
+
         try {
             // Klinik pratama — tidak pakai BPJS Antrol (queue specialist) atau VClaim SEP.
             // Pendaftaran BPJS klinik via PCare nanti di-trigger setelah save sukses
@@ -179,6 +192,10 @@ new class extends Component {
 
                 Cache::lock($lockKey, 15)->block(5, function () use ($rjNo, $drId, $rjDateCarbon, &$message) {
                     DB::transaction(function () use ($rjNo, $drId, $rjDateCarbon, &$message) {
+                        // Guard otoritatif: request kembar yang lolos cek dini tertahan lock dokter+tanggal ini.
+                        if ($rjNoGanda = $this->cekDuplikatPendaftaran()) {
+                            throw new \RuntimeException("Pasien sudah terdaftar di dokter yang sama hari ini (No. RJ {$rjNoGanda}). Pendaftaran ganda dibatalkan.");
+                        }
                         // Re-hitung noAntrian di dalam lock untuk cegah race condition
                         if (!empty($this->dataDaftarPoliRJ['klaimId'])) {
                             $this->dataDaftarPoliRJ['noAntrian'] = $this->hitungNoAntrian($drId, $rjDateCarbon);
@@ -706,6 +723,34 @@ new class extends Component {
 
         return (string) ($row?->shift ?? '1');
     }
+    /**
+     * Pasien sudah punya kunjungan (bukan Batal) di dokter yang sama pada tanggal kunjungan yang sama?
+     * Kembalikan rj_no-nya, null bila aman. Port sirus cekDuplikatPendaftaran; jalur KR (resep kronis)
+     * dipisah: KR hanya dibandingkan dengan KR. Kunjungan Batal (F) tidak dihitung.
+     */
+    private function cekDuplikatPendaftaran(): ?string
+    {
+        $regNo = $this->dataDaftarPoliRJ['regNo'] ?? '';
+        $drId = $this->dataDaftarPoliRJ['drId'] ?? '';
+        $rjDate = $this->dataDaftarPoliRJ['rjDate'] ?? '';
+        if ($regNo === '' || $drId === '' || $rjDate === '') {
+            return null;
+        }
+
+        $query = DB::table('sktxn_rjhdrs')
+            ->where('reg_no', $regNo)
+            ->where('dr_id', $drId)
+            ->whereRaw("NVL(rj_status,'A') != 'F'")
+            ->whereRaw("to_char(rj_date,'ddmmyyyy') = ?", [Carbon::createFromFormat('d/m/Y H:i:s', $rjDate)->format('dmY')]);
+        ($this->dataDaftarPoliRJ['klaimId'] ?? '') === 'KR'
+            ? $query->where('klaim_id', 'KR')
+            : $query->whereRaw("NVL(klaim_id,'UM') != 'KR'");
+
+        $rjNo = $query->value('rj_no');
+
+        return $rjNo ? (string) $rjNo : null;
+    }
+
     private function hitungNoAntrian(string $drId, Carbon $rjDateCarbon): int
     {
         $poliId = $this->dataDaftarPoliRJ['poliId'] ?? null;
