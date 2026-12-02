@@ -2,11 +2,12 @@
 
 namespace App\Support;
 
+use App\Support\Keuangan\MutasiStok;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Saldo stok obat (satu lokasi gudang/apotek klinik) — rumus sama dengan layar Kartu Stok:
- * saldo awal tahun (SKTXN_SALDOAWALSTOCKS.sa_stockwh) + masuk − keluar tahun itu (SKVIEW_IOSTOCKWHS).
+ * saldo awal tahun (SKTXN_SALDOAWALSTOCKS.sa_stockwh) + masuk − keluar tahun itu (MutasiStok, tabel langsung).
  *
  * Pemakaian obat RJ (SKTXN_RJOBATS) sudah ikut terhitung keluar di view, jadi saldo = sisa sekarang.
  * Angka bisa minus bila stock opname / saldo awal belum lengkap — tampilkan apa adanya, jangan dipaksa 0.
@@ -22,13 +23,11 @@ final class StokObat
             ->where('sa_year', $tahun)
             ->sum('sa_stockwh');
 
-        $mutasi = DB::table('skview_iostockwhs')
-            ->where('product_id', $productId)
-            ->whereRaw("TO_CHAR(txn_date,'YYYY') = ?", [$tahun])
-            ->selectRaw('NVL(SUM(qty_d),0) as masuk, NVL(SUM(qty_k),0) as keluar')
-            ->first();
+        // Mutasi tahun itu dari tabel transaksi langsung (pengganti view SKVIEW_IOSTOCKWHS, 2026-12-02).
+        $mutasi = MutasiStok::perProduk(MutasiStok::JENIS_MEDIS, "{$tahun}-01-01", ((int) $tahun + 1) . '-01-01', [$productId])[$productId]
+            ?? ['masuk' => 0.0, 'keluar' => 0.0];
 
-        return $awal + (float) ($mutasi->masuk ?? 0) - (float) ($mutasi->keluar ?? 0);
+        return $awal + $mutasi['masuk'] - $mutasi['keluar'];
     }
 
     /** Angka stok untuk tampilan: tanpa desimal nol (12 / 2,5). */

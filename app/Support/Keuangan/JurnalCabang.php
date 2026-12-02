@@ -41,11 +41,14 @@ final class JurnalCabang
     public const CONF_UANG_MUKA = '14';
 
     /**
-     * PPN nota penerimaan = (Σ detail setelah diskon kaskade − diskon nota) × rcv_ppn / 100 — rumus kolom TOTALPPN
-     * view SKVIEW_RCVHDRS, ditulis langsung supaya jurnal/arus kas tidak membaca view (2026-12-02). Join supplier
-     * (b) dipertahankan seperti view: nota tanpa supplier master tidak ikut.
+     * Netto nota penerimaan obat (alias tabel `a` = SKTXN_RCVHDRS) = Σ detail setelah diskon kaskade − diskon nota.
+     * Dasar kolom TOTALPPN & TOTALALL view SKVIEW_RCVHDRS, ditulis langsung supaya jurnal/arus kas & tutup buku
+     * tidak membaca view (2026-12-02). NULL bila nota tanpa detail (sama dengan view).
      */
-    private const RCV_TOTAL_PPN = '((select sum((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0)-(((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0))*(nvl(dtl_persen1,0)/100))-nvl(dtl_diskon1,0)) from sktxn_rcvdtls z where z.rcv_no=a.rcv_no)-nvl(a.rcv_diskon,0))*nvl(a.rcv_ppn,0)/100';
+    public const RCV_NETTO = '((select sum((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0)-(((nvl(qty,0)*nvl(cost_price,0))-((nvl(qty,0)*nvl(cost_price,0))*nvl(dtl_persen,0)/100)-nvl(dtl_diskon,0))*(nvl(dtl_persen1,0)/100))-nvl(dtl_diskon1,0)) from sktxn_rcvdtls z where z.rcv_no=a.rcv_no)-nvl(a.rcv_diskon,0))';
+
+    /** PPN nota = netto × rcv_ppn / 100 (kolom TOTALPPN view). Join supplier (b) dipertahankan seperti view. */
+    private const RCV_TOTAL_PPN = self::RCV_NETTO.'*nvl(a.rcv_ppn,0)/100';
 
     /**
      * 'sumber' (opsional, hanya cabang 'WEB') = cabang tanpa padanan di view 6i; siklik:verif-jurnal mengecualikannya.

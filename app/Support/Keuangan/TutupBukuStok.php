@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
  * (ecba5cbf3), rumus = form Oracle siklik tktxn_pros_001 (PROSES_STOCKWH + UPDATE_HPP_ITEM):
  *
  *   produk yang ikut : SEMUA produk master (aktif maupun tidak)
- *   SA_STOCKWH (T+1) = SA_STOCKWH (T) + Σ qty_d − Σ qty_k tahun T   (skview_iostockwhs / skview_iostockwhsnon)
+ *   SA_STOCKWH (T+1) = SA_STOCKWH (T) + Σ qty_d − Σ qty_k tahun T   (MutasiStok: tabel transaksi langsung,
+ *                      rumus view skview_iostockwhs / skview_iostockwhsnon)
  *   HPP_PRODUCT      = harga beli master (cost_price) SAAT tutup buku dijalankan — hanya untuk baris BARU;
  *                      baris yang sudah ada dipertahankan HPP-nya (Forms menawarkan menimpa HPP semua baris).
  *                      Tabel non-medis tidak punya kolom HPP.
@@ -26,13 +27,13 @@ final class TutupBukuStok
         self::JENIS_MEDIS => [
             'saldoAwal' => 'sktxn_saldoawalstocks',
             'produk' => 'skmst_products',
-            'mutasi' => 'skview_iostockwhs',
+            'mutasi' => MutasiStok::JENIS_MEDIS,
             'hpp' => true,
         ],
         self::JENIS_NON_MEDIS => [
             'saldoAwal' => 'sktxn_saldoawalstocksnon',
             'produk' => 'skmst_productnons',
-            'mutasi' => 'skview_iostockwhsnon',
+            'mutasi' => MutasiStok::JENIS_NON_MEDIS,
             'hpp' => false,
         ],
     ];
@@ -52,11 +53,8 @@ final class TutupBukuStok
         $thn = (string) $tahun;
         $berikut = (string) ($tahun + 1);
 
-        $mutasi = collect(DB::select(
-            "SELECT product_id, SUM(NVL(qty_d,0)) - SUM(NVL(qty_k,0)) AS m FROM {$tabel['mutasi']}
-              WHERE txn_date >= TO_DATE(?,'YYYY-MM-DD') AND txn_date < TO_DATE(?,'YYYY-MM-DD')
-              GROUP BY product_id", ["{$thn}-01-01", "{$berikut}-01-01"]))
-            ->mapWithKeys(fn ($r) => [(string) $r->product_id => (float) $r->m]);
+        // Mutasi tahun T dari tabel transaksi langsung (pengganti view SKVIEW_IOSTOCKWHS[NON], 2026-12-02).
+        $mutasi = MutasiStok::bersihPerProduk($tabel['mutasi'], "{$thn}-01-01", "{$berikut}-01-01");
 
         $kolomSaldo = $tabel['hpp'] ? ['product_id', 'sa_stockwh', 'hpp_product'] : ['product_id', 'sa_stockwh'];
         $awal = DB::table($tabel['saldoAwal'])->where('sa_year', $thn)->get($kolomSaldo)->keyBy(fn ($r) => (string) $r->product_id);

@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Support\Keuangan;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Mutasi stok gudang dibaca LANGSUNG dari tabel transaksi — pengganti view SKVIEW_IOSTOCKWHS (medis) /
+ * SKVIEW_IOSTOCKWHSNON (non-medis) untuk HPP, tutup buku, Kartu Stock, dan saldo stok obat (2026-12-02).
+ *
+ * Rumus = isi view, satu cabang per sumber:
+ *   medis     : RCV  SKTXN_RCVHDRS×RCVDTLS  rcv_status bukan A/F  → masuk qty   (tanggal rcv_date)
+ *               SLS  SKTXN_SLSHDRS×SLSDTLS  sls_status bukan A/F  → keluar qty  (sls_date)
+ *               RJ   SKTXN_RJHDRS×RJOBATS   rj_status  bukan A/F  → keluar qty  (rj_date)
+ *               SO   SKTXN_SOWHS                                   → masuk so_d / keluar so_k (so_date)
+ *               semua cabang inner join SKMST_PRODUCTS seperti view (produk tanpa master tidak ikut);
+ *               RCV/SLS/RJ satu baris per (produk, dokumen) seperti GROUP BY view.
+ *   non-medis : RCV  SKTXN_RCVHDRNONS×RCVDTLNONS  NVL(rcv_status,'A') <> 'F' → masuk qty (per baris detail)
+ *               ⚠ view ikut menghitung nota Daftar Tunggu (A); dipertahankan supaya angka sama dengan view.
+ *               SO   SKTXN_SOWHSNON → masuk so_d / keluar so_k
+ *
+ * Tiap cabang dijalankan sebagai query tersendiri lalu digabung di PHP — TIDAK memakai UNION ALL
+ * (wrong result Oracle 10.2.0.1, lihat TutupBukuAkun).
+ */
+final class MutasiStok
+{
+    public const JENIS_MEDIS = 'medis';
+
+    public const JENIS_NON_MEDIS = 'non-medis';
+
+    /**
+     * Definisi cabang: from/where (alias produk = p, tanggal = tgl, nomor = no), kolom masuk/keluar per baris,
+     * dan apakah view mengelompokkan per dokumen.
+     *
+     * @return list<array{status:string, from:string, where:string, produk:string, tgl:string, no:string,
+     *   masuk:string, keluar:string, grup:bool}>
+     */
+    private static function cabang(string $jenis): array
+    {
+        return match ($jenis) {
+            self::JENIS_MEDIS => [
+                ['status' => 'RCV', 'from' => 'sktxn_rcvhdrs a, sktxn_rcvdtls b, skmst_products c',
+                    'where' => "a.rcv_no = b.rcv_no AND b.product_id = c.product_id AND a.rcv_status NOT IN ('A','F')",
+                    'produk' => 'b.product_id', 'tgl' => 'a.rcv_date', 'no' => 'a.rcv_no',
+                    'masuk' => 'NVL(b.qty,0)', 'keluar' => '0', 'grup' => true],
+                ['status' => 'SLS', 'from' => 'sktxn_slshdrs a, sktxn_slsdtls b, skmst_products c',
+                    'where' => "a.sls_no = b.sls_no AND b.product_id = c.product_id AND a.sls_status NOT IN ('A','F')",
+                    'produk' => 'b.product_id', 'tgl' => 'a.sls_date', 'no' => 'a.sls_no',
+                    'masuk' => '0', 'keluar' => 'NVL(b.qty,0)', 'grup' => true],
+                ['status' => 'RJ', 'from' => 'sktxn_rjhdrs a, sktxn_rjobats b, skmst_products c',
+                    'where' => "a.rj_no = b.rj_no AND b.product_id = c.product_id AND a.rj_status NOT IN ('A','F')",
+                    'produk' => 'b.product_id', 'tgl' => 'a.rj_date', 'no' => 'a.rj_no',
+                    'masuk' => '0', 'keluar' => 'NVL(b.qty,0)', 'grup' => true],
+                ['status' => 'SO', 'from' => 'sktxn_sowhs s, skmst_products c',
+                    'where' => 's.product_id = c.product_id',
+                    'produk' => 's.product_id', 'tgl' => 's.so_date', 'no' => 's.so_no',
+                    'masuk' => 'NVL(s.so_d,0)', 'keluar' => 'NVL(s.so_k,0)', 'grup' => false],
+            ],
+            self::JENIS_NON_MEDIS => [
+                ['status' => 'RCV', 'from' => 'sktxn_rcvdtlnons d, sktxn_rcvhdrnons h',
+                    'where' => "h.rcv_no = d.rcv_no AND NVL(h.rcv_status,'A') <> 'F'",
+                    'produk' => 'd.product_id', 'tgl' => 'h.rcv_date', 'no' => 'h.rcv_no',
+                    'masuk' => 'NVL(d.qty,0)', 'keluar' => '0', 'grup' => false],
+                ['status' => 'SO', 'from' => 'sktxn_sowhsnon s', 'where' => '1 = 1',
+                    'produk' => 's.product_id', 'tgl' => 's.so_date', 'no' => 's.so_no',
+                    'masuk' => 'NVL(s.so_d,0)', 'keluar' => 'NVL(s.so_k,0)', 'grup' => false],
+            ],
+            default => throw new \InvalidArgumentException("Jenis mutasi stok tidak dikenal: {$jenis}"),
+        };
+    }
+
+    /**
+     * Total masuk & keluar per produk dalam rentang [$dari, $sampai) ('YYYY-MM-DD').
+     * $productIds = null → semua produk; array → hanya produk itu (dipecah per 900 untuk batas IN Oracle).
+     *
+     * @return array<string, array{masuk: float, keluar: float}>
+     */
+    public static function perProduk(string $jenis, string $dari, string $sampai, ?array $productIds = null): array
+    {
+        $hasil = [];
+        $kelompok = $productIds === null ? [null] : array_chunk(array_values(array_unique(array_map('strval', $productIds))), 900);
+
+        foreach (self::cabang($jenis) as $c) {
+            foreach ($kelompok as $ids) {
+                if ($ids === []) {
+                    continue;
+                }
+                $saring = $ids === null ? '' : " AND {$c['produk']} IN (" . implode(',', array_fill(0, count($ids), '?')) . ')';
+                $baris = DB::select(
+                    "SELECT {$c['produk']} AS product_id, SUM({$c['masuk']}) AS masuk, SUM({$c['keluar']}) AS keluar
+                       FROM {$c['from']}
+                      WHERE {$c['where']}
+                        AND {$c['tgl']} >= TO_DATE(?,'YYYY-MM-DD') AND {$c['tgl']} < TO_DATE(?,'YYYY-MM-DD'){$saring}
+                      GROUP BY {$c['produk']}",
+                    array_merge([$dari, $sampai], $ids ?? [])
+                );
+                foreach ($baris as $b) {
+                    $id = (string) $b->product_id;
+                    $hasil[$id]['masuk'] = ($hasil[$id]['masuk'] ?? 0.0) + (float) $b->masuk;
+                    $hasil[$id]['keluar'] = ($hasil[$id]['keluar'] ?? 0.0) + (float) $b->keluar;
+                }
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Mutasi bersih (masuk − keluar) per produk.
+     *
+     * @return array<string, float>
+     */
+    public static function bersihPerProduk(string $jenis, string $dari, string $sampai, ?array $productIds = null): array
+    {
+        return array_map(fn (array $m) => $m['masuk'] - $m['keluar'], self::perProduk($jenis, $dari, $sampai, $productIds));
+    }
+
+    /**
+     * Riwayat mutasi satu produk (baris sama dengan view), urut tanggal lalu nomor.
+     *
+     * @return Collection<int, object{txn_date: string, txn_date_display: string, txn_no: string, txn_status: string,
+     *   qty_d: float, qty_k: float}>
+     */
+    public static function riwayat(string $jenis, string $productId, string $dari, string $sampai): Collection
+    {
+        $baris = collect();
+        foreach (self::cabang($jenis) as $c) {
+            $masuk = $c['grup'] ? "SUM({$c['masuk']})" : $c['masuk'];
+            $keluar = $c['grup'] ? "SUM({$c['keluar']})" : $c['keluar'];
+            $grup = $c['grup'] ? " GROUP BY {$c['tgl']}, {$c['no']}" : '';
+            $baris = $baris->concat(DB::select(
+                "SELECT TO_CHAR({$c['tgl']},'YYYY-MM-DD HH24:MI:SS') AS txn_date,
+                        TO_CHAR({$c['tgl']},'dd/mm/yyyy hh24:mi:ss') AS txn_date_display,
+                        {$c['no']} AS txn_no, '{$c['status']}' AS txn_status, {$masuk} AS qty_d, {$keluar} AS qty_k
+                   FROM {$c['from']}
+                  WHERE {$c['where']} AND {$c['produk']} = ?
+                    AND {$c['tgl']} >= TO_DATE(?,'YYYY-MM-DD') AND {$c['tgl']} < TO_DATE(?,'YYYY-MM-DD'){$grup}",
+                [$productId, $dari, $sampai]
+            ));
+        }
+
+        $daftar = $baris->map(function ($r) {
+            $r->qty_d = (float) $r->qty_d;
+            $r->qty_k = (float) $r->qty_k;
+
+            return $r;
+        })->all();
+        usort($daftar, fn ($a, $b) => [$a->txn_date, (float) $a->txn_no] <=> [$b->txn_date, (float) $b->txn_no]);
+
+        return collect($daftar);
+    }
+}

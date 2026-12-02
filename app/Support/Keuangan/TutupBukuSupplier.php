@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * rumus = form Oracle siklik tktxn_pros_001 (PROSES_HUTANG, membaca view SKVIEW_IOHUTANGS):
  *
  *   supplier yang ikut : semua supplier master (Forms: tkmst_suppliers)
- *   SAH_VALUE (T+1)    = SAH_VALUE (T) + Σ TOTALALL nota tahun T (SKVIEW_RCVHDRS, rcv_status bukan A/F)
+ *   SAH_VALUE (T+1)    = SAH_VALUE (T) + Σ total nota tahun T (rumus TOTALALL SKVIEW_RCVHDRS, dari tabel langsung; rcv_status bukan A/F)
  *                        − Σ (cashout_value + cashout_value_topup) tahun T (SKTXN_CASHOUTHDRS yang punya rincian
  *                          ke nota bukan A/F; bagian _topup = dibayar dari saldo DP, sejak 2026-12-02)
  *
@@ -30,11 +30,16 @@ final class TutupBukuSupplier
         $berikut = (string) ($tahun + 1);
         $rentang = ["{$thn}-01-01", "{$berikut}-01-01"];
 
+        // Total nota = netto + materai + PPN (rumus kolom TOTALALL view SKVIEW_RCVHDRS), dibaca dari tabel langsung
+        // (2026-12-02). Join supplier dipertahankan seperti view; nota tanpa detail = NULL → 0.
+        $netto = JurnalCabang::RCV_NETTO;
         $beli = collect(DB::select(
-            "SELECT supp_id, SUM(NVL(totalall,0)) AS nilai FROM skview_rcvhdrs
-              WHERE rcv_status NOT IN ('A','F')
-                AND rcv_date >= TO_DATE(?,'YYYY-MM-DD') AND rcv_date < TO_DATE(?,'YYYY-MM-DD')
-              GROUP BY supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
+            "SELECT x.supp_id, SUM(NVL(x.netto + NVL(x.rcv_materai,0) + x.netto * NVL(x.rcv_ppn,0) / 100, 0)) AS nilai
+               FROM (SELECT a.supp_id, a.rcv_materai, a.rcv_ppn, {$netto} AS netto
+                       FROM sktxn_rcvhdrs a, skmst_suppliers b
+                      WHERE a.supp_id = b.supp_id AND a.rcv_status NOT IN ('A','F')
+                        AND a.rcv_date >= TO_DATE(?,'YYYY-MM-DD') AND a.rcv_date < TO_DATE(?,'YYYY-MM-DD')) x
+              GROUP BY x.supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
 
         $bayar = collect(DB::select(
             "SELECT a.supp_id, SUM(NVL(a.cashout_value,0) + NVL(a.cashout_value_topup,0)) AS nilai FROM sktxn_cashouthdrs a

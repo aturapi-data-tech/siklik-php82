@@ -6,13 +6,14 @@
  * Equivalent dgn form Oracle Forms SKVIEW_SALDOAWALSTOCKS + tab IOSTOCKWHS:
  *   - Pilih tahun & produk
  *   - Tampilkan saldo awal (SKTXN_SALDOAWALSTOCKS.sa_stockwh) +
- *     mutasi tahun berjalan (SKVIEW_IOSTOCKWHS qty_d - qty_k) = saldo akhir
+ *     mutasi tahun berjalan (qty_d - qty_k, App\Support\Keuangan\MutasiStok) = saldo akhir
  *   - List history mutasi: txn_status SLS=OBAT BEBAS, RCV=BELI PBF, RJ=RAWAT JALAN
  *
  * Sumber tabel:
  *   - SKMST_PRODUCTS              (master barang)
  *   - SKTXN_SALDOAWALSTOCKS       (saldo awal per tahun: SA_YEAR+PRODUCT_ID)
- *   - SKVIEW_IOSTOCKWHS           (view mutasi in/out: qty_d / qty_k per txn)
+ *   - SKTXN_RCVHDRS/RCVDTLS, SLSHDRS/SLSDTLS, RJOBATS, SOWHS (mutasi in/out lewat MutasiStok —
+ *     dulu view SKVIEW_IOSTOCKWHS)
  */
 
 use Livewire\Component;
@@ -22,6 +23,7 @@ use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Support\Keuangan\MutasiStok;
 
 new class extends Component {
     use WithPagination;
@@ -76,15 +78,7 @@ new class extends Component {
     #[Computed]
     public function productList()
     {
-        $sub = DB::table('skview_iostockwhs')
-            ->select('product_id',
-                DB::raw('NVL(SUM(qty_d),0) as masuk'),
-                DB::raw('NVL(SUM(qty_k),0) as keluar'))
-            ->whereRaw("TO_CHAR(txn_date,'YYYY') = ?", [$this->year])
-            ->groupBy('product_id');
-
         $query = DB::table('skmst_products as p')
-            ->leftJoinSub($sub, 'io', fn ($j) => $j->on('io.product_id', '=', 'p.product_id'))
             ->leftJoin('sktxn_saldoawalstocks as s', function ($j) {
                 $j->on('s.product_id', '=', 'p.product_id')
                   ->where('s.sa_year', '=', $this->year);
@@ -97,9 +91,6 @@ new class extends Component {
                 'p.limit_stock',
                 'p.active_status',
                 DB::raw('NVL(s.sa_stockwh,0) as saldo_awal'),
-                DB::raw('NVL(io.masuk,0) as masuk'),
-                DB::raw('NVL(io.keluar,0) as keluar'),
-                DB::raw('NVL(s.sa_stockwh,0) + NVL(io.masuk,0) - NVL(io.keluar,0) as saldo_akhir'),
             ])
             ->where('p.active_status', '1');
 
@@ -111,7 +102,22 @@ new class extends Component {
             });
         }
 
-        return $query->orderBy('p.product_name')->paginate($this->itemsPerPage);
+        $halaman = $query->orderBy('p.product_name')->paginate($this->itemsPerPage);
+
+        // Masuk/keluar tahun itu hanya untuk produk di halaman ini — dari tabel transaksi langsung
+        // (MutasiStok, pengganti view SKVIEW_IOSTOCKWHS, 2026-12-02).
+        $mutasi = MutasiStok::perProduk(MutasiStok::JENIS_MEDIS, "{$this->year}-01-01", ((int) $this->year + 1) . '-01-01',
+            $halaman->getCollection()->pluck('product_id')->all());
+        $halaman->getCollection()->transform(function ($p) use ($mutasi) {
+            $m = $mutasi[(string) $p->product_id] ?? ['masuk' => 0.0, 'keluar' => 0.0];
+            $p->masuk = $m['masuk'];
+            $p->keluar = $m['keluar'];
+            $p->saldo_akhir = (float) $p->saldo_awal + $m['masuk'] - $m['keluar'];
+
+            return $p;
+        });
+
+        return $halaman;
     }
 
     /* ── Stock Opname (port Oracle Forms NEW logic) ──
@@ -237,14 +243,11 @@ new class extends Component {
             ->where('sa_year', $this->year)
             ->sum('sa_stockwh') ?? 0);
 
-        $mut = DB::table('skview_iostockwhs')
-            ->where('product_id', $this->productId)
-            ->whereRaw("TO_CHAR(txn_date,'YYYY') = ?", [$this->year])
-            ->selectRaw('NVL(SUM(qty_d),0) as masuk, NVL(SUM(qty_k),0) as keluar')
-            ->first();
+        $mut = MutasiStok::perProduk(MutasiStok::JENIS_MEDIS, "{$this->year}-01-01", ((int) $this->year + 1) . '-01-01',
+            [$this->productId])[(string) $this->productId] ?? ['masuk' => 0, 'keluar' => 0];
 
-        $masuk  = (int) ($mut->masuk  ?? 0);
-        $keluar = (int) ($mut->keluar ?? 0);
+        $masuk  = (int) $mut['masuk'];
+        $keluar = (int) $mut['keluar'];
 
         return [
             'awal'   => $awal,
@@ -263,20 +266,9 @@ new class extends Component {
     {
         if (!$this->productId) return collect();
 
-        return DB::table('skview_iostockwhs')
-            ->select([
-                DB::raw("TO_CHAR(txn_date,'dd/mm/yyyy hh24:mi:ss') as txn_date_display"),
-                'txn_date',
-                'txn_no',
-                'txn_status',
-                DB::raw('NVL(qty_d,0) as qty_d'),
-                DB::raw('NVL(qty_k,0) as qty_k'),
-            ])
-            ->where('product_id', $this->productId)
-            ->whereRaw("TO_CHAR(txn_date,'YYYY') = ?", [$this->year])
-            ->orderBy('txn_date')
-            ->orderBy('txn_no')
-            ->get();
+        // Dari tabel transaksi langsung (MutasiStok, pengganti view SKVIEW_IOSTOCKWHS, 2026-12-02).
+        return MutasiStok::riwayat(MutasiStok::JENIS_MEDIS, (string) $this->productId,
+            "{$this->year}-01-01", ((int) $this->year + 1) . '-01-01');
     }
 
     /**

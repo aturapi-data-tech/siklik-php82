@@ -78,17 +78,25 @@ final class Hpp
      */
     private static function nilaiStokAkhir(int $tahun): float
     {
-        $hasil = DB::selectOne(
-            "select sum(nvl(g.hpp_product,0) * nvl(g.n * (t.sa + nvl(io.net,0)),0)) nilai
+        // Mutasi tahun itu dari tabel transaksi langsung (MutasiStok, pengganti view SKVIEW_IOSTOCKWHS, 2026-12-02).
+        $mutasi = MutasiStok::bersihPerProduk(MutasiStok::JENIS_MEDIS, sprintf('%04d-01-01', $tahun), sprintf('%04d-01-01', $tahun + 1));
+
+        $baris = DB::select(
+            "select g.product_id, g.hpp_product, g.n, t.sa
                from (select product_id, hpp_product, count(*) n from sktxn_saldoawalstocks where sa_year = ? group by product_id, hpp_product) g
-               join (select product_id, sum(sa_stockwh) sa from sktxn_saldoawalstocks where sa_year = ? group by product_id) t on t.product_id = g.product_id
-               left join (select product_id, nvl(sum(qty_d),0) - nvl(sum(qty_k),0) net from skview_iostockwhs
-                           where txn_date >= to_date(?,'YYYY-MM-DD') and txn_date < to_date(?,'YYYY-MM-DD')
-                           group by product_id) io on io.product_id = g.product_id",
-            [(string) $tahun, (string) $tahun, sprintf('%04d-01-01', $tahun), sprintf('%04d-01-01', $tahun + 1)]
+               join (select product_id, sum(sa_stockwh) sa from sktxn_saldoawalstocks where sa_year = ? group by product_id) t on t.product_id = g.product_id",
+            [(string) $tahun, (string) $tahun]
         );
 
-        return (float) ($hasil->nilai ?? 0);
+        $nilai = 0.0;
+        foreach ($baris as $b) {
+            if ($b->sa === null) {
+                continue; // view: SUM saldo awal null → nvl(...,0) = 0 walau ada mutasi
+            }
+            $nilai += (float) ($b->hpp_product ?? 0) * (float) $b->n * ((float) $b->sa + ($mutasi[(string) $b->product_id] ?? 0.0));
+        }
+
+        return $nilai;
     }
 
     /**
