@@ -201,7 +201,7 @@ new class extends Component {
                 DB::table('sktxn_sowhs')->insert($payload);
             });
 
-            $arah = $selisih > 0 ? 'kurang ' . number_format($selisih) : 'lebih ' . number_format(abs($selisih));
+            $arah = $selisih > 0 ? 'kurang ' . number_format($selisih, 0, ',', '.') : 'lebih ' . number_format(abs($selisih), 0, ',', '.');
             $this->dispatch('toast', type: 'success',
                 message: "Opname disimpan. Stock fisik {$arah} dari catatan — selisih dicatat sebagai mutasi SO.");
 
@@ -376,10 +376,10 @@ new class extends Component {
                                         </td>
                                         <td class="text-right whitespace-nowrap">
                                             <div class="font-mono font-semibold {{ $belowMin ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-gray-100' }}">
-                                                {{ number_format($row->saldo_akhir) }}
+                                                {{ number_format($row->saldo_akhir, 0, ',', '.') }}
                                             </div>
                                             @if ($belowMin)
-                                                <div class="text-[10px] text-rose-600 dark:text-rose-400">⚠ &lt; {{ number_format($row->limit_stock) }}</div>
+                                                <div class="text-[10px] text-rose-600 dark:text-rose-400">⚠ &lt; {{ number_format($row->limit_stock, 0, ',', '.') }}</div>
                                             @endif
                                         </td>
                                     </tr>
@@ -412,7 +412,7 @@ new class extends Component {
                                 History Mutasi {{ $year }}
                             </h3>
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Saldo Awal: <span class="font-mono text-gray-700 dark:text-gray-300">{{ number_format($this->saldo['awal']) }}</span>
+                                Saldo Awal: <span class="font-mono text-gray-700 dark:text-gray-300">{{ number_format($this->saldo['awal'], 0, ',', '.') }}</span>
                                 &middot; Total Mutasi: {{ $this->mutations->count() }} transaksi
                             </p>
                         </div>
@@ -450,12 +450,12 @@ new class extends Component {
                                                 </div>
                                             </td>
                                             <td class="ds-td-token text-right text-emerald-700">
-                                                {{ $row->qty_d > 0 ? number_format($row->qty_d) : '-' }}
+                                                {{ $row->qty_d > 0 ? number_format($row->qty_d, 0, ',', '.') : '-' }}
                                             </td>
                                             <td class="ds-td-token text-right text-rose-700">
-                                                {{ $row->qty_k > 0 ? number_format($row->qty_k) : '-' }}
+                                                {{ $row->qty_k > 0 ? number_format($row->qty_k, 0, ',', '.') : '-' }}
                                             </td>
-                                            <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->saldo) }}</td>
+                                            <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->saldo, 0, ',', '.') }}</td>
                                         </tr>
                                     @empty
                                         <tr>
@@ -476,7 +476,7 @@ new class extends Component {
                                         </td>
                                         <td class="ds-td-meta text-right">-</td>
                                         <td class="ds-td-meta text-right">-</td>
-                                        <td class="ds-td-strong ds-td-token text-right">{{ number_format($this->saldo['awal']) }}</td>
+                                        <td class="ds-td-strong ds-td-token text-right">{{ number_format($this->saldo['awal'], 0, ',', '.') }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -510,11 +510,11 @@ new class extends Component {
                                     </div>
                                     <div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">Qty per Box</div>
-                                        <div class="font-mono text-gray-700 dark:text-gray-200">{{ number_format($product['qty_box'] ?? 0) }}</div>
+                                        <div class="font-mono text-gray-700 dark:text-gray-200">{{ number_format($product['qty_box'] ?? 0, 0, ',', '.') }}</div>
                                     </div>
                                     <div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">Min Stock</div>
-                                        <div class="font-mono text-gray-700 dark:text-gray-200">{{ number_format($product['limit_stock'] ?? 0) }}</div>
+                                        <div class="font-mono text-gray-700 dark:text-gray-200">{{ number_format($product['limit_stock'] ?? 0, 0, ',', '.') }}</div>
                                     </div>
                                     <div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">Rak</div>
@@ -522,7 +522,7 @@ new class extends Component {
                                     </div>
                                     <div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">Harga Jual</div>
-                                        <div class="font-mono text-gray-700 dark:text-gray-200">Rp {{ number_format($product['sales_price'] ?? 0) }}</div>
+                                        <div class="font-mono text-gray-700 dark:text-gray-200">Rp {{ number_format($product['sales_price'] ?? 0, 0, ',', '.') }}</div>
                                     </div>
                                 </div>
                             </div>
@@ -536,26 +536,26 @@ new class extends Component {
                             <div class="px-5 py-4 space-y-3 text-sm">
                                 <div class="flex items-center justify-between">
                                     <span class="text-gray-500 dark:text-gray-400">Saldo Awal</span>
-                                    <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">{{ number_format($this->saldo['awal']) }}</span>
+                                    <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">{{ number_format($this->saldo['awal'], 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-gray-500 dark:text-gray-400">Total Masuk</span>
-                                    <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">+ {{ number_format($this->saldo['masuk']) }}</span>
+                                    <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">+ {{ number_format($this->saldo['masuk'], 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-gray-500 dark:text-gray-400">Total Keluar</span>
-                                    <span class="font-mono font-semibold text-rose-600 dark:text-rose-400">− {{ number_format($this->saldo['keluar']) }}</span>
+                                    <span class="font-mono font-semibold text-rose-600 dark:text-rose-400">− {{ number_format($this->saldo['keluar'], 0, ',', '.') }}</span>
                                 </div>
                                 <hr class="border-gray-200 dark:border-gray-700" />
                                 <div class="flex items-center justify-between p-3 -mx-2 rounded-xl bg-brand/5 dark:bg-brand-lime/10">
                                     <span class="font-semibold text-gray-900 dark:text-gray-100">Saldo Akhir</span>
                                     <span class="font-mono text-2xl font-bold {{ $this->saldo['akhir'] < ($product['limit_stock'] ?? 0) ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400' }}">
-                                        {{ number_format($this->saldo['akhir']) }}
+                                        {{ number_format($this->saldo['akhir'], 0, ',', '.') }}
                                     </span>
                                 </div>
                                 @if (($product['limit_stock'] ?? 0) > 0 && $this->saldo['akhir'] < $product['limit_stock'])
                                     <div class="px-3 py-2 text-xs border rounded-lg border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:border-rose-700 dark:text-rose-400">
-                                        ⚠ Stock di bawah minimum ({{ number_format($product['limit_stock']) }})
+                                        ⚠ Stock di bawah minimum ({{ number_format($product['limit_stock'], 0, ',', '.') }})
                                     </div>
                                 @endif
                             </div>
@@ -605,18 +605,18 @@ new class extends Component {
                                         <div class="p-3 space-y-1 text-xs border rounded-lg bg-gray-50 border-gray-200 dark:bg-gray-800/40 dark:border-gray-700">
                                             <div class="flex items-center justify-between">
                                                 <span class="text-gray-500">Saldo akhir saat ini</span>
-                                                <span class="font-mono">{{ number_format($this->saldo['akhir']) }}</span>
+                                                <span class="font-mono">{{ number_format($this->saldo['akhir'], 0, ',', '.') }}</span>
                                             </div>
                                             <div class="flex items-center justify-between">
                                                 <span class="text-gray-500">Stock fisik (input)</span>
-                                                <span class="font-mono">{{ number_format($stockFisik) }}</span>
+                                                <span class="font-mono">{{ number_format($stockFisik, 0, ',', '.') }}</span>
                                             </div>
                                             <div class="flex items-center justify-between font-semibold">
                                                 <span class="{{ $delta > 0 ? 'text-emerald-700' : ($delta < 0 ? 'text-rose-700' : 'text-gray-500') }}">
                                                     Selisih
                                                 </span>
                                                 <span class="font-mono {{ $delta > 0 ? 'text-emerald-700' : ($delta < 0 ? 'text-rose-700' : 'text-gray-500') }}">
-                                                    {{ $delta > 0 ? '+' : '' }}{{ number_format($delta) }}
+                                                    {{ $delta > 0 ? '+' : '' }}{{ number_format($delta, 0, ',', '.') }}
                                                 </span>
                                             </div>
                                             <hr class="my-1 border-gray-200 dark:border-gray-700" />

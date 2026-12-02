@@ -296,8 +296,8 @@ new class extends Component {
 
                 $totalKini = (int) $nota->sum('sisa');
                 if ($bayar > $totalKini) {
-                    throw new \RuntimeException('Nominal bayar (Rp ' . number_format($bayar)
-                        . ') melebihi total sisa hutang nota terpilih (Rp ' . number_format($totalKini) . ').');
+                    throw new \RuntimeException('Nominal bayar (Rp ' . number_format($bayar, 0, ',', '.')
+                        . ') melebihi total sisa hutang nota terpilih (Rp ' . number_format($totalKini, 0, ',', '.') . ').');
                 }
 
                 $pakaiDp = $this->sumberDana === 'dp';
@@ -307,7 +307,7 @@ new class extends Component {
                     DB::table('skmst_suppliers')->where('supp_id', $this->suppId)->lockForUpdate()->first(['supp_id']);
                     $saldo = $this->hitungSaldoDp();
                     if ($bayar > $saldo) {
-                        throw new \RuntimeException('Saldo DP tinggal Rp ' . number_format($saldo) . ' — kurang dari nominal bayar.');
+                        throw new \RuntimeException('Saldo DP tinggal Rp ' . number_format($saldo, 0, ',', '.') . ' — kurang dari nominal bayar.');
                     }
                     // cb_id NOT NULL: cara bayar setoran DP terakhir supplier (jurnal kas mengabaikannya).
                     $cbId = DB::table('sktxn_cashouthdrtopupnons')->where('supp_id', $this->suppId)
@@ -391,7 +391,7 @@ new class extends Component {
                     ]);
             });
 
-            $msg = "Pembayaran Rp " . number_format($totalDibayarkan) . ($this->sumberDana === 'dp' ? ' dari saldo DP' : '') . " berhasil. ";
+            $msg = "Pembayaran Rp " . number_format($totalDibayarkan, 0, ',', '.') . ($this->sumberDana === 'dp' ? ' dari saldo DP' : '') . " berhasil. ";
             $msg .= "{$notaLunas} nota lunas";
             if ($notaCicilan > 0) $msg .= ", {$notaCicilan} nota cicilan";
             $msg .= '.';
@@ -667,9 +667,9 @@ new class extends Component {
         $this->resetErrorBag('bayar');
         $this->riwayatBayar = $this->notaDipilih ? $this->ambilRiwayatBayar($this->notaDipilih) : [];
         $this->dispatch('hutang-non.refresh');
-        $this->dispatch('toast', type: 'success', message: 'Pembayaran Rp ' . number_format($hasil['nilai'])
+        $this->dispatch('toast', type: 'success', message: 'Pembayaran Rp ' . number_format($hasil['nilai'], 0, ',', '.')
             . ' (' . count($hasil['nota']) . ' nota) dihapus. '
-            . ($hasil['dp'] > 0 ? 'Saldo DP supplier kembali Rp ' . number_format($hasil['dp']) . '.' : 'Saldo kas pada tanggal bayar tersebut ikut berubah.'));
+            . ($hasil['dp'] > 0 ? 'Saldo DP supplier kembali Rp ' . number_format($hasil['dp'], 0, ',', '.') . '.' : 'Saldo kas pada tanggal bayar tersebut ikut berubah.'));
     }
 
     /**

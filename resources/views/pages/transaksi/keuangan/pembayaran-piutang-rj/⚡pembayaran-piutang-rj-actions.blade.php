@@ -278,7 +278,7 @@ new class extends Component {
 
                 $totalKini = (int) $barisKini->sum('sisa');
                 if ($bayar > $totalKini) {
-                    throw new \RuntimeException('Nominal bayar (Rp ' . number_format($bayar) . ') melebihi total sisa piutang saat ini (Rp ' . number_format($totalKini) . ').');
+                    throw new \RuntimeException('Nominal bayar (Rp ' . number_format($bayar, 0, ',', '.') . ') melebihi total sisa piutang saat ini (Rp ' . number_format($totalKini, 0, ',', '.') . ').');
                 }
 
                 // 2. Alokasi FIFO ke tiap nota.
@@ -341,7 +341,7 @@ new class extends Component {
             return null;
         }
 
-        $pesan = 'Pembayaran Rp ' . number_format($terbayar) . ' berhasil — ' . $jumlahLunas . ' nota lunas';
+        $pesan = 'Pembayaran Rp ' . number_format($terbayar, 0, ',', '.') . ' berhasil — ' . $jumlahLunas . ' nota lunas';
         if ($jumlahCicilan > 0) {
             $pesan .= ', ' . $jumlahCicilan . ' nota cicilan';
         }
@@ -512,7 +512,7 @@ new class extends Component {
         $this->riwayatBayar = $this->ambilRiwayatBayar($this->notaDipilih);
 
         $this->dispatch('piutang-rj.refresh');
-        $this->dispatch('toast', type: 'success', message: 'Pembayaran Rp ' . number_format($hasil) . ' dihapus. Saldo kas pada tanggal bayar tersebut ikut berkurang.');
+        $this->dispatch('toast', type: 'success', message: 'Pembayaran Rp ' . number_format($hasil, 0, ',', '.') . ' dihapus. Saldo kas pada tanggal bayar tersebut ikut berkurang.');
     }
 
     public function closeModal(): void

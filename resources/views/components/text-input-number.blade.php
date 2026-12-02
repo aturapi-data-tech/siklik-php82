@@ -1,6 +1,6 @@
 {{-- resources/views/components/text-input-number.blade.php --}}
 {{--
-    Input numerik dengan auto-format 999,999,999.
+    Input numerik dengan auto-format 999.999.999 (pemisah ribuan titik — format Indonesia, 2026-12-02).
     Pakai wire:model seperti biasa — komponen otomatis handle konversi.
 
     Pemakaian:
@@ -12,7 +12,7 @@
           x-on:keydown.enter.prevent="$refs.inputRsAdmin?.focus()" />
 
     Catatan:
-      - Nilai yang dikirim ke PHP selalu integer bersih (tanpa koma)
+      - Nilai yang dikirim ke PHP selalu integer bersih (tanpa titik ribuan)
       - wire:model.live TIDAK dipakai — sync dilakukan via $wire.set() saat blur
       - Initial value diambil otomatis dari $modelValue
 --}}
@@ -38,7 +38,7 @@
     }
     $modelValue ??= $attributes->get('value');
 
-    $initialValue = $modelValue ? number_format((int) $modelValue, 0, '.', ',') : '';
+    $initialValue = $modelValue ? number_format((int) $modelValue, 0, ',', '.') : '';
 
     // Strip wire:model dan value dari attributes — kita handle sendiri
     $attrs = $attributes->whereDoesntStartWith('wire:model')->whereDoesntStartWith('value');
@@ -59,15 +59,15 @@
     @if ($wireModel) x-init="$wire.$watch('{{ $wireModel }}', (val) => {
             if (document.activeElement === $el) return;
             let raw = parseInt(val) || 0;
-            $el.value = raw > 0 ? new Intl.NumberFormat('en-US').format(raw) : '';
+            $el.value = raw > 0 ? new Intl.NumberFormat('id-ID').format(raw) : '';
         })" @endif
-    x-on:focus="$el.value = $el.value.replace(/,/g, '')"
-    x-on:input="$el.value = $el.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')"
+    x-on:focus="$el.value = $el.value.replace(/\D/g, '')"
+    x-on:input="$el.value = $el.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')"
     x-on:blur="
-        let raw = parseInt($el.value.replace(/,/g, '')) || 0;
+        let raw = parseInt($el.value.replace(/\D/g, '')) || 0;
         @if ($wireModel) $wire.set('{{ $wireModel }}', raw); @endif
         @if ($extraBlur) {!! $extraBlur !!}; @endif
-        $el.value = raw > 0 ? new Intl.NumberFormat('en-US').format(raw) : '';
+        $el.value = raw > 0 ? new Intl.NumberFormat('id-ID').format(raw) : '';
     "
     {{ $attrs->merge([
         'class' => $error ? "$baseClass $errorClass" : "$baseClass $normalClass",

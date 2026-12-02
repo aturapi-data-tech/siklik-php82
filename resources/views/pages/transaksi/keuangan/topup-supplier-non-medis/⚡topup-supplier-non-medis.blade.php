@@ -316,7 +316,7 @@ new class extends Component {
             });
 
             $this->dispatch('toast', type: 'success',
-                message: 'Topup Rp ' . number_format($this->nominal) . ' tersimpan untuk ' . ($this->supplier['supp_name'] ?? '-') . '.');
+                message: 'Topup Rp ' . number_format($this->nominal, 0, ',', '.') . ' tersimpan untuk ' . ($this->supplier['supp_name'] ?? '-') . '.');
             // supplier + cara bayar tetap (user mungkin mau topup lagi)
             $this->reset(['nominal', 'keterangan']);
             $this->formKe++; // pasang ulang input nominal — tampilan angkanya tak ikut reset dari server
@@ -368,7 +368,7 @@ new class extends Component {
                 $nilai = (int) round((float) $setor->nilai);
                 $saldo = SaldoDpSupplier::saldo(self::JENIS, $this->suppId);
                 if ($saldo - $nilai < 0) {
-                    throw new \RuntimeException('Tidak bisa dihapus — saldo DP tinggal Rp ' . number_format($saldo)
+                    throw new \RuntimeException('Tidak bisa dihapus — saldo DP tinggal Rp ' . number_format($saldo, 0, ',', '.')
                         . ', sebagian setoran ini sudah dipakai melunasi hutang. Hapus dulu pelunasannya di menu Pembayaran Hutang Non-Medis.');
                 }
 
@@ -395,7 +395,7 @@ new class extends Component {
         ]);
 
         unset($this->riwayat, $this->ringkasan, $this->rekapSaldo);
-        $this->dispatch('toast', type: 'success', message: 'Setoran DP Rp ' . number_format($hasil['nilai'])
+        $this->dispatch('toast', type: 'success', message: 'Setoran DP Rp ' . number_format($hasil['nilai'], 0, ',', '.')
             . ' dihapus. Saldo kas pada tanggal setor tersebut ikut berubah.');
     }
 };
@@ -661,7 +661,7 @@ new class extends Component {
                                                 @if ($row['bolehHapus'])
                                                     <x-hapus-button action="hapusSetor({{ $row['no'] }})"
                                                         title="Hapus Setoran (salah setor)"
-                                                        :message="'Hapus setoran DP Rp ' . number_format($row['nilai']) . ' tanggal ' . $row['tgl'] . ' (' . $row['kas'] . ')? PERHATIAN: saldo kas pada tanggal tersebut ikut BERUBAH MUNDUR, dan saldo DP supplier berkurang. Ditolak bila DP-nya sudah terpakai.'"
+                                                        :message="'Hapus setoran DP Rp ' . number_format($row['nilai'], 0, ',', '.') . ' tanggal ' . $row['tgl'] . ' (' . $row['kas'] . ')? PERHATIAN: saldo kas pada tanggal tersebut ikut BERUBAH MUNDUR, dan saldo DP supplier berkurang. Ditolak bila DP-nya sudah terpakai.'"
                                                         confirmText="Ya, hapus setoran" />
                                                 @endif
                                             </td>
@@ -698,7 +698,7 @@ new class extends Component {
                     </div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-muted dark:text-gray-400">Nominal</dt>
-                        <dd class="font-mono font-semibold text-brand-green dark:text-brand-lime">Rp {{ number_format($pratinjau['nominal']) }}</dd>
+                        <dd class="font-mono font-semibold text-brand-green dark:text-brand-lime">Rp {{ number_format($pratinjau['nominal'], 0, ',', '.') }}</dd>
                     </div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-muted dark:text-gray-400">Cara bayar</dt>
@@ -710,7 +710,7 @@ new class extends Component {
                     </div>
                     <div class="flex justify-between gap-3 pt-2 border-t border-hairline dark:border-gray-700">
                         <dt class="text-muted dark:text-gray-400">Saldo DP sesudahnya</dt>
-                        <dd class="font-mono font-semibold text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['saldoSesudah']) }}</dd>
+                        <dd class="font-mono font-semibold text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['saldoSesudah'], 0, ',', '.') }}</dd>
                     </div>
                 </dl>
                 <div class="flex justify-end gap-2 px-5 py-4 border-t border-hairline bg-surface-soft dark:bg-gray-800/50 dark:border-gray-700">
