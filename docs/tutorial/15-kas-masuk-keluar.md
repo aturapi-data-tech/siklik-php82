@@ -3,7 +3,7 @@
 > Untuk petugas Tata Usaha (TU) / keuangan. Gambar dibuat di siklik dev lokal 2 Des 2026. Dua transaksi contoh
 > (setoran Rp 500.000 dan beli ATK Rp 75.000) **dihapus lagi** setelah gambar diambil — sekaligus contoh cara menghapus.
 >
-> Sebelumnya: [Bagian 14 — Laboratorium](14-laboratorium.md). Daftar kategorinya (TUCICO) diatur di
+> Sebelumnya: [Bagian 14 — Laboratorium](14-laboratorium.md). Konsep uang masuk/keluar: [Alur Kas](00-cara-kerja-emr.md#alur-stok-kas-backoffice). Daftar kategorinya (TUCICO) diatur di
 > [Bagian 4 §6](04-master-akuntansi.md#6-tucico-uang-masukkeluar-di-luar-pelayanan).
 
 Uang dari **pasien** (kasir, apotek) tercatat otomatis. Uang yang masuk atau keluar **di luar pelayanan** dicatat

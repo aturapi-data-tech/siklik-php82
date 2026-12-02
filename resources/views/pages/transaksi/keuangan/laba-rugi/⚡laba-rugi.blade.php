@@ -223,11 +223,18 @@ new class extends Component
         return (float) $this->rincianHpp['hpp'];
     }
 
-    /** HPP negatif mustahil — tanda stok akhir / saldo awal persediaan masih kacau. */
+    /** HPP otomatis aktif (config keuangan.hpp_otomatis) — mati sampai stock opname rutin (keputusan user). */
+    #[Computed]
+    public function hppOtomatis(): bool
+    {
+        return (bool) config('keuangan.hpp_otomatis', false);
+    }
+
+    /** HPP otomatis boleh dipakai: saklar aktif DAN nilainya positif (negatif = stok akhir masih kacau). */
     #[Computed]
     public function hppWajar(): bool
     {
-        return $this->hppTahunan > 0;
+        return $this->hppOtomatis && $this->hppTahunan > 0;
     }
 
     #[Computed]
@@ -285,12 +292,14 @@ new class extends Component
                 'tahun' => $this->tahun,
                 'rincianHpp' => $this->rincianHpp,
                 'hppWajar' => $this->hppWajar,
+                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             @include('pages::transaksi.keuangan.laba-rugi.laba-rugi-toolbar', [
                 'labelRentang' => $this->labelRentang,
                 'labaBersihBulan' => $this->labaBersihBulan,
                 'labaBersihYtd' => $this->labaBersihYtd,
+                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             <div class="flex flex-col flex-1 min-h-0 mt-4 bg-white border border-gray-200 shadow-sm rounded-2xl dark:border-gray-700 dark:bg-gray-900">
@@ -334,7 +343,7 @@ new class extends Component
                                     @endforeach
 
                                     @if ($pos['peran'] === 'hpp')
-                                        <tr wire:key="lr-hpp-rincian" x-show="tampilkanHpp" class="text-xs italic text-gray-500 dark:text-gray-400">
+                                        <tr wire:key="lr-hpp-rincian" x-show="tampilkanHpp && {{ $this->hppOtomatis ? 'true' : 'false' }}" class="text-xs italic text-gray-500 dark:text-gray-400">
                                             <td></td>
                                             <td class="pl-8" colspan="3">
                                                 HPP tahunan {{ $this->tahun }} = saldo awal persediaan
@@ -357,6 +366,8 @@ new class extends Component
                                                         (override manual)
                                                     @elseif ($this->hppWajar)
                                                         (HPP tahunan {{ $this->tahun }})
+                                                    @elseif (! $this->hppOtomatis)
+                                                        (belum diisi — isi lewat Override HPP manual)
                                                     @else
                                                         (HPP tahunan {{ $this->tahun }} negatif — dianggap 0, isi override manual)
                                                     @endif

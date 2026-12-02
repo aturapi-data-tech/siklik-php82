@@ -712,7 +712,7 @@ new class extends Component {
 
                                 <div class="grid items-start grid-cols-1 gap-4 sm:grid-cols-12">
                                     <div class="sm:col-span-7" x-ref="lovCbWrapper">
-                                        <livewire:lov.cara-bayar.lov-cara-bayar target="piutang-rj-cb" label="Cara Bayar"
+                                        <livewire:lov.cara-bayar.lov-cara-bayar target="piutang-rj-cb" label="Cara Bayar" :required="true"
                                             placeholder="Cari cara bayar..." :initialCbId="$cbId"
                                             wire:key="lov-cb-piutang-{{ $regNo ?? 'empty' }}-{{ $renderVersions['modal'] ?? 0 }}" />
                                         <x-input-error :messages="$errors->get('cbId')" class="mt-1" />
@@ -870,13 +870,13 @@ new class extends Component {
                         Tanggal → Cara Bayar → Nominal → Untuk Pembayaran → tombol Proses.
                     </div>
                     <div class="flex justify-end gap-2">
-                        <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
+                        <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Tutup</x-secondary-button>
                         @if (count($baris) > 0)
                             @can('keuangan.pembayaran-piutang-rj.tambah')
                             <x-primary-button type="button" wire:click="siapkanKonfirmasi" x-ref="btnProses"
                                 :disabled="(int) $bayar > $totalSisa"
                                 wire:loading.attr="disabled" wire:target="siapkanKonfirmasi">
-                                <span wire:loading.remove wire:target="siapkanKonfirmasi">Proses Pembayaran</span>
+                                <span wire:loading.remove wire:target="siapkanKonfirmasi" class="inline-flex items-center gap-1.5"><x-ikon nama="pembayaran" /> Proses Pembayaran</span>
                                 <span wire:loading wire:target="siapkanKonfirmasi"><x-loading /> Memeriksa...</span>
                             </x-primary-button>
                             @endcan
@@ -934,7 +934,7 @@ new class extends Component {
                         </div>
 
                         <div class="flex justify-end gap-2 px-5 py-4 border-t border-hairline bg-surface-soft dark:bg-gray-800/50 dark:border-gray-700">
-                            <x-secondary-button type="button" wire:click="batalKonfirmasi">Batal</x-secondary-button>
+                            <x-secondary-button type="button" wire:click="batalKonfirmasi"><x-ikon nama="batal" /> Batal</x-secondary-button>
                             @can('keuangan.pembayaran-piutang-rj.tambah')
                             <x-primary-button type="button" wire:click="prosesBayar" x-ref="btnYaProses"
                                 wire:loading.attr="disabled" wire:target="prosesBayar">

@@ -1,0 +1,120 @@
+<!doctype html>
+<!--
+  Sumber gambar docs/tutorial/img/00-alur-kas.png (tutorial backoffice: kas & laporan keuangan).
+  Pola "alur bertahap" sama dengan alur-rawat-jalan.html: uang MASUK (kiri) → SALDO KAS (tengah) ← uang KELUAR (kanan),
+  lalu baris laporan Buku Besar · Laba Rugi · Neraca → Tutup Buku Tahunan, dan istilah di bawah.
+  Gaya: kelas Tailwind + token desain siklik (tailwind.config.cjs) — tanpa CSS buatan sendiri.
+  Buat ulang gambar: docs/tutorial/sumber/README.md
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.bunny.net/css?family=source-sans-3:400,600,700" rel="stylesheet">
+<link href="mindmap.css" rel="stylesheet">
+</head>
+<body class="w-[1400px] bg-canvas p-10 font-sans text-ink">
+
+  <header class="mb-7 text-center">
+    <h1 class="text-[38px] font-bold tracking-tight">Alur Kas Klinik</h1>
+    <p class="mt-1 text-xl text-muted">Tiap kas = satu cara bayar (mis. <b class="text-brand-green">KAS KLINIK</b>). Semua transaksi <b class="text-brand-green">langsung tercatat di jurnal</b>.</p>
+    <div class="mt-3 inline-flex items-center gap-3 rounded-full border-2 border-brand-green bg-white px-6 py-2 text-[22px] font-semibold shadow-sm">
+      <span class="text-brand-green">Saldo kas</span> =
+      <span class="rounded-lg bg-surface-soft px-2.5 py-0.5">saldo awal tahun</span>
+      <span class="font-bold text-success-deep">+ masuk</span>
+      <span class="font-bold text-error-deep">− keluar</span>
+    </div>
+  </header>
+
+  <!-- ══ BARIS ATAS: MASUK → SALDO KAS ← KELUAR ══ -->
+  <div class="flex items-stretch gap-3">
+
+    <!-- MASUK -->
+    <section class="flex-1 rounded-2xl border-2 border-success bg-white p-5 shadow-sm">
+      <div class="text-sm font-bold uppercase tracking-wide text-success-deep">Uang masuk ke kas</div>
+      <h2 class="mt-0.5 text-[26px] font-bold leading-tight text-success-deep">+ MASUK</h2>
+      <ul class="mt-3 space-y-2.5 text-[17px] leading-snug text-body">
+        <li class="rounded-xl bg-success-tint px-3 py-2"><b class="text-ink">Kasir</b> — pembayaran pasien (lunas atau sebagian)</li>
+        <li class="rounded-xl bg-success-tint px-3 py-2"><b class="text-ink">Piutang RJ</b> — pelunasan pasien yang membayar belakangan</li>
+        <li class="rounded-xl bg-success-tint px-3 py-2"><b class="text-ink">Penerimaan Kas TU / Cash In</b> — mis. setoran</li>
+      </ul>
+    </section>
+
+    <div class="self-center text-4xl font-bold text-brand-green-soft">→</div>
+
+    <!-- SALDO KAS -->
+    <section class="flex w-[360px] flex-col rounded-2xl bg-brand-green p-5 text-white shadow-sm">
+      <div class="text-center text-sm font-bold uppercase tracking-wide text-brand-lime">Pantau tiap hari</div>
+      <div class="mt-2 rounded-xl bg-white/15 px-3 py-2 text-center">
+        <div class="text-[24px] font-bold leading-tight">Saldo Kas</div>
+        <div class="text-[15px] text-on-dark">per tanggal, per kas</div>
+      </div>
+      <div class="text-center text-2xl font-bold text-brand-lime">↓</div>
+      <div class="rounded-xl bg-white/15 px-3 py-2 text-center">
+        <div class="text-[24px] font-bold leading-tight">Riwayat</div>
+        <div class="text-[15px] text-on-dark">arus kas harian / bulanan · lawan akun</div>
+      </div>
+      <div class="text-center text-2xl font-bold text-brand-lime">↓</div>
+      <div class="rounded-xl bg-white px-3 py-2 text-center text-[16px] font-semibold leading-snug text-brand-green">
+        Cocokkan dengan <b>uang fisik</b><br>setiap tutup hari
+      </div>
+    </section>
+
+    <div class="self-center text-4xl font-bold text-brand-green-soft">←</div>
+
+    <!-- KELUAR -->
+    <section class="flex-1 rounded-2xl border-2 border-error bg-white p-5 shadow-sm">
+      <div class="text-sm font-bold uppercase tracking-wide text-error-deep">Uang keluar dari kas</div>
+      <h2 class="mt-0.5 text-[26px] font-bold leading-tight text-error-deep">− KELUAR</h2>
+      <ul class="mt-3 space-y-2.5 text-[17px] leading-snug text-body">
+        <li class="rounded-xl bg-error-tint px-3 py-2"><b class="text-ink">Pengeluaran Kas TU / Cash Out</b> — biaya: gaji, listrik, ATK…</li>
+        <li class="rounded-xl bg-error-tint px-3 py-2"><b class="text-ink">Bayar Hutang PBF</b> dari kas</li>
+        <li class="rounded-xl bg-error-tint px-3 py-2"><b class="text-ink">Setor DP (uang muka)</b> ke supplier — kas keluar sekarang</li>
+      </ul>
+      <p class="mt-2 rounded-lg bg-warning-tint px-2.5 py-1.5 text-[15px] text-warning-deep">Nanti DP dipakai melunasi hutang <b>tanpa mengurangi kas lagi</b></p>
+    </section>
+  </div>
+
+  <!-- ══ LAPORAN ══ -->
+  <div class="mt-7">
+    <div class="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Laporan — dibaca dari jurnal yang sama</div>
+    <div class="flex items-stretch gap-3">
+      <section class="flex-1 rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <h3 class="text-[22px] font-bold">Buku Besar</h3>
+        <p class="mt-1 text-[16px] leading-snug text-body">Mutasi per akun, lengkap dengan saldo</p>
+      </section>
+      <section class="flex-1 rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <h3 class="text-[22px] font-bold">Laba Rugi</h3>
+        <p class="mt-1 text-[16px] leading-snug text-body">Pendapatan <b class="text-error-deep">−</b> biaya <b class="text-error-deep">−</b> HPP</p>
+      </section>
+      <section class="flex-[1.5] rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <h3 class="text-[22px] font-bold">Neraca</h3>
+        <p class="mt-1 text-[16px] leading-snug text-body">Kas · piutang · persediaan · uang muka · hutang · modal</p>
+      </section>
+      <div class="self-center text-4xl font-bold text-brand-green-soft">→</div>
+      <section class="flex-[1.2] rounded-2xl border-2 border-brand-green bg-white p-4 shadow-sm">
+        <div class="flex items-baseline justify-between gap-2">
+          <h3 class="text-[22px] font-bold">Tutup Buku Tahunan</h3>
+          <span class="rounded-full bg-info-tint px-2 py-0.5 text-[13px] font-semibold text-info-deep">Admin</span>
+        </div>
+        <p class="mt-1 text-[16px] leading-snug text-body">Saldo akhir dibawa jadi <b>saldo awal tahun berikutnya</b></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ══ ISTILAH ══ -->
+  <footer class="mt-7 grid grid-cols-3 gap-4 rounded-2xl bg-surface-dark px-7 py-5 text-on-dark">
+    <div>
+      <span class="rounded-full bg-surface-dark-elevated px-2.5 py-0.5 text-[15px] font-semibold text-brand-lime">Piutang</span>
+      <p class="mt-2 text-[17px] leading-snug text-on-dark-soft">Tagihan pasien yang belum dibayar penuh</p>
+    </div>
+    <div>
+      <span class="rounded-full bg-surface-dark-elevated px-2.5 py-0.5 text-[15px] font-semibold text-brand-lime">Hutang</span>
+      <p class="mt-2 text-[17px] leading-snug text-on-dark-soft">Faktur supplier yang belum dibayar</p>
+    </div>
+    <div>
+      <span class="rounded-full bg-surface-dark-elevated px-2.5 py-0.5 text-[15px] font-semibold text-brand-lime">Uang muka (DP)</span>
+      <p class="mt-2 text-[17px] leading-snug text-on-dark-soft">Bukan biaya — uang klinik yang dititipkan di supplier</p>
+    </div>
+  </footer>
+</body>
+</html>

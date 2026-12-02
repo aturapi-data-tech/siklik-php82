@@ -41,6 +41,17 @@ Klik **•••** → **Administrasi**.
 
 ![Menu kasir](img/106-menu-kasir.jpg)
 
+### Peringatan kunjungan tertunda
+
+Bila ada kunjungan dari **hari sebelumnya** yang masih *Antrian*, muncul bilah kuning di atas tabel. Klik bilahnya
+untuk membuka rincian; tombol tanggal langsung membuka antrian tanggal itu.
+
+![Peringatan kunjungan tertunda](img/203-kasir-tertunda.jpg)
+
+Penting untuk stok: obat pasien RJ baru **mengurangi stok saat dibayar di kasir**. Kunjungan yang tertinggal membuat stok
+di siklik lebih besar dari isi rak ([Alur Stok](00-cara-kerja-emr.md#alur-stok-kas-backoffice)). Selesaikan pembayarannya,
+atau **Batal Kunjungan** bila pasien tidak jadi dilayani.
+
 ---
 
 ## 2. Rincian tagihan
@@ -103,7 +114,7 @@ Setelah Post Transaksi:
 ### Bayar sebagian (cicilan / piutang)
 
 Isi Nominal Bayar **kurang** dari sisa tagihan → status **Cicilan (Belum Lunas)**. Nominal 0 = seluruh tagihan menjadi
-piutang. Sisa dilunasi kemudian lewat **Keuangan → Pembayaran Piutang RJ**.
+piutang. Sisa dilunasi kemudian lewat **Keuangan → Pembayaran Piutang RJ** ([Bagian 20](20-pembayaran-piutang.md)).
 
 ---
 

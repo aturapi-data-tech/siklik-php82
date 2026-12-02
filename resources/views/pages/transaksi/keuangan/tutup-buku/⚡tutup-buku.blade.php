@@ -9,21 +9,57 @@
  */
 
 use Livewire\Component;
+use Livewire\Attributes\Computed;
+use App\Support\Keuangan\TutupBukuAkun;
+use App\Support\Keuangan\TutupBukuStok;
+use App\Support\Keuangan\TutupBukuSupplier;
 
 new class extends Component
 {
-    public string $tab = 'akun';
+    public string $tab = 'ringkasan';
+
+    /** Tahun yang ditutup untuk tab Ringkasan (bawaan: tahun lalu). */
+    public int $tahunRingkasan = 0;
 
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('keuangan.tutup-buku.lihat'), 403, 'Anda tidak memiliki akses ke Tutup Buku.');
+        $this->tahunRingkasan = (int) now()->year - 1;
     }
 
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['akun', 'stok', 'supplier'], true)) {
+        if (in_array($tab, ['ringkasan', 'akun', 'stok', 'supplier'], true)) {
             $this->tab = $tab;
         }
+    }
+
+    /**
+     * Ringkasan semua yang dipindahkan saldo akhir T → saldo awal T+1: jumlah baris Sama / Beda / Baru per bagian.
+     * Hanya membaca pratinjau (tidak menulis). Bagian "perlu diproses" bila ada Beda atau Baru.
+     *
+     * @return list<array{tab: string, nama: string, isi: string, total: int, sama: int, beda: int, baru: int}>
+     */
+    #[Computed]
+    public function ringkasan(): array
+    {
+        $tahun = max(2020, min($this->tahunRingkasan, (int) now()->year - 1));
+        $hitung = fn (array $baris) => [
+            'total' => count($baris),
+            'sama' => count(array_filter($baris, fn ($b) => $b['status'] === 'sama')),
+            'beda' => count(array_filter($baris, fn ($b) => $b['status'] === 'beda')),
+            'baru' => count(array_filter($baris, fn ($b) => $b['status'] === 'baru')),
+        ];
+        // Baris akun tidak membawa status — diturunkan dengan pembanding yang sama dengan tab Saldo Akun.
+        $akun = array_map(fn ($b) => ['status' => !$b['ada'] ? 'baru' : (TutupBukuAkun::sama($b['lama'], $b['baru']) ? 'sama' : 'beda')],
+            TutupBukuAkun::pratinjau($tahun));
+
+        return [
+            ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan'] + $hitung($akun),
+            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun)),
+            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun)),
+            ['tab' => 'supplier', 'nama' => 'Hutang Supplier PBF', 'isi' => 'sisa hutang per supplier'] + $hitung(TutupBukuSupplier::pratinjau($tahun)),
+        ];
     }
 };
 ?>
@@ -34,6 +70,7 @@ new class extends Component
 
     <div class="px-6 pt-2 pb-6 space-y-4 bg-surface-soft dark:bg-gray-800 min-h-[calc(100vh-5rem)]">
         <x-tabs variant="underline" class="flex-wrap">
+            <x-tab :active="$tab === 'ringkasan'" color="brand" wire:click="setTab('ringkasan')">Ringkasan</x-tab>
             <x-tab :active="$tab === 'akun'" color="emerald" wire:click="setTab('akun')">Saldo Akun (Kas &amp; Neraca)</x-tab>
             <x-tab :active="$tab === 'stok'" color="blue" wire:click="setTab('stok')">Stok</x-tab>
             <x-tab :active="$tab === 'supplier'" color="purple" wire:click="setTab('supplier')">Hutang Supplier PBF</x-tab>
@@ -59,7 +96,79 @@ new class extends Component
             </div>
         </div>
 
-        @if ($tab === 'akun')
+        @if ($tab === 'ringkasan')
+            {{-- Apa saja yang dipindahkan saldo akhir → saldo awal, dan mana yang perlu diproses (hanya membaca) --}}
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="w-36">
+                    <x-input-label value="Tahun yang ditutup" />
+                    <x-select-input wire:model.live="tahunRingkasan" class="w-full mt-1">
+                        @for ($th = (int) now()->year - 1; $th >= 2023; $th--)
+                            <option value="{{ $th }}">{{ $th }}</option>
+                        @endfor
+                    </x-select-input>
+                </div>
+                <p class="pb-2 text-sm text-muted dark:text-gray-400">
+                    → saldo akhir {{ $tahunRingkasan }} dipindahkan menjadi <strong>saldo awal {{ $tahunRingkasan + 1 }}</strong>.
+                </p>
+            </div>
+
+            <div class="overflow-x-auto border bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
+                <table class="ds-table">
+                    <thead>
+                        <tr>
+                            <th>Yang dipindahkan</th>
+                            <th class="text-right">Baris</th>
+                            <th class="text-right">Sama</th>
+                            <th class="text-right">Beda</th>
+                            <th class="text-right">Baru</th>
+                            <th>Status</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->ringkasan as $r)
+                            <tr wire:key="tb-ringkasan-{{ $loop->index }}">
+                                <td>
+                                    <div class="font-medium text-ink dark:text-gray-100">{{ $r['nama'] }}</div>
+                                    <div class="text-xs text-muted dark:text-gray-400">{{ $r['isi'] }}</div>
+                                </td>
+                                <td class="font-mono text-right">{{ $r['total'] }}</td>
+                                <td class="font-mono text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ $r['sama'] }}</span></td>
+                                <td class="font-mono text-right"><span class="{{ $r['beda'] ? 'text-rose-700 dark:text-rose-300 font-semibold' : '' }}">{{ $r['beda'] }}</span></td>
+                                <td class="font-mono text-right"><span class="{{ $r['baru'] ? 'text-blue-700 dark:text-blue-300 font-semibold' : '' }}">{{ $r['baru'] }}</span></td>
+                                <td>
+                                    @if ($r['total'] === 0)
+                                        <x-badge variant="gray">Tidak ada data</x-badge>
+                                    @elseif ($r['beda'] > 0)
+                                        <x-badge variant="danger">Periksa dulu — ada yang beda</x-badge>
+                                    @elseif ($r['baru'] > 0)
+                                        <x-badge variant="warning">Perlu diproses</x-badge>
+                                    @else
+                                        <x-badge variant="success">Sudah sesuai</x-badge>
+                                    @endif
+                                </td>
+                                <td class="text-right">
+                                    <x-secondary-button wire:click="setTab('{{ $r['tab'] }}')" class="!px-3 !py-1.5 !text-xs">
+                                        <x-ikon nama="lihat" /> Buka
+                                    </x-secondary-button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-4 py-3 text-sm border rounded-2xl bg-canvas border-hairline text-body dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <div class="mb-1 font-semibold text-ink dark:text-gray-100">Tidak perlu diproses di sini</div>
+                <ul class="ml-5 space-y-0.5 list-disc">
+                    <li><strong>Piutang pasien RJ</strong> — dihitung langsung dari kunjungan yang belum lunas, tidak memakai saldo awal.</li>
+                    <li><strong>Saldo DP (uang muka) supplier</strong> — dihitung dari semua setoran − pemakaian + opname DP.</li>
+                    <li><strong>HPP</strong> — tidak dihitung ulang di tutup buku. HPP baru benar setelah <strong>stock opname</strong> dilakukan; sebelum itu
+                        gunakan Override HPP manual di Laba Rugi.</li>
+                    <li><strong>Piutang pelanggan apotek &amp; hutang non-medis</strong> — belum dipakai di klinik ini.</li>
+                </ul>
+            </div>
+        @elseif ($tab === 'akun')
             <livewire:pages::transaksi.keuangan.tutup-buku.tutup-buku-akun wire:key="tb-akun" />
         @elseif ($tab === 'stok')
             <livewire:pages::transaksi.keuangan.tutup-buku.tutup-buku-stok wire:key="tb-stok" />
