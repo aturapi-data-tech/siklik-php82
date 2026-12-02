@@ -46,6 +46,12 @@ new class extends Component {
         $this->dispatch('keuangan.saldo-kas.openEdit', cbId: $cbId, tanggal: $this->tanggal, shift: $this->shift);
     }
 
+    #[Authorize('kas.opname')]
+    public function openOpname(string $cbId): void
+    {
+        $this->dispatch('keuangan.saldo-kas.openOpname', cbId: $cbId);
+    }
+
     public function openHistory(string $cbId): void
     {
         $this->dispatch('keuangan.saldo-kas.openHistory', cbId: $cbId, tanggal: $this->tanggal);
@@ -176,7 +182,9 @@ new class extends Component {
                         <p><b>Riwayat</b> menampilkan arus kas harian atau bulanan — tiap transaksi dengan lawan akun dan saldo
                             berjalannya — dan bisa diunduh Excel atau dicetak.</p>
                         <p>Saldo di layar berbeda dengan uang fisik? Cek dulu Riwayat hari itu (transaksi terlewat/salah
-                            kas). <b>Edit Saldo</b> (admin) hanya untuk menyetel saldo awal tahun saat mulai memakai siklik.</p>
+                            kas). Masih beda? <b>Opname</b>: isi uang fisik hasil hitung — selisihnya dicatat otomatis sebagai Penerimaan
+                            (lebih → Pendapatan Lain-lain) atau Pengeluaran Kas TU (kurang → Biaya Lain-lain).
+                            <b>Edit Saldo</b> (admin) hanya untuk menyetel saldo awal tahun saat mulai memakai siklik.</p>
                     </div>
                 </details>
             </div>
@@ -227,6 +235,11 @@ new class extends Component {
                                                 class="whitespace-nowrap">
                                                 <x-ikon nama="riwayat" /> Riwayat
                                             </x-outline-button>
+                                            @can('kas.opname')
+                                                <x-outline-button type="button"
+                                                    wire:click="openOpname('{{ $row->cb_id }}')"
+                                                    class="whitespace-nowrap">Opname</x-outline-button>
+                                            @endcan
                                             @if ($this->bolehUbah())
                                                 <x-action-edit
                                                     wire:click="openEdit('{{ $row->cb_id }}')"
@@ -251,6 +264,9 @@ new class extends Component {
             @if ($this->bolehUbah())
                 <livewire:pages::transaksi.keuangan.saldo-kas.saldo-kas-actions wire:key="saldo-kas-actions" />
             @endif
+            @can('kas.opname')
+                <livewire:pages::transaksi.keuangan.saldo-kas.saldo-kas-opname wire:key="saldo-kas-opname" />
+            @endcan
         </div>
     </div>
 </div>

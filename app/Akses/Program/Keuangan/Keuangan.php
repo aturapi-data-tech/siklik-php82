@@ -30,5 +30,6 @@ return [
     // Kartu DP: ubah = opname saldo DP. Saldo Kas: ubah = edit saldo awal tahun.
     'aksiKhusus' => [
         'kas.hapusTransaksi' => ['label' => 'Kas TU: hapus transaksi penerimaan/pengeluaran', 'roles' => AksiRole::KAS_HAPUS_TRANSAKSI],
+        'kas.opname' => ['label' => 'Saldo Kas: opname kas (catat selisih uang fisik)', 'roles' => AksiRole::KAS_OPNAME],
     ],
 ];
