@@ -12,8 +12,6 @@ new class extends Component {
     public ?string $rjNo = null;
     public array $dataDaftarPoliRJ = [];
     public array $dataPasien = [];
-    // TTV & alergi bisa disembunyikan (mis. di preview RM yg sudah menampilkan TTV di bawah).
-    public bool $showTtv = true;
 
     /** Penilaian risiko jatuh terakhir — terisi hanya bila kategorinya Sedang/Tinggi. */
     public array $resikoJatuhTerakhir = [];
@@ -50,8 +48,6 @@ new class extends Component {
         @php
             $p = $dataPasien['pasien'] ?? [];
             $rj = $dataDaftarPoliRJ;
-            $ttv = $rj['pemeriksaan']['tandaVital'] ?? [];
-            $nut = $rj['pemeriksaan']['nutrisi'] ?? [];
             $fun = $rj['pemeriksaan']['fungsional'] ?? [];
 
             $klaim = DB::table('skmst_klaimtypes')
@@ -78,7 +74,7 @@ new class extends Component {
         @endphp
 
         {{-- ================================================================
-        | GRID UTAMA: LOV Pasien (kiri) + Info Kunjungan (kanan) + TTV (bawah)
+        | GRID UTAMA: LOV Pasien (kiri) + Info Kunjungan (kanan)
         ================================================================= --}}
         <div class="grid grid-cols-5 gap-3">
 
@@ -169,54 +165,7 @@ new class extends Component {
             </div>
             {{-- end KANAN --}}
 
-            {{-- ===== TTV: full width di bawah (bisa disembunyikan via :showTtv=false) ===== --}}
-            @if ($showTtv)
-            <div class="col-span-full flex flex-wrap items-center gap-1.5 5 border-brand/20 dark:border-brand/30">
-
-                @if (!empty($rj['anamnesa']['alergi']['alergi']))
-                    <x-badge badgecolor="red">
-                        ⚠ Alergi: {{ $rj['anamnesa']['alergi']['alergi'] }}
-                    </x-badge>
-                @endif
-
-                @php
-                    $ttvItems = [
-                        ['label' => 'BB', 'val' => $nut['bb'] ?? null, 'unit' => 'Kg'],
-                        ['label' => 'TB', 'val' => $nut['tb'] ?? null, 'unit' => 'Cm'],
-                        ['label' => 'IMT', 'val' => $nut['imt'] ?? null, 'unit' => 'Kg/M²'],
-                        [
-                            'label' => 'TD',
-                            'val' =>
-                                !empty($ttv['sistolik']) && !empty($ttv['distolik'])
-                                    ? $ttv['sistolik'] . '/' . $ttv['distolik']
-                                    : null,
-                            'unit' => 'mmHg',
-                        ],
-                        ['label' => 'Nadi', 'val' => $ttv['frekuensiNadi'] ?? null, 'unit' => 'x/mnt'],
-                        ['label' => 'Nafas', 'val' => $ttv['frekuensiNafas'] ?? null, 'unit' => 'x/mnt'],
-                        ['label' => 'Suhu', 'val' => $ttv['suhu'] ?? null, 'unit' => '°C'],
-                        ['label' => 'SPO2', 'val' => $ttv['spo2'] ?? null, 'unit' => '%'],
-                        ['label' => 'GDA', 'val' => $ttv['gda'] ?? null, 'unit' => 'mg/dL'],
-                    ];
-
-                    $filledTtv = array_filter($ttvItems, fn($item) => !empty($item['val']));
-                @endphp
-
-                @if (!empty($filledTtv))
-                    <span class="text-sm font-bold tracking-widest text-gray-400 uppercase sm:text-xs">TTV</span>
-
-                    @foreach ($filledTtv as $item)
-                        <x-badge badgecolor="default">
-                            <span class="text-xs sm:text-sm">{{ $item['label'] }}: {{ $item['val'] }}
-                                {{ $item['unit'] }}</span>
-                        </x-badge>
-                    @endforeach
-                @endif
-
-            </div>
-            @endif
-            {{-- end TTV --}}
-
+            {{-- Strip Alergi + TTV dihapus (2 Des 2026) — sama dengan sirus; TTV & alergi dibaca di EMR. --}}
         </div>
         {{-- end grid utama --}}
     @else

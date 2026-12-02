@@ -445,7 +445,9 @@ new class extends Component {
             @if ($isFormLocked)
                 <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
             @elseif (empty($formEntryObat['productId']))
-                <div x-ref="lovObatRj">
+                {{-- Enter saat pencarian kosong = selesai di tab ini → lompat ke Laboratorium --}}
+                <div x-ref="lovObatRj"
+                    x-on:keydown.enter="if (!$event.target.value?.trim()) $dispatch('administrasi-rj-goto-tab', { tab: 'Laboratorium', focus: 'focus-panel-laboratorium-rj' })">
                     <livewire:lov.product.lov-product target="obat-rj" label="Cari Obat"
                         placeholder="Ketik nama/kode/kandungan obat..."
                         wire:key="lov-obat-rj-{{ $rjNo }}-{{ $renderVersions['modal-obat-rj'] ?? 0 }}" />

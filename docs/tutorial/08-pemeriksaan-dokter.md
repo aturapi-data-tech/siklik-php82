@@ -26,8 +26,8 @@ Tugas dokter di EMR:
 
 ![EMR versi dokter](img/83-emr-dokter.jpg)
 
-Isian perawat (pengkajian, tanda vital, nutrisi) tampil **baca-saja** untuk dokter, lengkap dengan ringkasan di atas:
-alergi, BB/TB/IMT, tekanan darah, nadi, suhu, SpO2, dan penanda **Risiko Jatuh**.
+Isian perawat (pengkajian, tanda vital, nutrisi, alergi) tampil **baca-saja** untuk dokter. Kartu pasien di atas
+menampilkan penanda **Risiko Jatuh** bila penilaian terakhir Sedang/Tinggi.
 
 Kolom R (kanan) berisi **riwayat kunjungan** pasien: diagnosa & terapi sebelumnya, **Copy Resep** (menyalin resep
 kunjungan lama ke resep sekarang), dan **Resume Medis**.

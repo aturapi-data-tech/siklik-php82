@@ -105,7 +105,7 @@ new class extends Component {
             <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
                 <div class="relative flex items-start justify-between gap-4">
                     <div class="flex-1 min-w-0">
-                        <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo" :showTtv="false"
+                        <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
                             wire:key="log-aktivitas-display-pasien-rj-header-{{ $rjNo }}" />
                         <h3 class="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Log Aktivitas</h3>
                     </div>

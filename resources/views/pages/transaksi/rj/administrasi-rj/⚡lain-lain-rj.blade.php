@@ -314,6 +314,8 @@ new class extends Component {
         </div>
     @endif
 
+    {{-- Pola sirus (2 Des 2026): kiri form entri · kanan daftar --}}
+    <div class="grid items-start grid-cols-1 gap-4 lg:grid-cols-2">
     {{-- FORM INPUT --}}
     <div class="p-4 border border-gray-200 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40" x-data
         x-on:focus-lov-lainlain-rj.window="$nextTick(() => $refs.lovLainLainRj?.querySelector('input')?.focus())"
@@ -322,13 +324,15 @@ new class extends Component {
         @if ($isFormLocked)
             <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
         @elseif (empty($formEntryLainLain['lainLainId']))
-            <div x-ref="lovLainLainRj">
+            {{-- Enter saat pencarian kosong = selesai di tab ini → lompat ke Kasir --}}
+            <div x-ref="lovLainLainRj"
+                x-on:keydown.enter="if (!$event.target.value?.trim()) $dispatch('administrasi-rj-goto-tab', { tab: 'Kasir' })">
                 <livewire:lov.lain-lain.lov-lain-lain target="lain-lain-rj" label="Cari Lain-lain"
                     placeholder="Ketik kode/nama lain-lain..."
                     wire:key="lov-lainlain-rj-{{ $rjNo }}-{{ $renderVersions['modal-lainlain-rj'] ?? 0 }}" />
             </div>
         @else
-            <div class="flex items-end gap-3">
+            <div class="flex flex-wrap items-end gap-3">
                 {{-- Kode --}}
                 <div class="w-28">
                     <x-input-label value="Kode" class="mb-1" />
@@ -356,33 +360,18 @@ new class extends Component {
                 </div>
 
                 {{-- Tombol --}}
-                <div class="flex gap-2 pb-0.5">
-                    <button type="button" wire:click.prevent="insertLainLain" wire:loading.attr="disabled"
-                        wire:target="insertLainLain"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold
-                            text-white bg-brand-green hover:bg-brand-green/90 disabled:opacity-60
-                            dark:bg-brand-lime dark:text-gray-900 transition shadow-sm">
-                        <span wire:loading.remove wire:target="insertLainLain">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
-                        </span>
-                        <span wire:loading wire:target="insertLainLain"><x-loading class="w-4 h-4" /></span>
-                        Tambah
-                    </button>
-                    <button type="button" wire:click.prevent="resetFormEntry"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium
-                            text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800
-                            border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        Batal
-                    </button>
+                <div class="flex items-center gap-2 pb-0.5">
+                    <x-icon-button color="gray" type="button" wire:click.prevent="resetFormEntry"
+                        title="Batal — kosongkan form entri">
+                        <x-ikon nama="batal" />
+                    </x-icon-button>
                 </div>
             </div>
+            <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                Tekan <span class="px-1.5 py-0.5 font-semibold rounded border border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">Enter</span>
+                di Tarif untuk menyimpan.
+                <span wire:loading wire:target="insertLainLain" class="ml-1"><x-loading class="inline w-3 h-3" /> menyimpan…</span>
+            </p>
         @endif
     </div>
 
@@ -448,21 +437,20 @@ new class extends Component {
                                         <div class="flex items-center justify-center gap-1">
                                             <x-secondary-button type="button" wire:click="saveEdit"
                                                 wire:loading.attr="disabled" wire:target="saveEdit"
-                                                class="px-3 py-1 text-xs text-green-700 border-green-300 hover:bg-green-50 dark:text-green-400 dark:border-green-600 dark:hover:bg-green-900/20">
-                                                Simpan
+                                                class="gap-1 px-3 py-1 text-xs text-green-700 border-green-300 hover:bg-green-50 dark:text-green-400 dark:border-green-600 dark:hover:bg-green-900/20">
+                                                <x-ikon nama="simpan" ukuran="w-3.5 h-3.5" /> Simpan
                                             </x-secondary-button>
-                                            <x-secondary-button type="button" wire:click="cancelEdit"
-                                                class="px-3 py-1 text-xs">
-                                                Batal
-                                            </x-secondary-button>
+                                            <x-icon-button color="gray" type="button" wire:click="cancelEdit"
+                                                title="Batal — tutup baris edit">
+                                                <x-ikon nama="batal" />
+                                            </x-icon-button>
                                         </div>
                                     @else
                                         <div class="flex items-center justify-center gap-1">
-                                            <x-secondary-button type="button"
-                                                wire:click="startEdit({{ $item['rjotherDtl'] }})"
-                                                class="px-3 py-1 text-xs">
-                                                Edit
-                                            </x-secondary-button>
+                                            <x-icon-button color="gray" type="button"
+                                                wire:click="startEdit({{ $item['rjotherDtl'] }})" title="Edit baris ini">
+                                                <x-ikon nama="ubah" />
+                                            </x-icon-button>
                                             <x-hapus-button :action="'removeLainLain(' . $item['rjotherDtl'] . ')'"
                                                 title="Hapus Lain-Lain" message="Hapus lain-lain ini?" />
                                         </div>
@@ -501,6 +489,7 @@ new class extends Component {
                 @endif
             </table>
         </div>
+    </div>
     </div>
 
 </div>

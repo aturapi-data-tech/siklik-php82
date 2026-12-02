@@ -30,6 +30,8 @@ new class extends Component {
     public int $sumObat = 0;
     public int $sumLaboratorium = 0;
     public int $sumRadiologi = 0;
+    // Kunjungan punya baris radiologi → tab Radiologi ditampilkan (lihat tampilRadiologi()).
+    public bool $adaRadiologi = false;
     public int $sumLainLain = 0;
     public int $sumTotalRJ = 0;
 
@@ -107,6 +109,15 @@ new class extends Component {
         $this->dispatch('close-modal', name: 'emr-rj-administrasi');
     }
 
+    /**
+     * Tab Radiologi disembunyikan (2 Des 2026): klinik pratama jarang punya radiologi. Tetap tampil
+     * untuk kunjungan yang sudah punya tarif radiologi, supaya isi tagihannya tidak hilang dari layar.
+     */
+    public function tampilRadiologi(): bool
+    {
+        return $this->adaRadiologi;
+    }
+
     /* ===============================
      | SUM ALL — query langsung dari DB (bukan dari JSON agar selalu akurat)
      =============================== */
@@ -131,6 +142,7 @@ new class extends Component {
         $this->sumObat = (int) DB::table('sktxn_rjobats')->where('rj_no', $rjNo)->selectRaw('nvl(sum(qty * price), 0) as total')->value('total');
         $this->sumLaboratorium = (int) DB::table('sktxn_rjlabs')->where('rj_no', $rjNo)->sum('lab_price');
         $this->sumRadiologi = (int) DB::table('sktxn_rjrads')->where('rj_no', $rjNo)->sum('rad_price');
+        $this->adaRadiologi = DB::table('sktxn_rjrads')->where('rj_no', $rjNo)->exists();
         $this->sumLainLain = (int) DB::table('sktxn_rjothers')->where('rj_no', $rjNo)->sum('other_price');
 
         $this->sumTotalRJ = $this->sumRsAdmin + $this->sumRjAdmin + $this->sumPoliPrice + $this->sumJasaKaryawan + $this->sumJasaDokter + $this->sumJasaMedis + $this->sumObat + $this->sumLaboratorium + $this->sumRadiologi + $this->sumLainLain;
@@ -408,6 +420,7 @@ new class extends Component {
         $this->sumRsAdmin = $this->sumRjAdmin = $this->sumPoliPrice = 0;
         $this->sumJasaKaryawan = $this->sumJasaDokter = $this->sumJasaMedis = 0;
         $this->sumObat = $this->sumLaboratorium = $this->sumRadiologi = 0;
+        $this->adaRadiologi = false;
         $this->sumLainLain = $this->sumTotalRJ = 0;
         $this->statusResep = ['status' => 'DITUNGGU', 'keterangan' => ''];
     }
@@ -484,7 +497,7 @@ new class extends Component {
                         @endforeach
 
                         {{-- 7 item hasil hitung --}}
-                        @foreach ([['label' => 'Jasa Karyawan', 'value' => $sumJasaKaryawan], ['label' => 'Jasa Dokter', 'value' => $sumJasaDokter], ['label' => 'Jasa Medis', 'value' => $sumJasaMedis], ['label' => 'Obat', 'value' => $sumObat], ['label' => 'Laboratorium', 'value' => $sumLaboratorium], ['label' => 'Radiologi', 'value' => $sumRadiologi], ['label' => 'Lain-Lain', 'value' => $sumLainLain]] as $item)
+                        @foreach (array_filter([['label' => 'Jasa Karyawan', 'value' => $sumJasaKaryawan], ['label' => 'Jasa Dokter', 'value' => $sumJasaDokter], ['label' => 'Jasa Medis', 'value' => $sumJasaMedis], ['label' => 'Obat', 'value' => $sumObat], ['label' => 'Laboratorium', 'value' => $sumLaboratorium], $this->tampilRadiologi() ? ['label' => 'Radiologi', 'value' => $sumRadiologi] : null, ['label' => 'Lain-Lain', 'value' => $sumLainLain]]) as $item)
                             <div
                                 class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700">
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
@@ -504,12 +517,24 @@ new class extends Component {
                     <div class="grid grid-cols-1 gap-3">
 
                         {{-- SUB-TAB --}}
+                        {{-- Enter di pencarian kosong suatu tab = pindah ke tab berikut (pola sirus). --}}
                         <div x-data="{ tab: @entangle('activeTabAdministrasi') }"
+                            x-on:administrasi-rj-goto-tab.window="
+                                let tujuan = $event.detail;
+                                // Tab Radiologi disembunyikan → rantai Enter langsung ke Lain-Lain.
+                                if (tujuan.tab === 'Radiologi' && !{{ $this->tampilRadiologi() ? 'true' : 'false' }}) {
+                                    tujuan = { tab: 'LainLain', focus: 'focus-lov-lainlain-rj' };
+                                }
+                                document.activeElement?.blur();
+                                tab = tujuan.tab;
+                                if (tujuan.focus) setTimeout(() => window.dispatchEvent(new CustomEvent(tujuan.focus)), 120);
+                            "
                             class="overflow-hidden bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
 
                             {{-- Standar UI v2: x-tabs/x-tab (underline, mode Alpine) --}}
                             <x-tabs variant="underline" class="flex-wrap p-2">
                                 @foreach ($EmrMenuAdministrasi as $menu)
+                                    @continue($menu['ermMenuId'] === 'Radiologi' && !$this->tampilRadiologi())
                                     <x-tab active-expr="tab === '{{ $menu['ermMenuId'] }}'"
                                         x-on:click="tab = '{{ $menu['ermMenuId'] }}'">
                                         {{ $menu['ermMenuName'] }}
@@ -559,6 +584,7 @@ new class extends Component {
                                         wire:key="tab-laboratorium-{{ $rjNo }}" />
                                 </div>
 
+                                @if ($this->tampilRadiologi())
                                 <div x-show="tab === 'Radiologi'" x-cloak
                                     x-transition:enter="transition ease-out duration-150"
                                     x-transition:enter-start="opacity-0 translate-y-1"
@@ -566,6 +592,7 @@ new class extends Component {
                                     <livewire:pages::transaksi.rj.administrasi-rj.radiologi-rj :rjNo="$rjNo"
                                         wire:key="tab-radiologi-{{ $rjNo }}" />
                                 </div>
+                                @endif
 
                                 <div x-show="tab === 'LainLain'" x-cloak
                                     x-transition:enter="transition ease-out duration-150"

@@ -198,7 +198,7 @@ new class extends Component {
                 @if ($rjNo)
                     <div class="mb-4">
                         <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj
-                            :rjNo="(string) $rjNo" :showTtv="false" wire:key="rm-display-pasien-{{ $rjNo }}" />
+                            :rjNo="(string) $rjNo" wire:key="rm-display-pasien-{{ $rjNo }}" />
                     </div>
                 @endif
 
