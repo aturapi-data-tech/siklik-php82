@@ -96,4 +96,4 @@ master), lalu tekan **Kirim** pada kartu itu saja.
 
 ---
 
-Akhir seri tutorial pelayanan rawat jalan. Lanjutan: [ceklis data sebelum operasional](99-ceklis-data-sebelum-operasional.md).
+Berikutnya: [Bagian 14 — Laboratorium](14-laboratorium.md).

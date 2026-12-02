@@ -37,23 +37,46 @@ Inap ke RS** (bagian 3b), langsung ke SATUSEHAT tanpa BPJS, apa pun Status Pulan
 
 ---
 
-## 2. Pasien pulang biasa — Kirim Kunjungan PCare
+## 2. Pasien pulang sehat / berobat jalan — Kirim Kunjungan PCare
 
-**Daftar Rawat Jalan** → klik chip **BPJS** pada baris pasien → panel **Kirim BPJS**.
+Contoh: pasien BPJS di Poli Gigi, karies gigi 36, diberi tumpatan sementara dan pulang (**status pulang 3 — Berobat
+Jalan**). Gambar memakai kunjungan uji RJ 24003 yang **sementara** dijadikan pasien BPJS; balasan PCare (No. urut,
+No. kunjungan) adalah **contoh**, tidak dikirim ke BPJS.
 
-![Panel Kirim BPJS](img/125-kirim-bpjs.jpg)
+**Langkah 1 — dokter melengkapi EMR.** Selain diagnosa (K02.1) dan terapi, di **Tindak Lanjut** isi **Status Pulang
+(BPJS)** = *3 — Berobat Jalan*, **Prognosa** (wajib untuk BPJS), dan **Kondisi Saat Pulang**. Tanda vital diisi perawat
+di EMR Pemeriksaan.
 
-Kartu **3 · Kunjungan PCare** → **Kirim Kunjungan** setelah pelayanan selesai. Yang dikirim: tanda vital lengkap,
-diagnosa, terapi, status pulang, prognosa. Syarat:
+![Status pulang & prognosa](img/155-pcare-status-pulang.jpg)
 
-- Pendaftaran PCare (kartu 2) sudah *Terkirim ✓*
-- Tanda vital lengkap (sistolik, diastolik, nadi, napas) — kalau kurang, kartu menyebutkan yang kurang
-- Diagnosa, **Status Pulang**, dan **Prognosa** terisi di EMR
+**Langkah 2 — buka panel Kirim BPJS.** **Daftar Rawat Jalan** → baris pasien → deretan chip **BPJS** (Antrean · Hadir ·
+Daftar PCare · Kunjungan PCare; abu-abu = belum) → klik salah satu chip.
+
+![Panel sebelum kirim](img/156-pcare-panel-sebelum-kirim.jpg)
+
+Panel menjelaskan sendiri urutannya — kartu 3 menulis *"Kirim Pendaftaran PCare dulu"* selama kartu 2 belum terkirim:
+
+| Kartu | Kapan | Tombol |
+|---|---|---|
+| **1 · Antrean BPJS** | Pasien datang (Mobile JKN) | Tambah Antrean · Hadir · Tidak Hadir |
+| **2 · Pendaftaran PCare** | **Di awal**, sebelum diperiksa — tanda vital boleh masih 0 | **Kirim Pendaftaran** → No. urut PCare |
+| **3 · Kunjungan PCare** | **Setelah pelayanan selesai** | **Kirim Kunjungan** → No. kunjungan |
+
+**Langkah 3 — Kirim Kunjungan.** Yang dikirim: tanda vital lengkap, diagnosa, terapi, status pulang, prognosa, dokter &
+poli (kode BPJS). Bila ada yang kurang, kiriman ditolak di siklik dengan pesan jelas, mis. *Tanda vital belum lengkap:
+nadi* atau *Status pulang Rujuk Horizontal/APS belum didukung*.
+
+Setelah terkirim, kartu bertanda **Terkirim ✓** beserta nomornya, dan chip di Daftar Rawat Jalan berubah biru:
+
+![Panel terkirim](img/158-pcare-panel-terkirim.jpg)
+
+![Chip BPJS terkirim](img/157-pcare-chip-terkirim.jpg)
 
 Bagian bawah panel menampilkan **Waktu Layanan per Pos** (TaskId 3–7) untuk evaluasi waktu tunggu — dicatat siklik,
-tidak dikirim ke BPJS.
+tidak dikirim ke BPJS. Kunjungan yang gagal/terlewat bisa dipantau & dikirim ulang dari **Bridging PCare** (bagian 4).
 
-> Kunjungan pasien **Rujuk Vertikal** tidak bisa dikirim dari sini — tombolnya mengarahkan ke panel rujukan.
+> Pasien **dirujuk** (status pulang **4 — Rujuk Vertikal**) **tidak** dikirim dari panel ini — tombolnya mengarahkan
+> ke panel Rujukan Kompetensi (bagian 3).
 
 ---
 
@@ -177,6 +200,28 @@ SATUSEHAT.
 
 Ke SATUSEHAT, Encounter kunjungan ini mencatat cara keluar **dirujuk ke faskes lain** (IGD/rawat inap + nama RS +
 nomor rujukan).
+
+### Contoh Rawat Inap
+
+Langkahnya sama dengan IGD; yang berbeda hanya isian langkah 1. Contoh: pneumonia yang memburuk, perlu rawat inap.
+
+1. Pilih **Rawat Inap** → **Ambil Kriteria**.
+2. Pilih **tepat satu** kriteria: **Terapi**, **Tindakan Medis** (isi kode ICD-9-CM tindakannya), atau **Upaya
+   Diagnosis**. Kriteria ini datang dari SATUSEHAT dan berbeda per diagnosa — ganti diagnosa = ambil kriteria lagi.
+3. **Kelompok Layanan** (wajib, mis. *Paru-Pernapasan*) dan **Kode Layanan** (mis. *LY020 — Spesialis Paru*) —
+   menyaring RS yang punya layanan itu.
+4. Isi **Deskripsi Rencana Rujukan**, lalu lanjut Cari Kandidat → pilih RS → Kirim Tugas → tunggu **Diterima** →
+   **Kirim Rujukan**.
+
+![Kriteria rawat inap](img/159-rujukan-ranap-kriteria.jpg)
+
+Ringkasan terkirim menampilkan jalur **Rawat Inap**, kriteria, layanan & kelompok layanan:
+
+![Rujukan rawat inap terkirim](img/160-rujukan-ranap-terkirim.jpg)
+
+Surat pengantarnya memuat **Layanan** dan **Kelompok Layanan** yang diminta:
+
+![Surat rujukan rawat inap](img/161-surat-rujukan-ranap.jpg)
 
 > 🧪 **Latihan tanpa jaringan:** Pengaturan Integrasi → SATUSEHAT → **Mode simulasi Rujukan IGD/Ranap (FHIR)**.
 > Jawaban tiruan (RS *CONTOH*, nomor berawalan 999, tugas otomatis diterima). Matikan lagi sesudah latihan.

@@ -294,6 +294,10 @@ new class extends Component {
                     'desc' => trim($item->clabitem_desc ?? ''),
                     'hasil' => HasilLab::teksTampil($item->lab_result ?? '', $item->unit_convert ?? null, $item->lowhigh_status ?? null),
                     'unit' => $item->unit_desc ?? '',
+                    // Penanda ikut terbawa ke EMR supaya "210" tak terbaca normal (Normal = NULL, tak ditulis).
+                    'penanda' => ($item->lowhigh_status ?? '') === \App\Support\KategoriNilaiRujukanLab::JENIS
+                        ? \App\Support\KategoriNilaiRujukanLab::labelHasil($id, (string) ($item->lab_result ?? ''))
+                        : (\App\Support\StatusOrderLab::PENANDA[strtoupper(trim((string) ($item->lab_result_status ?? '')))] ?? ''),
                 ];
             }
         }
@@ -316,15 +320,18 @@ new class extends Component {
             return;
         }
 
-        // Format teks: tanggal sekali di baris pertama, item terpilih di bawahnya:
-        // "Hasil Lab 09/11/2026 09:17:21\nHAEMOGLOBIN (11.7 g/dL)\nERITROSIT (4,900,000 /uL)"
+        // Format teks: tanggal sekali di baris pertama, item terpilih di bawahnya (sama dengan daftar
+        // order di EMR): "Hasil Lab 09/11/2026 09:17:21\nGULA DARAH SEWAKTU: 210 (Tinggi)\nHEMOGLOBIN: 13.2 g/dl"
         $daftarItem = collect($this->selectedRows)
             ->map(function ($r) {
                 $desc = trim($r['desc']);
-                $hasil = $r['hasil'];
-                $unit = $r['unit'];
+                $hasil = trim((string) ($r['hasil'] ?? ''));
+                if ($hasil === '') {
+                    return "{$desc}: -";
+                }
+                $penanda = trim((string) ($r['penanda'] ?? ''));
 
-                return $hasil !== '' && $hasil !== null ? "{$desc} ({$hasil} {$unit})" : "{$desc} ( )";
+                return trim("{$desc}: {$hasil} " . trim((string) $r['unit'])) . ($penanda !== '' ? " ({$penanda})" : '');
             })
             ->implode("\n");
 
@@ -332,7 +339,10 @@ new class extends Component {
         $text = 'Hasil Lab ' . ($this->detailHeader['checkup_date'] ?? '-') . "\n" . $daftarItem;
 
         // Kirim event ke parent saja (->up() agar tidak broadcast global dan tidak double)
-        $this->dispatch('laborat-kirim-penunjang', text: $text);
+        // Langsung ke komponen EMR Pemeriksaan (pendengarnya satu-satunya). Event ini teramati sampai
+        // dua kali di penerima; penerima menolak blok yang sama (terimaPenunjangLaborat) supaya tak ganda.
+        $this->dispatch('laborat-kirim-penunjang', text: $text)
+            ->to('pages::transaksi.rj.emr-rj.pemeriksaan.rm-pemeriksaan-rj-actions');
         $this->dispatch('toast', type: 'success', message: count($this->selectedRows) . ' item dikirim ke Penunjang.');
         $this->closeDetail();
     }
@@ -948,6 +958,9 @@ new class extends Component {
                                                             <span class="font-bold text-orange-600">Abnormal</span>
                                                         @elseif ($flagStatus === 'B')
                                                             <span class="font-bold text-amber-700 dark:text-amber-400">Borderline</span>
+                                                        @elseif (trim((string) ($item->lab_result ?? '')) !== '')
+                                                            {{-- Normal disimpan NULL: hasil terisi tanpa penanda = Normal --}}
+                                                            <span class="text-green-700 dark:text-green-400">Normal</span>
                                                         @endif
                                                         @if ($isKritis)
                                                             <div class="mt-1"><x-badge variant="danger">KRITIS</x-badge></div>
@@ -1029,7 +1042,7 @@ new class extends Component {
                     {{-- Kanan: action buttons --}}
                     <div class="flex items-center gap-3">
                         <x-secondary-button wire:click="closeDetail">
-                            Tutup
+                            <x-ikon nama="batal" /> Tutup
                         </x-secondary-button>
 
                         {{-- Kirim ke Penunjang — tampil jika ada yang dipilih --}}

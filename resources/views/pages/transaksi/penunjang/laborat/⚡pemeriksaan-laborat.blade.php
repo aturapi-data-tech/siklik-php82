@@ -954,6 +954,12 @@ new class extends Component {
                                     'B' => 'Borderline',
                                     default => '-',
                                 };
+                                // Normal disimpan NULL (bukan 'N'): hasil terisi tanpa penanda = Normal,
+                                // supaya tak tertukar dengan baris yang hasilnya belum diisi.
+                                if (($resultStatus === '' || $resultStatus === null) && trim((string) ($dtl['lab_result'] ?? '')) !== '') {
+                                    $statusLabel = 'Normal';
+                                    $statusColor = 'text-green-600';
+                                }
                                 // Semikuantitatif: tampilkan label kategorinya (NEGATIF / BORDERLINE / POSITIF).
                                 $labelKategori = $jenisKategori ? KategoriNilaiRujukanLab::labelHasil((string) ($dtl['clabitem_id'] ?? ''), (string) ($dtl['lab_result'] ?? '')) : '';
                                 if ($labelKategori !== '') {
@@ -1027,8 +1033,9 @@ new class extends Component {
                                     @endif
                                 </td>
                                 <td class="text-muted dark:text-gray-400">{{ $normal }}</td>
-                                <td class="px-3 py-2 {{ $statusColor }}">
-                                    {{ $statusLabel }}
+                                <td class="px-3 py-2">
+                                    {{-- warna di span: .ds-table tbody td memaksa color:var(--body) --}}
+                                    <span class="{{ $statusColor }}">{{ $statusLabel }}</span>
                                     @if ($isKritis)
                                         <div class="mt-0.5"><x-badge variant="danger">KRITIS</x-badge></div>
                                     @endif

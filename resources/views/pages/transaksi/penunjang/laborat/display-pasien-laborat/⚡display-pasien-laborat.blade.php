@@ -23,6 +23,12 @@ new class extends Component {
         $this->loadData();
     }
 
+    // Prop checkupNo tak berubah saat status berpindah (Terdaftar → Proses → Selesai → batal), jadi
+    // anak ini tak ikut dirender ulang. Status dari induk sebagai prop reaktif memaksa render ulang
+    // (→ rendering() → loadData()); nilainya sendiri tetap dibaca dari DB.
+    #[Reactive]
+    public ?string $statusCheckup = null;
+
     public function loadData(): void
     {
         if (empty($this->checkupNo)) {

@@ -37,7 +37,7 @@ kunjungan lama ke resep sekarang), dan **Resume Medis**.
 ## 2. Pemeriksaan fisik (O)
 
 Tulis temuan pemeriksaan di **Pemeriksaan Fisik**. Tab **Anatomi** untuk pemeriksaan per bagian tubuh,
-**Pelayanan Penunjang** untuk order lab/radiologi.
+**Pelayanan Penunjang** untuk order lab/radiologi (alur lengkap lab: [Bagian 14](14-laboratorium.md)).
 
 ![Pemeriksaan fisik](img/84-pemeriksaan-fisik.jpg)
 

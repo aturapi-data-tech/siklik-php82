@@ -1480,7 +1480,7 @@ new class extends Component {
             {{-- Judul + aksi sebaris: Cetak (Surat Pengantar + Resume Klinis, wajib untuk SEMUA rujukan;
                  komponen cetaknya headless di halaman EMR) langsung terlihat tanpa scroll. --}}
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="flex items-center gap-2 ds-form-title"><x-badge variant="success">Terkirim</x-badge>Rujukan IGD sudah terkirim</p>
+                <p class="flex items-center gap-2 ds-form-title"><x-badge variant="success">Terkirim</x-badge>Rujukan {{ ($formRujukan['jalur'] ?? '') === 'ranap' ? 'Rawat Inap' : 'IGD' }} sudah terkirim</p>
                 <div class="flex flex-wrap items-center gap-2">
                     <x-cetak-button wire:click="cetakSuratRujukan" label="Cetak Surat Rujukan" />
                 </div>

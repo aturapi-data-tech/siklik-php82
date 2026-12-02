@@ -241,7 +241,6 @@ new class extends Component {
 
                     $statusRjri = strtoupper($hdr->status_rjri ?? '');
                     $refNo = $hdr->ref_no;
-                    $checkupDate = $hdr->checkup_date;
 
                     // Hitung total biaya lab (pemeriksaan + luar + obat)
                     $totalCheckup = (int) DB::table('sktxn_checkupdtls')
@@ -259,7 +258,24 @@ new class extends Component {
 
                     $totalLabPrice = $totalCheckup + $totalCheckupOut + $totalBahanAlat;
 
-                    $labDesc = 'CHECKUP PERTANGGAL ' . $checkupDate . ' /NO CHECKUP ' . $this->checkupNo;
+                    // Keterangan yang dibaca petugas Administrasi/Kasir & kwitansi: nomor lab + nama pemeriksaan
+                    // (dulu "CHECKUP PERTANGGAL <tgl mentah> /NO CHECKUP <no>"). Kolom VARCHAR2(100), charset
+                    // Latin-1 → dipotong ASCII "...".
+                    $namaPemeriksaan = DB::table('sktxn_checkupdtls as d')
+                        ->join('skmst_clabitems as i', 'i.clabitem_id', '=', 'd.clabitem_id')
+                        ->where('d.checkup_no', $this->checkupNo)
+                        ->orderBy('d.checkup_dtl')
+                        ->pluck('i.clabitem_desc')
+                        ->map(fn ($nama) => trim((string) $nama))
+                        ->filter()
+                        ->implode(', ');
+                    if ($totalCheckupOut > 0) {
+                        $namaPemeriksaan .= ($namaPemeriksaan !== '' ? ', ' : '') . 'PEMERIKSAAN LUAR';
+                    }
+                    $labDesc = 'LAB ' . $this->checkupNo . ($namaPemeriksaan !== '' ? ': ' . $namaPemeriksaan : '');
+                    if (strlen($labDesc) > 100) {
+                        $labDesc = substr($labDesc, 0, 97) . '...';
+                    }
 
                     // Insert biaya lab ke RJ (klinik pratama hanya RJ; cabang UGD/RI warisan sirus dihapus — tabelnya tak ada)
                     if ($statusRjri === 'RJ' && $refNo) {
@@ -300,7 +316,7 @@ new class extends Component {
                 $this->loadSums();
                 $this->dispatch('refresh-after-lab.saved');
                 $regName = $this->headerData['reg_name'] ?? '';
-                $this->dispatch('toast', type: 'success', message: "Data Pasien {$regName} sudah tersimpan.");
+                $this->dispatch('toast', type: 'success', message: "Administrasi lab {$regName} diproses — biaya masuk ke tagihan. Silakan isi hasil.");
             } catch (\RuntimeException $e) {
                 $this->dispatch('toast', type: 'error', message: $e->getMessage());
             } catch (\Exception $e) {
@@ -663,7 +679,7 @@ new class extends Component {
                         {{-- Display Pasien --}}
                         <div>
                             <livewire:pages::transaksi.penunjang.laborat.display-pasien-laborat.display-pasien-laborat
-                                :checkupNo="$checkupNo"
+                                :checkupNo="$checkupNo" :statusCheckup="$headerData['checkup_status'] ?? null"
                                 wire:key="display-pasien-laborat-{{ $checkupNo }}" />
                         </div>
 
@@ -767,7 +783,7 @@ new class extends Component {
                         @if ($st === 'H' && auth()->user()?->can('transaksi.penunjang.laborat.batal'))
                             <x-confirm-button variant="danger" action="batalkanTransaksi()"
                                 title="Batalkan Transaksi"
-                                message="Apakah anda ingin membatalkan transaksi ini? Data transaksi akan dihapus."
+                                message="Biaya lab ditarik dari tagihan kunjungan dan status kembali ke Terdaftar (bisa diubah lalu diproses ulang). Hasil yang sudah diisi tetap tersimpan. Tidak bisa bila kunjungan sudah dibayar."
                                 confirmText="Ya, batalkan" cancelText="Batal"
                                 class="text-xs">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -786,7 +802,7 @@ new class extends Component {
                             <x-secondary-button type="button" wire:click="updateCheckupStatus('C')"
                                 wire:loading.attr="disabled"
                                 class="text-xs !bg-amber-50 !text-amber-700 !border-amber-300 hover:!bg-amber-100">
-                                <span wire:loading.remove wire:target="updateCheckupStatus('C')">Proses Administrasi</span>
+                                <span wire:loading.remove wire:target="updateCheckupStatus('C')" class="inline-flex items-center gap-1.5"><x-ikon nama="pembayaran" /> Proses Administrasi</span>
                                 <span wire:loading wire:target="updateCheckupStatus('C')" class="flex items-center gap-1.5">
                                     <x-loading /> Memproses Administrasi...
                                 </span>
@@ -795,7 +811,7 @@ new class extends Component {
                             <x-primary-button type="button" wire:click="updateCheckupStatus('H')"
                                 wire:loading.attr="disabled"
                                 class="text-xs">
-                                <span wire:loading.remove wire:target="updateCheckupStatus('H')">Simpan Hasil Laboratorium</span>
+                                <span wire:loading.remove wire:target="updateCheckupStatus('H')" class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> Simpan Hasil Laboratorium</span>
                                 <span wire:loading wire:target="updateCheckupStatus('H')" class="flex items-center gap-1.5">
                                     <x-loading /> Menyimpan Hasil...
                                 </span>
@@ -821,7 +837,7 @@ new class extends Component {
                         @endif
 
                         <x-secondary-button type="button" wire:click="closeActions">
-                            Tutup
+                            <x-ikon nama="batal" /> Tutup
                         </x-secondary-button>
                     </div>
                 </div>

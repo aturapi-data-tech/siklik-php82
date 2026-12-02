@@ -48,7 +48,7 @@ Kartu **Total Tagihan** di kanan atas — klik **Lihat Rincian** untuk membuka 1
 | **RS Admin, Admin OB, Uang Periksa** | Tarif poli/dokter — **bisa diubah** di kotak hijau ini (Enter / pindah kolom = simpan) |
 | Jasa Karyawan / Dokter / Medis, Lain-Lain | Dientri di tab masing-masing (form kiri, daftar kanan; **Enter di Tarif = simpan**) |
 | Obat | Tab Obat — disiapkan apotek ([Bagian 9](09-apotek.md)) |
-| Laboratorium | **Dikirim dari modul Laboratorium** (Proses Administrasi). Tab Lab di sini hanya baca |
+| Laboratorium | **Dikirim dari modul Laboratorium** (Proses Administrasi — [Bagian 14](14-laboratorium.md)). Tab Lab di sini hanya baca |
 
 > 🔒 **Order lab belum diproses = pembayaran terkunci.** Selama petugas lab belum menekan *Proses Administrasi*, tab
 > Laboratorium menampilkan peringatan kuning dan Post Transaksi ditolak *"Hasil Lab belum selesai"*. Minta petugas lab

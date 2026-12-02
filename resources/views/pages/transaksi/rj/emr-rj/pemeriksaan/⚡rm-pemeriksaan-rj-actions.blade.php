@@ -393,7 +393,8 @@ new class extends Component {
         }
 
         try {
-            DB::transaction(function () use ($text) {
+            $tersimpan = false;
+            DB::transaction(function () use ($text, &$tersimpan) {
                 // 3. Lock row dulu
                 $this->lockRJRow($this->rjNo);
 
@@ -405,16 +406,25 @@ new class extends Component {
                     return;
                 }
 
-                // 5. Append ke penunjang yang sudah ada — tidak overwrite key lain
-                $existing = $data['pemeriksaan']['penunjang'] ?? '';
-                $data['pemeriksaan']['penunjang'] = trim(($existing ? $existing . "\n" : '') . $text);
+                // 5. Append ke penunjang yang sudah ada — tidak overwrite key lain. Blok yang SAMA persis
+                //    dilewati DIAM-DIAM: event dari laboratorium-display (anak komponen ini) teramati sampai
+                //    dua kali ke sini (Livewire 4.4, 2 Des 2026 — sebab pastinya belum ketemu) sehingga
+                //    teks tertulis ganda. Pengirim sudah memberi toast "n item dikirim".
+                $existing = (string) ($data['pemeriksaan']['penunjang'] ?? '');
+                if (trim($text) !== '' && str_contains($existing, trim($text))) {
+                    return;
+                }
+                $data['pemeriksaan']['penunjang'] = trim(($existing !== '' ? $existing . "\n" : '') . $text);
 
                 // 6. Persist + sync
                 $this->updateJsonRJ($this->rjNo, $data);
                 $this->dataDaftarPoliRJ = $data;
+                $tersimpan = true;
             });
 
-            $this->afterSave('Data laboratorium berhasil dikirim ke Penunjang.');
+            if ($tersimpan) {
+                $this->afterSave('Data laboratorium berhasil dikirim ke Penunjang.');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {

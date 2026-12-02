@@ -40,7 +40,7 @@
             <tr>
                 <td class="py-0.5 text-[11px] text-gray-500 whitespace-nowrap">Tanggal Lahir</td>
                 <td class="py-0.5 text-[11px] px-1">:</td>
-                <td class="py-0.5 text-[11px]">{{ $header->birth_date ?? '-' }}</td>
+                <td class="py-0.5 text-[11px]">{{ !empty($header->birth_date) ? \Carbon\Carbon::parse($header->birth_date)->format('d/m/Y') : '-' }}</td>
             </tr>
             <tr>
                 <td class="py-0.5 text-[11px] text-gray-500 whitespace-nowrap align-top">Alamat</td>
@@ -56,9 +56,9 @@
     <div class="mb-3 text-center">
 
         <p class="text-[10px] text-gray-500 mt-0.5">
-            Dokter Pengirim: <span class="font-semibold">{{ $header->dr_name ?? '-' }}</span>
+            Dokter Pengirim: <span class="font-bold">{{ $header->dr_name ?? '-' }}</span>
             &nbsp;|&nbsp;
-            Petugas: <span class="font-semibold">{{ $header->emp_name ?? '-' }}</span>
+            Petugas: <span class="font-bold">{{ $header->kasir_name ?? '-' }}</span>
         </p>
     </div>
 
@@ -148,7 +148,7 @@
                                 }
 
                                 $rowBg = $isHeader
-                                    ? 'bg-gray-50 font-semibold'
+                                    ? 'bg-gray-50 font-bold'
                                     : ($isKritis
                                         ? 'bg-rose-100'
                                         : ($isHigh
@@ -165,7 +165,7 @@
                             @endphp
                             <tr class="{{ $rowBg }}">
                                 <td
-                                    class="border border-gray-300 px-2 py-0.5 {{ $isHeader ? 'font-semibold text-gray-700' : 'text-gray-800' }}">
+                                    class="border border-gray-300 px-2 py-0.5 {{ $isHeader ? 'font-bold text-gray-700' : 'text-gray-800' }}">
                                     {{ $itemDesc }}
                                 </td>
                                 @if ($isHeader)
@@ -188,6 +188,8 @@
                                             <span class="font-bold text-orange-600">Abnormal</span>
                                         @elseif ($flagStatus === 'B')
                                             <span class="font-bold text-amber-700">Borderline</span>
+                                        @elseif (trim((string) ($item->lab_result ?? '')) !== '')
+                                            <span class="text-green-700">Normal</span>
                                         @endif
                                         @if ($isKritis)
                                             <div class="mt-0.5 text-[9px] font-bold text-rose-700">KRITIS</div>
@@ -251,15 +253,15 @@
     {{-- FOOTER: PETUGAS & DOKTER PENANGGUNG JAWAB                          --}}
     {{-- ================================================================ --}}
     @php
-        // Dokter Penanggung Jawab Lab — sementara hardcode ambil dari master
-        // dokter Poli LABORATORIUM (poli_id=22), aktif, urut alfabetik nama.
-        // Kalau lebih dari satu dokter lab, ambil yang pertama; sesuaikan
-        // logic ini saat ada mekanisme penunjukan PJ Lab yang lebih spesifik.
-        $drJawabLab = \DB::table('skmst_doctors')
-            ->where('poli_id', 22)
-            ->where('active_status', '1')
-            ->orderBy('dr_name', 'asc')
-            ->value('dr_name');
+        // Dokter Penanggung Jawab Lab = Pengaturan Integrasi → SATUSEHAT "Dokter PJ Laboratorium"
+        // (satusehat.pj_lab_dr_id, juga dipakai ServiceRequest.performer). Dulu hardcode poli_id 22
+        // warisan sirus — siklik tak punya poli Laboratorium, jadi selalu "-".
+        $drJawabLab = filled(config('satusehat.pj_lab_dr_id'))
+            ? \DB::table('skmst_doctors')->where('dr_id', config('satusehat.pj_lab_dr_id'))->value('dr_name')
+            : null;
+        $waktuSelesaiLab = !empty($header->waktu_selesai_pelayanan)
+            ? \Carbon\Carbon::parse($header->waktu_selesai_pelayanan)->format('d/m/Y H:i')
+            : '-';
     @endphp
 
     <table class="w-full text-[10px] mt-4 border-collapse">
@@ -267,7 +269,7 @@
             {{-- Kiri: Waktu selesai --}}
             <td class="w-1/3 px-1 align-top">
                 <p class="text-gray-600">Selesai Pemeriksaan:</p>
-                <p class="font-semibold">{{ $header->waktu_selesai_pelayanan ?? '-' }}</p>
+                <p class="font-bold">{{ $waktuSelesaiLab }}</p>
             </td>
 
             {{-- Tengah: Petugas Laboratorium --}}
@@ -275,7 +277,7 @@
                 <p class="mb-1">Petugas Laboratorium,</p>
                 <div class="h-16"></div>
                 <div class="inline-block min-w-[130px] border-t border-black pt-0.5">
-                    <p class="font-semibold">{{ strtoupper($header->emp_name ?? '-') }}</p>
+                    <p class="font-bold">{{ strtoupper($header->kasir_name ?? '-') }}</p>
                 </div>
             </td>
 
@@ -284,7 +286,7 @@
                 <p class="mb-1">Dokter Penanggung Jawab,</p>
                 <div class="h-16"></div>
                 <div class="inline-block min-w-[130px] border-t border-black pt-0.5">
-                    <p class="font-semibold">{{ $drJawabLab ?? '-' }}</p>
+                    <p class="font-bold">{{ $drJawabLab ?? '-' }}</p>
                 </div>
             </td>
         </tr>

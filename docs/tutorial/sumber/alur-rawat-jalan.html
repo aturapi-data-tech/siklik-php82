@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  Sumber gambar docs/tutorial/img/00-alur-rawat-jalan.png (Bagian 0 tutorial).
+  Pola "alur bertahap" sirus (panduan-dev/alur-pelayanan): jalur utama Tahap 1 → 4 dari kiri ke kanan,
+  cabang penunjang di bawah EMR, aliran biaya putus-putus ke kasir, lalu kiriman sesudah pelayanan.
+  Gaya: kelas Tailwind + token desain siklik (tailwind.config.cjs) — tanpa CSS buatan sendiri.
+  Buat ulang gambar: docs/tutorial/sumber/README.md
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.bunny.net/css?family=source-sans-3:400,600,700" rel="stylesheet">
+<link href="mindmap.css" rel="stylesheet">
+</head>
+<body class="w-[1400px] bg-canvas p-10 font-sans text-ink">
+
+  <header class="mb-7 text-center">
+    <h1 class="text-[38px] font-bold tracking-tight">Alur Satu Kunjungan Rawat Jalan</h1>
+    <p class="mt-1 text-xl text-muted">Mulai dari <b class="text-brand-green">Tahap 1</b>, ikuti panah. Tiap tahap = satu menu &amp; satu petugas.</p>
+  </header>
+
+  <!-- ══ JALUR UTAMA: 4 tahap ══ -->
+  <div class="relative">
+    <span class="absolute -top-4 left-6 z-10 rounded-full bg-brand-lime px-3 py-1 text-sm font-bold uppercase tracking-wide text-surface-dark shadow">▶ Mulai di sini</span>
+    <div class="flex items-stretch gap-3">
+
+      <!-- Tahap 1 -->
+      <section class="flex-1 rounded-2xl border-2 border-brand-green bg-white p-5 shadow-sm">
+        <div class="text-sm font-bold uppercase tracking-wide text-brand-green">Tahap 1 · Bagian 6</div>
+        <h2 class="mt-0.5 text-[26px] font-bold leading-tight">Pendaftaran</h2>
+        <div class="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-semibold">
+          <span class="rounded-full bg-success-tint px-2 py-0.5 text-success-deep">Petugas daftar</span>
+          <span class="rounded-full bg-surface-soft px-2 py-0.5 text-muted">Daftar Rawat Jalan</span>
+        </div>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-[17px] leading-snug text-body marker:font-bold marker:text-brand-green">
+          <li>Cari pasien / pasien baru</li>
+          <li>Pilih dokter–poli &amp; klaim</li>
+          <li>Simpan → masuk antrean poli</li>
+          <li>BPJS: antrean &amp; PCare</li>
+        </ol>
+      </section>
+
+      <div class="self-center text-4xl font-bold text-brand-green-soft">→</div>
+
+      <!-- Tahap 2 -->
+      <section class="flex-[1.7] rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+        <div class="text-sm font-bold uppercase tracking-wide text-brand-green">Tahap 2 · Bagian 7–8</div>
+        <h2 class="mt-0.5 text-[26px] font-bold leading-tight">Pelayanan di Poli (EMR)</h2>
+        <div class="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-semibold">
+          <span class="rounded-full bg-success-tint px-2 py-0.5 text-success-deep">Perawat → Dokter</span>
+          <span class="rounded-full bg-surface-soft px-2 py-0.5 text-muted">Pelayanan Rawat Jalan</span>
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          <div class="rounded-xl bg-surface-soft p-3">
+            <div class="text-sm font-bold text-muted">Perawat</div>
+            <ol class="mt-1 list-decimal space-y-0.5 pl-5 text-base leading-snug text-body marker:font-bold marker:text-brand-green">
+              <li><b class="text-blue-700">S</b> Keluhan &amp; anamnesa</li>
+              <li><b class="text-green-700">O</b> Tanda vital</li>
+              <li>Nyeri, risiko jatuh</li>
+            </ol>
+          </div>
+          <div class="rounded-xl bg-surface-soft p-3">
+            <div class="text-sm font-bold text-muted">Dokter</div>
+            <ol start="4" class="mt-1 list-decimal space-y-0.5 pl-5 text-base leading-snug text-body marker:font-bold marker:text-brand-green">
+              <li><b class="text-amber-700">A</b> Diagnosa ICD-10</li>
+              <li><b class="text-red-700">P</b> E-resep, order lab</li>
+              <li>Tindak lanjut / rujuk</li>
+              <li>TTD-E → EMR terkunci</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <div class="self-center text-4xl font-bold text-brand-green-soft">→</div>
+
+      <!-- Tahap 3 -->
+      <section class="flex-1 rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+        <div class="text-sm font-bold uppercase tracking-wide text-brand-green">Tahap 3 · Bagian 9</div>
+        <h2 class="mt-0.5 text-[26px] font-bold leading-tight">Apotek</h2>
+        <div class="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-semibold">
+          <span class="rounded-full bg-success-tint px-2 py-0.5 text-success-deep">Apoteker</span>
+          <span class="rounded-full bg-surface-soft px-2 py-0.5 text-muted">Antrian Apotek RJ</span>
+        </div>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-[17px] leading-snug text-body marker:font-bold marker:text-brand-green">
+          <li>Resep masuk dari dokter</li>
+          <li>Telaah resep</li>
+          <li>Administrasi &amp; ganti obat</li>
+          <li>Serahkan obat</li>
+        </ol>
+      </section>
+
+      <div class="self-center text-4xl font-bold text-brand-green-soft">→</div>
+
+      <!-- Tahap 4 -->
+      <section class="flex-1 rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+        <div class="text-sm font-bold uppercase tracking-wide text-brand-green">Tahap 4 · Bagian 10</div>
+        <h2 class="mt-0.5 text-[26px] font-bold leading-tight">Kasir</h2>
+        <div class="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-semibold">
+          <span class="rounded-full bg-success-tint px-2 py-0.5 text-success-deep">Kasir</span>
+          <span class="rounded-full bg-surface-soft px-2 py-0.5 text-muted">Kasir Rawat Jalan</span>
+        </div>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-[17px] leading-snug text-body marker:font-bold marker:text-brand-green">
+          <li>Cek rincian tagihan</li>
+          <li>Terima pembayaran</li>
+          <li>Cetak kwitansi</li>
+        </ol>
+        <p class="mt-2 rounded-lg bg-warning-tint px-2.5 py-1.5 text-sm text-warning-deep">Terkunci bila order lab belum diproses</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ══ CABANG & ALIRAN BIAYA ══ -->
+  <div class="mt-3 grid grid-cols-[1fr_1.7fr_1fr_1fr] gap-x-[60px]">
+    <div></div>
+    <!-- Cabang lab di bawah Tahap 2 -->
+    <div class="flex flex-col items-center">
+      <div class="flex h-9 items-stretch gap-16 text-sm font-semibold text-muted">
+        <span class="flex items-center gap-1 border-l-2 border-brand-green-soft pl-2">↓ order lab</span>
+        <span class="flex items-center gap-1 border-l-2 border-brand-green-soft pl-2">↑ hasil ke EMR</span>
+      </div>
+      <section class="w-full rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <div class="flex items-baseline justify-between">
+          <h3 class="text-[22px] font-bold">Laboratorium</h3>
+          <span class="text-sm font-bold uppercase tracking-wide text-brand-green">Bagian 14</span>
+        </div>
+        <div class="mt-1 text-sm font-semibold text-muted">Petugas lab · Transaksi Laboratorium</div>
+        <div class="mt-2 flex items-center gap-2 whitespace-nowrap text-base font-semibold">
+          <span class="rounded-lg bg-surface-soft px-2.5 py-1">Terdaftar</span><span class="text-muted-soft">→</span>
+          <span class="rounded-lg bg-warning-tint px-2.5 py-1 text-warning-deep">Proses Adm.</span><span class="text-muted-soft">→</span>
+          <span class="rounded-lg bg-success-tint px-2.5 py-1 text-success-deep">Hasil selesai</span>
+        </div>
+      </section>
+    </div>
+    <!-- Aliran biaya -->
+    <div class="col-span-2 flex flex-col justify-end pb-4">
+      <div class="rounded-xl border-2 border-dashed border-brand-green-soft bg-white/60 px-4 py-3 text-base text-body">
+        <b class="text-brand-green">Biaya terkumpul otomatis</b> ke tagihan kunjungan:<br>
+        jasa &amp; tindakan (EMR) · obat (Apotek) · lab (Proses Adm.) <span class="font-bold text-brand-green">→ Kasir</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SESUDAH PELAYANAN ══ -->
+  <div class="mt-7">
+    <div class="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Sesudah pelayanan — kiriman ke luar</div>
+    <div class="grid grid-cols-2 gap-4">
+      <section class="flex items-center gap-4 rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-info-tint text-lg font-bold text-info-deep">BPJS</span>
+        <div>
+          <div class="flex items-baseline gap-2"><h3 class="text-[22px] font-bold">PCare &amp; Rujukan</h3><span class="text-sm font-bold text-brand-green">Bagian 11</span></div>
+          <p class="text-base text-body">Kirim kunjungan PCare · rujuk ke poli RS · rujuk IGD / rawat inap</p>
+        </div>
+      </section>
+      <section class="flex items-center gap-4 rounded-2xl border border-hairline bg-white p-4 shadow-sm">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success-tint text-lg font-bold text-success-deep">SS</span>
+        <div>
+          <div class="flex items-baseline gap-2"><h3 class="text-[22px] font-bold">SATUSEHAT</h3><span class="text-sm font-bold text-brand-green">Bagian 12–13</span></div>
+          <p class="text-base text-body">Coding SNOMED → Kirim Semua (26 langkah) · chip hijau = terkirim</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ══ FONDASI ══ -->
+  <footer class="mt-7 flex items-center gap-4 rounded-2xl bg-surface-dark px-7 py-5 text-on-dark">
+    <b class="whitespace-nowrap text-xl">Sebelum semua itu — diisi sekali</b>
+    <span class="whitespace-nowrap rounded-full bg-surface-dark-elevated px-2.5 py-0.5 text-[15px] font-semibold text-brand-lime">Bagian 1–5</span>
+    <span class="text-[17px] text-on-dark-soft">Setup · Integrasi BPJS/SATUSEHAT · Lab · Obat · Akuntansi · Dokter, Poli, Pasien</span>
+  </footer>
+</body>
+</html>
