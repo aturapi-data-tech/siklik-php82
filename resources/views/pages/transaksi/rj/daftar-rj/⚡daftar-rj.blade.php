@@ -107,15 +107,6 @@ new class extends Component {
     }
 
     /* -------------------------
-     | Request Delete
-     * ------------------------- */
-    #[Authorize('daftar.hapus')]
-    public function requestDelete(string $rjNo): void
-    {
-        $this->dispatch('toast', type: 'warning', message: 'Modul Rawat Jalan - Dalam Pengembangan');
-    }
-
-    /* -------------------------
      | Refresh after child save
      * ------------------------- */
     #[On('refresh-after-rj.saved')]
@@ -1041,28 +1032,13 @@ new class extends Component {
                                                             @can('antrean.batal')
                                                                 <x-danger-button type="button"
                                                                     wire:click="$dispatch('task-id-batal-proses-rj', { rjNo: {{ $row->rj_no }} })"
-                                                                    class="!px-2 !py-1 text-xs" title="Klik untuk membatalkan antrian (hanya bisa sebelum TaskId4/5)">
-                                                                    Batal
+                                                                    class="!px-2 !py-1 text-xs" title="Batal antrean BPJS (Task ID 99) — hanya sebelum TaskId4/5. Bukan batal kunjungan (itu di Administrasi/Kasir).">
+                                                                    Batal Antrean (Task 99)
                                                                 </x-danger-button>
                                                             @endcan
 
-                                                            {{-- Hapus — Admin only --}}
-                                                            @can('daftar.hapus')
-                                                                <x-dropdown-link href="#"
-                                                                    wire:click.prevent="requestDelete('{{ $row->rj_no }}')"
-                                                                    class="w-full px-3 py-2 text-sm font-semibold text-red-600 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50">
-                                                                    <div class="flex items-center justify-center gap-2">
-                                                                        <svg class="w-5 h-5" fill="none"
-                                                                            stroke="currentColor" viewBox="0 0 24 24"
-                                                                            stroke-width="2">
-                                                                            <path stroke-linecap="round"
-                                                                                stroke-linejoin="round"
-                                                                                d="M6 7h12M9 7V5a3 3 0 016 0v2m-9 0l1 12h8l1-12" />
-                                                                        </svg>
-                                                                        <span>Hapus</span>
-                                                                    </div>
-                                                                </x-dropdown-link>
-                                                            @endcan
+                                                            {{-- Hapus pendaftaran sengaja TIDAK ada (konsep sirus): kunjungan tidak dihapus.
+                                                                 Pasien tak jadi berobat → Administrasi → Batal Kunjungan (status Batal). --}}
 
                                                         </div>
                                                     </x-slot>

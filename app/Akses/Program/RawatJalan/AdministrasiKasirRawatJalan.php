@@ -17,7 +17,11 @@ return [
     'aksiKhusus' => [
         'administrasi.buka' => ['label' => 'Administrasi RJ: buka', 'roles' => AksiRole::ADMINISTRASI_BUKA],
         // Dulu literal Admin|Tu (Tu tidak ada → Admin).
-        'administrasi.batalTransaksi' => ['label' => 'Administrasi RJ: batal transaksi kasir', 'roles' => ['Admin']],
+        'administrasi.batalTransaksi' => ['label' => 'Administrasi RJ: batal pembayaran (Lunas → Aktif)', 'roles' => ['Admin']],
+        // Konsep sirus: membatalkan KUNJUNGAN (status Batal/F) hanya di Administrasi, hanya bila belum ada layanan;
+        // Daftar RJ tidak menghapus. Task ID 99 (batal antrean BPJS) terpisah & tak mengubah status kunjungan.
+        'administrasi.batalKunjungan' => ['label' => 'Administrasi RJ: batal kunjungan (status Batal)', 'roles' => ['Admin']],
+        'administrasi.kembalikanBatal' => ['label' => 'Antrian Kasir RJ: kembalikan kunjungan Batal ke antrian', 'roles' => ['Admin']],
         // Dulu tanpa cek: siapa pun yang bisa membuka Administrasi (Pelayanan, Kasir, Antrian Apotek).
         'administrasi.posting' => ['label' => 'Administrasi RJ: post transaksi kasir (bayar)', 'roles' => ['Admin', 'Perawat', 'Apoteker']],
     ],

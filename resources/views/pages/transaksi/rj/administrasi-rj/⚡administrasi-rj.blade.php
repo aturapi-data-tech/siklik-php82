@@ -84,7 +84,7 @@ new class extends Component {
 
         // Kunjungan yang masih bisa diubah: tarif dokter kosong langsung diisi supaya kasir melihat angka benar.
         if (!$this->isFormLocked && $this->isiTarifDokterBilaKosong($rjNo)['diisi'] > 0) {
-            $this->dispatch('toast', type: 'info', message: 'Tarif poli & RS admin diisi dari Master Dokter. Periksa bila perlu.');
+            $this->dispatch('toast', type: 'info', message: 'Tarif poli, RS admin & admin pasien baru diisi otomatis. Periksa bila perlu.');
         }
 
         $this->sumAll();
@@ -183,8 +183,15 @@ new class extends Component {
      */
     private function isiTarifDokterBilaKosong(int $rjNo): array
     {
-        $hdr = DB::table('sktxn_rjhdrs')->select('rs_admin', 'poli_price', 'dr_id')->where('rj_no', $rjNo)->first();
+        $hdr = DB::table('sktxn_rjhdrs')->select('rs_admin', 'poli_price', 'rj_admin', 'pass_status', 'dr_id')->where('rj_no', $rjNo)->first();
         $isi = [];
+        // Admin pasien baru (Master Parameter 1 "PASIEN BARU RJ") — sama seperti sirus, diisi saat modal dibuka
+        // supaya kasir langsung melihat tagihan lengkap (dulu baru terisi saat "Administrasi Selesai").
+        if ($hdr && is_null($hdr->rj_admin)) {
+            $isi['rj_admin'] = $hdr->pass_status === 'N'
+                ? (int) (DB::table('skmst_parameters')->where('par_id', 1)->value('par_value') ?? 0)
+                : 0;
+        }
         if ($hdr && (is_null($hdr->rs_admin) || is_null($hdr->poli_price))) {
             $dokter = DB::table('skmst_doctors')->select('rs_admin', 'poli_price')->where('dr_id', $hdr->dr_id ?? '')->first();
             if (is_null($hdr->rs_admin)) {
@@ -193,6 +200,8 @@ new class extends Component {
             if (is_null($hdr->poli_price)) {
                 $isi['poli_price'] = (int) ($dokter->poli_price ?? 0);
             }
+        }
+        if ($isi !== []) {
             DB::table('sktxn_rjhdrs')->where('rj_no', $rjNo)->update($isi);
         }
 

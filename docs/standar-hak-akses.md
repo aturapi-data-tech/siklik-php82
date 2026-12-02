@@ -282,7 +282,8 @@ $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLoc
 |---|---|---|---|
 | `laporan.pendapatan` | Laporan: pendapatan klinik | Admin | Laporan Manajemen |
 | `daftar.edit` | Daftar RJ: ubah pendaftaran | Mr, Admin | Pendaftaran Rawat Jalan |
-| `daftar.hapus` | Daftar RJ: hapus/batal pendaftaran | Admin | Pendaftaran Rawat Jalan |
+| `administrasi.batalKunjungan` | Administrasi RJ: batal kunjungan (status Batal) — pengganti hapus pendaftaran | Admin | Administrasi & Kasir RJ |
+| `administrasi.kembalikanBatal` | Antrian Kasir RJ: kembalikan kunjungan Batal ke antrian | Admin | Administrasi & Kasir RJ |
 | `antrean.taskId` | Antrean FKTP: kirim task ID | Perawat, Admin | Pendaftaran Rawat Jalan |
 | `antrean.batal` | Antrean FKTP: batal antrean | Admin | Pendaftaran Rawat Jalan |
 | `pcare.kirimPendaftaran` | PCare: kirim pendaftaran | Admin, Mr, Perawat | Pendaftaran Rawat Jalan |
