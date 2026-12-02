@@ -143,7 +143,7 @@ new class extends Component {
             ->leftJoin('skmst_klaimtypes as k', 'k.klaim_id', '=', 'h.klaim_id')
             ->leftJoinSub($labSub, 'lab', fn($j) => $j->on('lab.ref_no', '=', 'h.rj_no'))
             ->leftJoinSub($radSub, 'rad', fn($j) => $j->on('rad.rj_no', '=', 'h.rj_no'))
-            ->select(['h.rj_no', DB::raw("to_char(h.rj_date,'dd/mm/yyyy hh24:mi:ss') as rj_date_display"), 'h.reg_no', 'p.reg_name', 'p.sex', 'p.address', DB::raw("to_char(p.birth_date,'dd/mm/yyyy') as birth_date"), 'h.no_antrian', 'h.poli_id', 'po.poli_desc', 'h.dr_id', 'd.dr_name', 'h.klaim_id', 'h.shift', 'h.rj_status', 'h.erm_status', 'h.vno_sep', DB::raw('COALESCE(lab.lab_status, 0) as lab_status'), DB::raw('COALESCE(rad.rad_status, 0) as rad_status'), 'h.datadaftarpolirj_json', 'k.klaim_desc', 'k.klaim_status'])
+            ->select(['h.rj_no', DB::raw("to_char(h.rj_date,'dd/mm/yyyy hh24:mi:ss') as rj_date_display"), 'h.reg_no', 'p.reg_name', 'p.sex', 'p.address', DB::raw("to_char(p.birth_date,'dd/mm/yyyy') as birth_date"), 'h.no_antrian', 'h.poli_id', 'po.poli_desc', 'h.dr_id', 'd.dr_name', 'h.klaim_id', 'h.shift', 'h.rj_status', 'h.erm_status', 'h.vno_sep', 'h.nobooking',DB::raw('COALESCE(lab.lab_status, 0) as lab_status'), DB::raw('COALESCE(rad.rad_status, 0) as rad_status'), 'h.datadaftarpolirj_json', 'k.klaim_desc', 'k.klaim_status'])
             ->whereBetween('h.rj_date', [$start, $end])
             ->orderBy('d.dr_name', 'desc')
             ->orderBy('h.rj_date', 'desc')
@@ -383,7 +383,9 @@ new class extends Component {
                 $antreanFktp = $json['taskIdPelayanan']['antreanFktp'] ?? [];
                 $kodeOk = fn($kode) => in_array((int) $kode, [200, 201], true);
                 $row->bpjs_items = ($row->klaim_id ?? '') === 'JM' ? [
-                    ['label' => 'Antrean', 'full' => 'Tambah antrean BPJS', 'sent' => !empty($antreanFktp['tambah']['ok'])],
+                    // Booking Mobile JKN (no. booking berakhiran 'JKN', AntreanFktpController::ambil) = antrean sudah dibuat BPJS.
+                    ['label' => str_ends_with((string) ($row->nobooking ?? ''), 'JKN') ? 'Antrean JKN' : 'Antrean', 'full' => 'Antrean BPJS',
+                        'sent' => !empty($antreanFktp['tambah']['ok']) || str_ends_with((string) ($row->nobooking ?? ''), 'JKN')],
                     ['label' => (($antreanFktp['panggil']['status'] ?? 1) == 2 ? 'Tidak Hadir' : 'Hadir'), 'full' => 'Status hadir antrean BPJS', 'sent' => !empty($antreanFktp['panggil']['ok'])],
                     ['label' => 'Daftar PCare', 'full' => 'Pendaftaran PCare', 'sent' => $kodeOk($row->pcare_pendaftaran_code)],
                     ['label' => 'Kunjungan PCare', 'full' => 'Kunjungan PCare', 'sent' => $kodeOk($row->pcare_kunjungan_code)],

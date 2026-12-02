@@ -15,6 +15,8 @@ ditolak**, atau **laporan keuangan tidak masuk akal**. Lebih murah melengkapinya
 
 - [ ] **Identitas Klinik** lengkap: nama, alamat, telepon (muncul di semua cetakan)
 - [ ] **Pengaturan Integrasi**: PCare, Sisrute, Antrean, SATUSEHAT terisi kredensial **produksi**; Mindray "Tersambung"
+- [ ] **BPJS Antrean FKTP — WS masuk** (untuk Mobile JKN): Username yang tidak mudah ditebak, Password, dan
+      **JWT secret** (tombol **Buat acak** → Simpan). Selama JWT secret kosong, Mobile JKN tidak bisa mendaftar ke klinik
 - [ ] **Role Control** dicentang sesuai tugas tiap profesi
 - [ ] Setiap petugas punya **akun user** + role. User kasir dipetakan ke **Master Kasir**
 
@@ -26,6 +28,8 @@ ditolak**, atau **laporan keuangan tidak masuk akal**. Lebih murah melengkapinya
 - [ ] Setiap dokter aktif: **UUID** (Practitioner SATUSEHAT) & **NIK**
 - [ ] **ID Dokter = Kode User** akun dokter itu, supaya TTD, EMR, dan surat terhubung ke dokter yang benar
 - [ ] **Tarif Poli** setiap dokter benar, karena tarif ini otomatis masuk tagihan setiap kunjungan
+- [ ] **Jadwal dokter** di **Master → Jadwal Mingguan**: hari, jam mulai–selesai, kuota. Tanpa jadwal, pasien tidak
+      bisa memilih dokter di Mobile JKN dan Checkin booking ditolak
 
 Cara mengecek: buka **Master Dokter**, lihat kolom Kode BPJS / UUID yang masih kosong.
 

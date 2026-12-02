@@ -227,6 +227,9 @@ new class extends Component {
                                             belum
                                         @endif
                                     </dd></div>
+                                @if ($panggil && empty($panggil['ok']))
+                                    <div class="text-sm text-red-600 dark:text-red-400">Status {{ ($panggil['status'] ?? 1) == 1 ? 'Hadir' : 'Tidak Hadir' }} belum diterima BPJS: {{ $panggil['code'] ?? '' }} — {{ \Illuminate\Support\Str::limit((string) ($panggil['message'] ?? ''), 80) }}. Klik lagi untuk kirim ulang.</div>
+                                @endif
                                 @if ($ringkas['antreanSiap']['kurang'] !== [])
                                     <div class="text-sm text-red-600 dark:text-red-400">Kurang: {{ implode(', ', $ringkas['antreanSiap']['kurang']) }}</div>
                                 @endif

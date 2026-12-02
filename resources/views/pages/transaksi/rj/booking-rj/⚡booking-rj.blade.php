@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\BPJS\AntrianTrait;
+use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Http\Traits\Txn\Rj\AntreanFktpRJTrait;
 
 /**
  * Booking RJ — admin/loket UI untuk manage Mobile JKN bookings.
@@ -26,7 +28,7 @@ use App\Http\Traits\BPJS\AntrianTrait;
  *   4. Atau: klik Batal → update status='Batal' + keterangan
  */
 new class extends Component {
-    use WithPagination, WithRenderVersioningTrait, AntrianTrait;
+    use WithPagination, WithRenderVersioningTrait, AntrianTrait, EmrRJTrait, AntreanFktpRJTrait;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['booking-rj-toolbar'];
@@ -240,7 +242,8 @@ new class extends Component {
         $shift = (string) ($shiftRow->shift ?? $cekQuota->shift);
 
         try {
-            DB::transaction(function () use ($nobooking, $row, $cekQuota, $noAntrian, $nomorAntrean, $rjDateStr, $shift, $now) {
+            $rjNoBaru = null;
+            DB::transaction(function () use ($nobooking, $row, $cekQuota, $noAntrian, $nomorAntrean, $rjDateStr, $shift, $now, &$rjNoBaru) {
                 // Re-check status di dalam transaction (race-safe)
                 $freshRow = DB::table('referensi_mobilejkn_bpjs')
                     ->where('nobooking', $nobooking)
@@ -255,6 +258,7 @@ new class extends Component {
                 }
 
                 $rjNoNew = DB::table('sktxn_rjhdrs')->selectRaw('nvl(max(rj_no) + 1, 1) as rjno_max')->value('rjno_max');
+                $rjNoBaru = $rjNoNew;
 
                 // Catatan: kolom siklik beda dari sirus — kunjungan_internal_status
                 // tidak ada di SKTXN_RJHDRS siklik (per memory schema).
@@ -302,6 +306,12 @@ new class extends Component {
                 );
                 if (!$panggil['ok']) {
                     $bpjsMsg = " · BPJS panggil: {$panggil['code']}/{$panggil['msg']}";
+                }
+                // Catat di kunjungan supaya panel Kirim BPJS menampilkan status Hadir (dan bisa kirim ulang bila gagal).
+                if ($rjNoBaru) {
+                    $this->simpanHasilAntreanFktp((string) $rjNoBaru, 'panggil', [
+                        'status' => 1, 'ok' => (bool) $panggil['ok'], 'code' => $panggil['code'] ?? 0, 'message' => (string) ($panggil['msg'] ?? ''),
+                    ]);
                 }
             }
 
