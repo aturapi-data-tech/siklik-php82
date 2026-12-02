@@ -266,8 +266,8 @@ new class extends Component {
             return;
         }
 
-        $fmtOld = number_format($masterPrice);
-        $fmtNew = number_format($newPrice);
+        $fmtOld = number_format($masterPrice, 0, ',', '.');
+        $fmtNew = number_format($newPrice, 0, ',', '.');
 
         if ($newPrice > $masterPrice) {
             $this->dispatch('toast', type: 'warning', message: "Harga {$productName} NAIK, dari Rp {$fmtOld} menjadi Rp {$fmtNew}");
@@ -1063,8 +1063,8 @@ new class extends Component {
                                         class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border border-amber-300 rounded-xl bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700">
                                         <div class="flex-1 min-w-0 text-sm text-amber-800 dark:text-amber-200">
                                             Harga <strong>{{ $pendingPriceUpdate['product_name'] }}</strong> berubah
-                                            (Rp {{ number_format($pendingPriceUpdate['old_price']) }} &rarr; Rp
-                                            {{ number_format($pendingPriceUpdate['new_price']) }}).
+                                            (Rp {{ number_format($pendingPriceUpdate['old_price'], 0, ',', '.') }} &rarr; Rp
+                                            {{ number_format($pendingPriceUpdate['new_price'], 0, ',', '.') }}).
                                             Update harga di master barang?
                                         </div>
                                         <div class="flex gap-2 shrink-0">
@@ -1111,9 +1111,9 @@ new class extends Component {
                                                     <div class="text-xs text-gray-400">{{ $dtl['product_id'] }}</div>
                                                 </td>
                                                 <td class="ds-td-token text-right">
-                                                    {{ number_format($dtl['qty'] ?? 0) }}</td>
+                                                    {{ number_format($dtl['qty'] ?? 0, 0, ',', '.') }}</td>
                                                 <td class="ds-td-token text-right">
-                                                    {{ number_format($dtl['cost_price'] ?? 0) }}</td>
+                                                    {{ number_format($dtl['cost_price'] ?? 0, 0, ',', '.') }}</td>
                                                 <td class="text-right">
                                                     <div>{{ $dtl['dsp_discount'] ?? '-' }}</div>
                                                     @if (!empty($dtl['dsp_discount1']))
@@ -1123,7 +1123,7 @@ new class extends Component {
                                                 </td>
                                                 <td
                                                     class="px-3 py-2 font-mono font-semibold text-right text-brand dark:text-brand-lime">
-                                                    Rp {{ number_format($dtl['vtotal'] ?? 0) }}</td>
+                                                    Rp {{ number_format($dtl['vtotal'] ?? 0, 0, ',', '.') }}</td>
                                                 <td>{{ $dtl['rcv_bath'] ?? '-' }}</td>
                                                 <td>{{ $dtl['rcv_ed'] ?? '-' }}</td>
                                                 @if (!$isReadOnly)
@@ -1162,35 +1162,35 @@ new class extends Component {
                                 class="p-4 space-y-2 text-sm border bg-gradient-to-br from-gray-50 to-white border-brand/20 rounded-xl dark:from-gray-800 dark:to-gray-900 dark:border-brand-lime/25">
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Total Qty</span>
-                                    <span class="font-mono font-semibold">{{ number_format($totalQty) }}</span>
+                                    <span class="font-mono font-semibold">{{ number_format($totalQty, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Total Barang</span>
-                                    <span class="font-mono">Rp {{ number_format($totalBarang) }}</span>
+                                    <span class="font-mono">Rp {{ number_format($totalBarang, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Diskon</span>
                                     <span class="font-mono text-rose-600 dark:text-rose-400">- Rp
-                                        {{ number_format($rcvDiskon ?? 0) }}</span>
+                                        {{ number_format($rcvDiskon ?? 0, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Setelah Diskon</span>
-                                    <span class="font-mono">Rp {{ number_format($totalSetelahDiskon) }}</span>
+                                    <span class="font-mono">Rp {{ number_format($totalSetelahDiskon, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>PPN ({{ $rcvPpn ?? 0 }}%)</span>
-                                    <span class="font-mono">Rp {{ number_format($ppnNominal) }}</span>
+                                    <span class="font-mono">Rp {{ number_format($ppnNominal, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Materai</span>
-                                    <span class="font-mono">Rp {{ number_format($rcvMaterai ?? 0) }}</span>
+                                    <span class="font-mono">Rp {{ number_format($rcvMaterai ?? 0, 0, ',', '.') }}</span>
                                 </div>
                                 <hr class="border-gray-300 dark:border-gray-700">
                                 <div class="flex items-center justify-between text-base font-bold">
                                     <span class="tracking-wide uppercase text-brand dark:text-brand-lime">Grand
                                         Total</span>
                                     <span class="font-mono text-brand dark:text-brand-lime">Rp
-                                        {{ number_format($grandTotal) }}</span>
+                                        {{ number_format($grandTotal, 0, ',', '.') }}</span>
                                 </div>
                             </div>
 
@@ -1211,11 +1211,11 @@ new class extends Component {
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Dibayar</span>
-                                    <span class="font-mono font-semibold">Rp {{ number_format($bayar ?? 0) }}</span>
+                                    <span class="font-mono font-semibold">Rp {{ number_format($bayar ?? 0, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Grand Total</span>
-                                    <span class="font-mono">Rp {{ number_format($grandTotal) }}</span>
+                                    <span class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</span>
                                 </div>
                                 <hr class="border-gray-300 dark:border-gray-700">
                                 <div class="flex items-center justify-between text-base font-bold">
@@ -1225,7 +1225,7 @@ new class extends Component {
                                     @endphp
                                     <span
                                         class="font-mono {{ $selisih >= 0 ? 'text-brand dark:text-brand-lime' : 'text-rose-600 dark:text-rose-400' }}">Rp
-                                        {{ number_format(abs($selisih)) }}</span>
+                                        {{ number_format(abs($selisih), 0, ',', '.') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -1256,7 +1256,7 @@ new class extends Component {
                         <div class="text-xs text-gray-500 dark:text-gray-400">
                             <strong>{{ count($details) }}</strong> item &middot; Grand Total:
                             <strong class="font-mono text-brand dark:text-brand-lime">Rp
-                                {{ number_format($grandTotal) }}</strong>
+                                {{ number_format($grandTotal, 0, ',', '.') }}</strong>
                         </div>
                     </div>
 
@@ -1340,46 +1340,46 @@ new class extends Component {
                         class="p-4 space-y-2 text-sm border bg-gradient-to-br from-gray-50 to-white border-brand/20 rounded-xl dark:from-gray-800 dark:to-gray-900 dark:border-brand-lime/25">
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Total Qty</span>
-                            <span class="font-mono font-semibold">{{ number_format($totalQty) }}</span>
+                            <span class="font-mono font-semibold">{{ number_format($totalQty, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Total</span>
-                            <span class="font-mono">Rp {{ number_format($totalBarang) }}</span>
+                            <span class="font-mono">Rp {{ number_format($totalBarang, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Diskon</span>
                             <span class="font-mono text-rose-600 dark:text-rose-400">- Rp
-                                {{ number_format($rcvDiskon ?? 0) }}</span>
+                                {{ number_format($rcvDiskon ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Setelah Diskon</span>
-                            <span class="font-mono">Rp {{ number_format($totalSetelahDiskon) }}</span>
+                            <span class="font-mono">Rp {{ number_format($totalSetelahDiskon, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>PPN ({{ $rcvPpn ?? 0 }}%)</span>
-                            <span class="font-mono">Rp {{ number_format($ppnNominal) }}</span>
+                            <span class="font-mono">Rp {{ number_format($ppnNominal, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Materai</span>
-                            <span class="font-mono">Rp {{ number_format($rcvMaterai ?? 0) }}</span>
+                            <span class="font-mono">Rp {{ number_format($rcvMaterai ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <hr class="border-gray-300 dark:border-gray-700">
                         <div class="flex items-center justify-between text-lg font-bold">
                             <span class="tracking-wide uppercase text-brand dark:text-brand-lime">Grand Total</span>
                             <span class="font-mono text-brand dark:text-brand-lime">Rp
-                                {{ number_format($grandTotal) }}</span>
+                                {{ number_format($grandTotal, 0, ',', '.') }}</span>
                         </div>
                         <hr class="border-gray-300 dark:border-gray-700">
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
                             <span>Bayar</span>
-                            <span class="font-mono">Rp {{ number_format($bayar ?? 0) }}</span>
+                            <span class="font-mono">Rp {{ number_format($bayar ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between font-semibold">
                             {{-- sisa = bayar − grand total; negatif = kurang bayar = jadi hutang ke supplier --}}
                             <span>{{ $sisa < 0 ? 'Sisa (jadi hutang)' : 'Lunas' }}</span>
                             <span
                                 class="font-mono {{ $sisa < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-brand dark:text-brand-lime' }}">Rp
-                                {{ number_format(abs($sisa)) }}</span>
+                                {{ number_format(abs($sisa), 0, ',', '.') }}</span>
                         </div>
                     </div>
                 </div>

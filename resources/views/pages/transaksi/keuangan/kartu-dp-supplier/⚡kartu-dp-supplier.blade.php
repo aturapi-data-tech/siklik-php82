@@ -180,8 +180,8 @@ new class extends Component {
 
         $this->reset(['saldoSebenarnya', 'alasan']);
         unset($this->daftar, $this->kartu);
-        $this->dispatch('toast', type: 'success', message: 'Opname tercatat: saldo DP Rp ' . number_format($hasil['sistem'])
-            . ' → Rp ' . number_format($hasil['fisik']) . ' (selisih ' . ($hasil['selisih'] > 0 ? '+' : '−') . 'Rp ' . number_format(abs($hasil['selisih'])) . ').');
+        $this->dispatch('toast', type: 'success', message: 'Opname tercatat: saldo DP Rp ' . number_format($hasil['sistem'], 0, ',', '.')
+            . ' → Rp ' . number_format($hasil['fisik'], 0, ',', '.') . ' (selisih ' . ($hasil['selisih'] > 0 ? '+' : '−') . 'Rp ' . number_format(abs($hasil['selisih']), 0, ',', '.') . ').');
     }
 };
 ?>
@@ -405,11 +405,11 @@ new class extends Component {
                 </x-modul-dokumen.header>
                 <dl class="px-5 py-4 space-y-2 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Supplier</dt><dd class="font-medium text-right text-ink dark:text-gray-100">{{ $suppName }} ({{ $jenis === 'pbf' ? 'PBF' : 'Non-Medis' }})</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Saldo sistem</dt><dd class="font-mono text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['sistem']) }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Saldo sebenarnya</dt><dd class="font-mono text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['fisik']) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Saldo sistem</dt><dd class="font-mono text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['sistem'], 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Saldo sebenarnya</dt><dd class="font-mono text-ink dark:text-gray-100">Rp {{ number_format($pratinjau['fisik'], 0, ',', '.') }}</dd></div>
                     <div class="flex justify-between gap-3 pt-2 border-t border-hairline dark:border-gray-700">
                         <dt class="text-muted dark:text-gray-400">Selisih dicatat</dt>
-                        <dd class="font-mono font-semibold {{ $pratinjau['selisih'] > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300' }}">{{ $pratinjau['selisih'] > 0 ? '+' : '−' }}Rp {{ number_format(abs($pratinjau['selisih'])) }}</dd>
+                        <dd class="font-mono font-semibold {{ $pratinjau['selisih'] > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300' }}">{{ $pratinjau['selisih'] > 0 ? '+' : '−' }}Rp {{ number_format(abs($pratinjau['selisih']), 0, ',', '.') }}</dd>
                     </div>
                     <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Alasan</dt><dd class="text-right text-ink dark:text-gray-100">{{ $alasan }}</dd></div>
                 </dl>

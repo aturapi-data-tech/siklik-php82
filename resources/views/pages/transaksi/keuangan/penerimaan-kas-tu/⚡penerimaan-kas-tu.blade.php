@@ -174,7 +174,7 @@ new class extends Component {
                                     <td>
                                         {{ $row->ci_desc ?? '-' }}
                                     </td>
-                                    <td class="ds-td-token text-right whitespace-nowrap">Rp {{ number_format($row->ci_nominal ?? 0) }}</td>
+                                    <td class="ds-td-token text-right whitespace-nowrap">Rp {{ number_format($row->ci_nominal ?? 0, 0, ',', '.') }}</td>
                                     <td>
                                         <div>{{ $row->tucico_desc ?? '-' }}</div>
                                         <div class="text-xs text-gray-400 font-mono">{{ $row->tucico_id }}</div>
