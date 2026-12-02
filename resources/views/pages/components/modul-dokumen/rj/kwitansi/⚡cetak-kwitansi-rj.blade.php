@@ -161,7 +161,7 @@ new class extends Component {
             'kasirLog' => $dataRJ['AdministrasiRj'] ?? null,
             'tglCetak' => Carbon::now(config('app.timezone'))->translatedFormat('d/m/Y'),
             'jamCetak' => Carbon::now(config('app.timezone'))->format('H:i'),
-            'cetakOleh' => auth()->user()->myuser_name ?? '-',
+            'cetakOleh' => auth()->user()->myuser_name ?: (auth()->user()->name ?: '-'),
         ];
 
         // ── Generate PDF ──

@@ -1,6 +1,8 @@
 {{-- resources/views/components/pdf/layout-a4.blade.php --}}
 @props([
     'title' => null,
+    // Kode formulir RM (mis. "RM-02.01 · Rev.0") — kiri bawah tiap halaman bila diisi.
+    'kode' => null,
     'showGaris' => false,
     'showWatermark' => false,
     'patientData' => null,
@@ -44,11 +46,39 @@
             padding: 30px 40px 30px 40px;
         }
 
+        /* ── KAKI CETAKAN (tiap halaman, di margin bawah): kode kiri · tanggal & pencetak kanan ── */
+        .kaki-formulir {
+            position: fixed;
+            bottom: -14px;
+            font-size: 8px;
+            color: #6b7280;
+        }
+
+        .kaki-formulir.kiri {
+            left: 40px;
+        }
+
+        .kaki-formulir.kanan {
+            right: 40px;
+            text-align: right;
+        }
+
         {!! $pdfCss ? file_get_contents(public_path('build/' . $pdfCss)) : '' !!}
     </style>
 </head>
 
 <body>
+    {{-- KAKI CETAKAN — SETIAP halaman (port sirus, 2 Des 2026): kode formulir RM kiri bila ada; kanan
+         "Dicetak: … oleh <user>" SELALU. Pasangannya Log Cetak (App\Support\LogCetak). --}}
+    @if (filled($kode))
+        <div class="kaki-formulir kiri">{{ $kode }}</div>
+    @endif
+    <div class="kaki-formulir kanan">
+        Dicetak: {{ \Carbon\Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s') }}
+        @if (filled($pencetak = auth()->user()?->myuser_name ?: auth()->user()?->name))
+            oleh {{ $pencetak }}
+        @endif
+    </div>
 
 
     {{-- CONTENT LAYER --}}

@@ -1,6 +1,8 @@
 {{-- resources/views/components/pdf/layout-kwitansi.blade.php --}}
 @props([
     'title' => null,
+    // Kode formulir RM (mis. "RM-02.01 · Rev.0") — kiri bawah tiap halaman bila diisi.
+    'kode' => null,
     'data' => [],
 ])
 @php
@@ -39,11 +41,40 @@
             padding: 6mm 8mm;
         }
 
+        /* ── KAKI CETAKAN (pojok bawah tiap halaman): kode kiri · tanggal & pencetak kanan ── */
+        .kode-formulir,
+        .dicetak-oleh {
+            position: fixed;
+            bottom: 2mm;
+            font-size: 6px;
+            color: #6b7280;
+        }
+
+        .kode-formulir {
+            left: 8mm;
+        }
+
+        .dicetak-oleh {
+            right: 8mm;
+            text-align: right;
+        }
+
         {!! $pdfCss ? file_get_contents(public_path('build/' . $pdfCss)) : '' !!}
     </style>
 </head>
 
 <body>
+    {{-- KAKI CETAKAN — SETIAP halaman (port sirus, 2 Des 2026): kode formulir RM kiri bila ada; kanan
+         "Dicetak: … oleh <user>" SELALU. Pasangannya Log Cetak (App\Support\LogCetak). --}}
+    @if (filled($kode))
+        <div class="kode-formulir">{{ $kode }}</div>
+    @endif
+    <div class="dicetak-oleh">
+        Dicetak: {{ \Carbon\Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s') }}
+        @if (filled($pencetak = auth()->user()?->myuser_name ?: auth()->user()?->name))
+            oleh {{ $pencetak }}
+        @endif
+    </div>
     <div class="kwitansi-wrapper">
 
         {{-- KOP: Identitas + Judul sejajar --}}

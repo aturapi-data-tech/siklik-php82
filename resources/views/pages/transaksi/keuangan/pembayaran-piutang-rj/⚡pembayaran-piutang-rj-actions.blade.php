@@ -403,7 +403,7 @@ new class extends Component {
                 'kota' => DB::table('skmst_identitases')->value('int_city'),
                 'tglCetak' => Carbon::now(config('app.timezone'))->format('d/m/Y'),
                 'jamCetak' => Carbon::now(config('app.timezone'))->format('H:i'),
-                'cetakOleh' => auth()->user()->myuser_name ?? '-',
+                'cetakOleh' => auth()->user()->myuser_name ?: (auth()->user()->name ?: '-'),
             ];
 
             $pdf = Pdf::loadView('pages.transaksi.keuangan.pembayaran-piutang-rj.pembayaran-piutang-rj-kwitansi-print', ['data' => $data])
