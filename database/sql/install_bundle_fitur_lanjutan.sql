@@ -308,7 +308,7 @@ SELECT d.product_id,
        0              AS qty_k
   FROM sktxn_rcvdtlnons d
   JOIN sktxn_rcvhdrnons h ON h.rcv_no = d.rcv_no
- WHERE NVL(h.rcv_status, 'A') <> 'F'
+ WHERE h.rcv_status NOT IN ('A','F')  -- hanya nota sudah diposting (H/L), seragam dgn medis (2026-12-02)
 UNION ALL
 SELECT s.product_id,
        s.so_date      AS txn_date,
