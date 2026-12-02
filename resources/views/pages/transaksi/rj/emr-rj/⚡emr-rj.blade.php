@@ -374,6 +374,20 @@ new class extends Component {
                             </x-primary-button>
                         @endcan
 
+                        {{-- Coding SATUSEHAT — kode SNOMED/KFA yang dibutuhkan SATUSEHAT (sesudah pelayanan).
+                             Modal sendiri (host di halaman Pelayanan RJ, sesudah EMR → tampil di atasnya),
+                             pola sama dengan Administrasi / Modul Dokumen. Tetap bisa walau EMR terkunci. --}}
+                        @can('rj.emr.codingFhir')
+                            <x-primary-button type="button"
+                                wire:click="$dispatch('coding-fhir-rj.open', { rjNo: '{{ $rjNo }}' })"
+                                class="gap-1 !bg-teal-600 hover:!bg-teal-700 !text-white focus:!ring-teal-300 dark:!bg-teal-600 dark:!text-white dark:hover:!bg-teal-700 dark:focus:!ring-teal-900">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                </svg>Coding SATUSEHAT
+                            </x-primary-button>
+                        @endcan
+
                         {{-- Log Aktivitas (audit jejak — Admin & Mr) --}}
                         @can('emr.logAktivitas')
                             <x-primary-button type="button"

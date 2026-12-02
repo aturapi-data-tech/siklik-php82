@@ -3,12 +3,12 @@
 {{-- Riwayat Penyakit Keluarga (3e) — hubungan + LOV + keterangan → Tambah --}}
 <div>
     {{-- Form EMR siklik belum punya teks riwayat penyakit keluarga — baris baca hanya bila ada. --}}
-    @if (filled($koding['keluarga']['teks'] ?? null))
+    @if (!$modeEmr && filled($koding['keluarga']['teks'] ?? null))
         <x-satu-sehat.baris-baca label="Riwayat Penyakit Keluarga" :isi="$koding['keluarga']['teks']" />
     @endif
-    <x-satu-sehat.kotak-coding judul="Riwayat Penyakit Keluarga (3e, boleh lebih dari satu)">
-        <div class="grid grid-cols-12 gap-2">
-            <div class="col-span-4">
+    <x-satu-sehat.kotak-coding :awalan="!$modeEmr" judul="Riwayat Penyakit Keluarga (3e, boleh lebih dari satu)">
+        <div class="grid gap-2 {{ $modeEmr ? 'grid-cols-1' : 'grid-cols-12' }}">
+            <div class="{{ $modeEmr ? '' : 'col-span-4' }}">
                 <x-input-label value="Hubungan Keluarga" :required="true" />
                 <x-select-input wire:model="formKeluarga.hubungan" :error="$errors->has('formKeluarga.hubungan')" class="w-full mt-1">
                     <option value="">— pilih —</option>
@@ -18,7 +18,7 @@
                 </x-select-input>
                 <x-input-error :messages="$errors->get('formKeluarga.hubungan')" class="mt-1" />
             </div>
-            <div class="col-span-8">
+            <div class="{{ $modeEmr ? '' : 'col-span-8' }}">
                 <livewire:lov.snomed.lov-snomed target="codingRiwayatKeluargaSnomed"
                     label="Kode SNOMED Penyakit" valueSet="condition-code"
                     placeholder="Cari penyakit, mis. diabetes, hipertensi..."

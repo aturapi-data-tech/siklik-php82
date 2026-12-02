@@ -6,19 +6,21 @@
     [RiwayatPenyakitPribadi::JENIS_DAHULU, 'Riwayat Penyakit Dahulu', 'Riwayat Penyakit Dahulu (3d, sudah sembuh)', 'codingRiwayatDahuluSnomed', 'lov-coding-riwayat-dahulu'],
 ] as [$jenis, $label, $judulKoding, $targetLov, $areaLov])
     <div wire:key="coding-riwayat-{{ $jenis }}-{{ $rjNo }}">
+        @unless ($modeEmr)
         <x-satu-sehat.baris-baca :label="$label" :isi="$koding[$jenis]['teks'] ?? ''"
             :kode="$jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG && filled($koding[$jenis]['teks'] ?? null)
                 ? 'teks ini juga dikirim sebagai Riwayat Perjalanan Penyakit (bab 6) · ClinicalImpression SNOMED 312850006' : null" />
-        <x-satu-sehat.kotak-coding :judul="$judulKoding">
-            <div class="grid grid-cols-12 gap-2">
-                <div class="col-span-8">
+        @endunless
+        <x-satu-sehat.kotak-coding :awalan="!$modeEmr" :judul="$judulKoding">
+            <div class="grid gap-2 {{ $modeEmr ? 'grid-cols-1' : 'grid-cols-12' }}">
+                <div class="{{ $modeEmr ? '' : 'col-span-8' }}">
                     <livewire:lov.snomed.lov-snomed :target="$targetLov"
                         label="Kode SNOMED Penyakit" valueSet="condition-code"
                         placeholder="Cari penyakit, mis. diabetes, hipertensi..."
                         wire:key="coding-lov-{{ $jenis }}-{{ $rjNo }}-{{ $renderVersions[$areaLov] ?? 0 }}" />
                     <x-input-error :messages="$errors->get('formRiwayat.' . $jenis . '.snomedCode')" class="mt-1" />
                 </div>
-                <div class="col-span-4">
+                <div class="{{ $modeEmr ? '' : 'col-span-4' }}">
                     @if ($jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG)
                         <x-input-label value="Mulai Diderita" :required="true" />
                         <x-text-input wire:model="formRiwayat.{{ $jenis }}.tglMulai" placeholder="dd/mm/yyyy" maxlength="10"
