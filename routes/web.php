@@ -211,6 +211,10 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     // ===========================================
     // KEUANGAN - PEMBAYARAN HUTANG PBF
     // ===========================================
+    // Kasir gabungan bertab (port sirus) — tab mengikuti hak halaman asalnya
+    Route::livewire('/kasir', 'pages::transaksi.kasir.kasir')
+        ->name('kasir');
+
     Route::livewire('/keuangan/pembayaran-hutang-pbf', 'pages::transaksi.keuangan.pembayaran-hutang-pbf.pembayaran-hutang-pbf')
         ->name('keuangan.pembayaran-hutang-pbf');
 

@@ -5,6 +5,12 @@
 >
 > Sebelumnya: [Bagian 9 — Pelayanan Apotek](09-apotek.md).
 
+> **Menu Kasir (satu halaman).** Kasir/TU bisa membuka **Kasir** di sidebar: satu halaman bertab berisi Kasir Rawat Jalan,
+> Cash In, Cash Out, Pembayaran Piutang, Bayar Hutang PBF/Non-Medis, Bayar DP PBF/Non-Medis, plus tombol **Cek Saldo Kas**.
+> Isinya sama persis dengan menu aslinya; tab yang tampil mengikuti hak akses masing-masing menu.
+>
+> ![Menu Kasir gabungan](img/186-kasir-gabungan.jpg)
+
 Alur kasir:
 
 1. **Antrian Kasir** → buka **Administrasi** pasien

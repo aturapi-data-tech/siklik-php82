@@ -36,6 +36,7 @@ class ProgramAkses
         'Penunjang',
         'Gudang',
         'Keuangan',
+        'Bersama',
         'Sistem',
         'Bantuan',
     ];

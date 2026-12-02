@@ -15,6 +15,7 @@ Faktur yang belum lunas menjadi hutang. Hutang dibayar dari salah satu sumber:
 |---|---|
 | **Keuangan → Topup (DP) Supplier PBF** / **Non-Medis** | Mencatat setoran uang muka ke supplier |
 | **Keuangan → Pembayaran Hutang PBF** / **Non-Medis** | Melunasi/mengangsur faktur (dari kas atau DP) |
+| **Kasir** (tab Bayar Hutang / Bayar DP) | Layar yang sama, dari halaman Kasir gabungan ([Bagian 10](10-kasir.md)) |
 | **Keuangan → Kartu DP Supplier** | Riwayat & saldo DP per supplier, dan opname DP (Admin) |
 
 ---

@@ -14,6 +14,8 @@ petugas TU:
 | **Keuangan → Penerimaan Kas TU** | CI (*Cash In*) | Setoran pagi (uang kembalian), modal masuk |
 | **Keuangan → Pengeluaran Kas TU** | CO (*Cash Out*) | Gaji, listrik, sewa, ATK, bahan medis, setoran sore, transfer uang ke kas lab |
 
+Kedua menu juga ada sebagai tab **Cash In / Cash Out** di menu **Kasir** ([Bagian 10](10-kasir.md)).
+
 Setiap transaksi **langsung diposting** ke jurnal — saldo kas dan laporan keuangan ikut berubah saat itu juga.
 
 ---

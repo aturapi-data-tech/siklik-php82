@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
 use App\Support\Keuangan\SaldoKas;
 
 new class extends Component {
+    /** Ditanam di modal Cek Saldo Kas halaman Kasir: tanpa judul halaman, tinggi ikut modal. */
+    public bool $embedded = false;
+
     public string $tanggal = '';
     public string $searchKeyword = '';
 
@@ -111,11 +114,13 @@ new class extends Component {
 ?>
 
 <div>
+    @unless ($embedded)
     <x-page-title
         title="Saldo Kas Per Tanggal"
         :subtitle="'Isi tiap kas per tanggal yang dipilih — Riwayat = arus kas harian/bulanan.' . (!$this->bolehUbah() ? ' Mode tampilan saja — Anda tidak memiliki hak mengedit saldo.' : '')" />
+    @endunless
 
-    <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-white dark:bg-gray-800">
+    <div class="w-full {{ $embedded ? 'h-full' : 'h-[calc(100vh-5rem)]' }} flex flex-col bg-white dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
 
             <div class="sticky z-30 px-4 py-3 bg-white border-b border-gray-200 top-20 dark:bg-gray-900 dark:border-gray-700">
