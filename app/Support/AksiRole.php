@@ -140,9 +140,6 @@ class AksiRole
     /** Batal antrean (task-id 99) di Daftar RJ & Antrian Apotek. */
     public const ANTREAN_BATAL = ['Admin'];
 
-    /** Hapus pendaftaran RJ. */
-    public const DAFTAR_HAPUS = ['Admin'];
-
     /**
      * Katalog aksi khusus dari berkas program (kunci 'aksiKhusus'): nama Gate => label, roles
      * awal, program, kelompok. Dibaca AksesHalaman::bolehKhusus(), akses:sinkron, Role Control.

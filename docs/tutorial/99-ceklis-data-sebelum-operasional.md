@@ -75,4 +75,4 @@ Pasien lama tidak perlu dilengkapi sekaligus. Lengkapi **saat pasien datang berk
 ---
 
 Setelah semua tercentang, klinik siap melayani dengan siklik. Untuk alur pelayanan sehari-hari, lanjut ke
-bagian Pendaftaran & Rawat Jalan *(segera)*.
+[Bagian 6 — Pendaftaran Rawat Jalan](06-pendaftaran-rawat-jalan.md).

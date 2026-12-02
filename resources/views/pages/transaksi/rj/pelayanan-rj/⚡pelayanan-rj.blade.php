@@ -283,9 +283,10 @@ new class extends Component {
                 }
 
                 // Status berdasarkan urutan Task ID (4=Masuk Poli, 5=Keluar Poli, 6=Menunggu Resep, 7=Terima Resep, 99=Batal)
-                // Batal di-detect dari Task ID 99 OR rj_status='F' (legacy / mutasi langsung)
+                // BATAL HANYA DARI rj_status='F' (Batal Kunjungan di Administrasi). taskId99 = laporan batal antrean
+                // BPJS, tidak mengubah status kunjungan (konsep sirus).
                 $tasks = $json['taskIdPelayanan'] ?? [];
-                if (!empty($tasks['taskId99']) || $row->rj_status === 'F') {
+                if ($row->rj_status === 'F') {
                     $row->status_text = 'Batal';
                     $row->status_variant = 'danger';
                 } elseif (!empty($tasks['taskId7'])) {

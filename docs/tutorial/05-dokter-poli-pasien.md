@@ -157,4 +157,4 @@ Catatan khusus (tertulis juga di form):
 
 Sebelum klinik mulai memakai siklik, lengkapi data lewat [Ceklis Data Sebelum Operasional](99-ceklis-data-sebelum-operasional.md).
 
-Berikutnya: Bagian 6 — Pendaftaran & Rawat Jalan *(segera)*.
+Berikutnya: [Bagian 6 — Pendaftaran Rawat Jalan](06-pendaftaran-rawat-jalan.md)

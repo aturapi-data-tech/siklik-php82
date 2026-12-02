@@ -14,15 +14,14 @@ return [
     ],
     'aksiKhusus' => [
         'daftar.edit' => ['label' => 'Daftar RJ: ubah pendaftaran', 'roles' => AksiRole::DAFTAR_EDIT],
-        'daftar.hapus' => ['label' => 'Daftar RJ: hapus/batal pendaftaran', 'roles' => AksiRole::DAFTAR_HAPUS],
         'antrean.taskId' => ['label' => 'Antrean FKTP: kirim task ID', 'roles' => AksiRole::ANTREAN_TASK_ID],
-        'antrean.batal' => ['label' => 'Antrean FKTP: batal antrean', 'roles' => AksiRole::ANTREAN_BATAL],
+        'antrean.batal' => ['label' => 'Antrean FKTP: batal antrean (Task ID 99, bukan batal kunjungan)', 'roles' => AksiRole::ANTREAN_BATAL],
         'pcare.kirimPendaftaran' => ['label' => 'PCare: kirim pendaftaran', 'roles' => AksiRole::PCARE_KIRIM_PENDAFTARAN],
         // Dulu literal: Mr boleh Task ID poli di Daftar RJ hanya bila kunjungan punya order lab/rad.
         'antrean.taskIdPenunjang' => ['label' => 'Antrean FKTP: kirim task ID (kunjungan ber-order lab/rad saja)', 'roles' => ['Mr']],
     ],
-    // Ubah/Hapus pendaftaran = aksi khusus daftar.edit / daftar.hapus (nama Gate lama), jadi
-    // kolom Ubah/Hapus halaman tidak dipakai ('aksi' di atas).
+    // Ubah pendaftaran = aksi khusus daftar.edit (nama Gate lama), jadi kolom Ubah/Hapus halaman tidak dipakai.
+    // Pendaftaran TIDAK dihapus (konsep sirus): pembatalan = Administrasi → Batal Kunjungan (administrasi.batalKunjungan).
     'pintu' => [
         // Host Task ID poli (TaskId4/5/Antrean) dipakai Daftar RJ & Pelayanan RJ.
         'task-id-poli-proses-rj' => ['antrean.taskId', 'antrean.taskIdPenunjang'],

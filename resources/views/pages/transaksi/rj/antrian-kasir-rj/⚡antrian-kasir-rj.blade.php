@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\Txn\Rj\JsonKunjunganRJTrait;
+use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Support\OracleLob;
 
 new class extends Component {
-    use WithPagination, WithRenderVersioningTrait, JsonKunjunganRJTrait;
+    use WithPagination, WithRenderVersioningTrait, JsonKunjunganRJTrait, EmrRJTrait;
 
     public array $renderVersions = [];
     protected array $renderAreas = ['antrian-kasir-toolbar'];
@@ -91,6 +92,45 @@ new class extends Component {
     public function openAdministrasiPasien(string $rjNo): void
     {
         $this->dispatch('emr-rj.administrasi.open', rjNo: $rjNo);
+    }
+
+    /* -------------------------
+     | Kembalikan Batal → Antrian (F → A) — kebalikan kasir-rj::batalKunjungan (port sirus).
+     | Data layanan memang tak pernah dihapus saat batal; Task ID 99 yang sudah tercatat tidak ditarik.
+     * ------------------------- */
+    #[Authorize('administrasi.kembalikanBatal')]
+    public function kembalikanKeAntrian(string $rjNo): void
+    {
+        try {
+            DB::transaction(function () use ($rjNo) {
+                $this->lockRJRow($rjNo);
+
+                $hdr = DB::table('sktxn_rjhdrs')
+                    ->select('reg_no', 'dr_id', 'rj_status', DB::raw("to_char(rj_date,'ddmmyyyy') as rj_tgl"))
+                    ->where('rj_no', $rjNo)->first();
+                if (!$hdr || $hdr->rj_status !== 'F') {
+                    throw new \RuntimeException('Kunjungan tidak berstatus Batal.');
+                }
+
+                // Jangan sampai pasien punya dua kunjungan aktif di dokter yang sama pada hari yang sama.
+                $ganda = DB::table('sktxn_rjhdrs')
+                    ->where('reg_no', $hdr->reg_no)->where('dr_id', $hdr->dr_id)->where('rj_no', '!=', $rjNo)
+                    ->whereRaw("NVL(rj_status,'A') != 'F'")
+                    ->whereRaw("to_char(rj_date,'ddmmyyyy') = ?", [$hdr->rj_tgl])
+                    ->value('rj_no');
+                if ($ganda) {
+                    throw new \RuntimeException("Pasien sudah punya kunjungan aktif di dokter yang sama hari itu (No. RJ {$ganda}).");
+                }
+
+                DB::table('sktxn_rjhdrs')->where('rj_no', $rjNo)->update(['rj_status' => 'A', 'txn_status' => 'A']);
+                $this->appendAdminLogRJ((int) $rjNo, 'Kembalikan ke Antrian (Batal F → Aktif A)');
+            });
+
+            $this->dispatch('toast', type: 'success', message: 'Kunjungan dikembalikan ke antrian.');
+            $this->refreshAfterSaved();
+        } catch (\RuntimeException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     /* -------------------------
@@ -270,9 +310,10 @@ new class extends Component {
             }
 
             // Status badge — unified berdasarkan urutan Task ID flow
-            // Batal di-detect dari Task ID 99 OR rj_status='F' (legacy mutasi langsung)
+            // BATAL HANYA DARI rj_status='F' (Batal Kunjungan di Administrasi). taskId99 = laporan batal
+            // antrean BPJS, tidak mengubah status kunjungan (konsep sirus).
             $tasks = $json['taskIdPelayanan'] ?? [];
-            if (!empty($tasks['taskId99']) || $row->rj_status === 'F') {
+            if ($row->rj_status === 'F') {
                 $row->status_text = 'Batal';
                 $row->status_variant = 'danger';
             } elseif (!empty($tasks['taskId7'])) {
@@ -627,9 +668,19 @@ new class extends Component {
                                                 <span class="text-xs font-semibold text-red-600 dark:text-red-400">
                                                     Pasien Batal
                                                 </span>
-                                                <span class="text-xs text-gray-500 dark:text-gray-400">
-                                                    Konfirmasi ke<br>Pendaftaran
-                                                </span>
+                                                @can('administrasi.kembalikanBatal')
+                                                    <x-confirm-button variant="warning-soft" :action="'kembalikanKeAntrian(\'' . $row->rj_no . '\')'"
+                                                        wire:key="kembalikan-batal-{{ $row->rj_no }}" class="!px-3 !py-1.5 !text-xs"
+                                                        title="Kembalikan ke Antrian"
+                                                        message="Kembalikan kunjungan {{ $row->reg_name }} ({{ $row->reg_no }}) dari Batal ke antrian? Tindakan ini dicatat di log."
+                                                        confirmText="Ya, kembalikan" cancelText="Tidak">
+                                                        Kembalikan ke Antrian
+                                                    </x-confirm-button>
+                                                @else
+                                                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                                                        Hubungi Admin bila<br>pembatalan keliru
+                                                    </span>
+                                                @endcan
                                             </div>
                                         @else
                                             <div class="flex flex-col items-center gap-2">

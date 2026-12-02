@@ -353,6 +353,14 @@ new class extends Component {
             return;
         }
 
+        // Batal PEMBAYARAN hanya untuk Lunas (L) / Cicilan (H). Kunjungan Batal (F) dikembalikan lewat
+        // Antrian Kasir → Kembalikan ke Antrian, bukan di sini (dulu F ikut berubah jadi A).
+        $statusSekarang = DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->value('rj_status');
+        if (!in_array($statusSekarang, ['L', 'H'], true)) {
+            $this->dispatch('toast', type: 'error', message: 'Batal Transaksi hanya untuk kunjungan yang sudah dibayar (Lunas/Cicilan).');
+            return;
+        }
+
         // Cek lab pending sebelum batal
         if ($this->checkLabPending($this->rjNo, 'RJ')) {
             $this->dispatch('toast', type: 'error', message: 'Hasil Lab belum selesai, transaksi tidak bisa dibatalkan.');
@@ -409,6 +417,64 @@ new class extends Component {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal membatalkan transaksi: ' . $e->getMessage());
+        }
+    }
+
+    /* ===============================
+     | BATAL KUNJUNGAN → status 'F' (Aktif → Batal) — konsep sirus kasir-rj::batalKunjungan
+     | Soft-cancel: baris tetap ada, laporan & antrean mengecualikan 'F'. Hanya bila BELUM ada layanan
+     | (jasa, obat, lab, radiologi, lain-lain, pembayaran) — kunjungan yang sudah dilayani tidak dibatalkan.
+     | TERPISAH dari Task ID 99 (batal antrean BPJS di Daftar RJ) yang tak mengubah status kunjungan.
+     | Dikembalikan lewat Antrian Kasir → Kembalikan ke Antrian (administrasi.kembalikanBatal).
+     =============================== */
+    #[Authorize('administrasi.batalKunjungan')]
+    public function batalKunjungan(): void
+    {
+        if (!$this->rjNo) {
+            $this->dispatch('toast', type: 'error', message: 'Data transaksi tidak ditemukan.');
+            return;
+        }
+
+        try {
+            DB::transaction(function () {
+                $this->lockRJRow($this->rjNo);
+
+                $hdr = DB::table('sktxn_rjhdrs')->select('reg_no', 'rj_status')->where('rj_no', $this->rjNo)->first();
+                $status = $hdr->rj_status ?? 'A';
+                if ($status === 'F') {
+                    throw new \RuntimeException('Kunjungan sudah berstatus Batal.');
+                }
+                if (in_array($status, ['L', 'H'], true)) {
+                    throw new \RuntimeException('Sudah ada pembayaran — batalkan pembayaran (Batal Transaksi) dulu.');
+                }
+                if ($status !== 'A') {
+                    throw new \RuntimeException('Status kunjungan bukan Aktif, tidak bisa dibatalkan.');
+                }
+
+                $adaLayanan = collect(['sktxn_rjactemps', 'sktxn_rjaccdocs', 'sktxn_rjactparams', 'sktxn_rjobats',
+                    'sktxn_rjlabs', 'sktxn_rjrads', 'sktxn_rjothers', 'sktxn_rjcashins'])
+                    ->contains(fn ($tabel) => DB::table($tabel)->where('rj_no', $this->rjNo)->exists())
+                    || DB::table('sktxn_checkuphdrs')->where('status_rjri', 'RJ')->where('ref_no', $this->rjNo)->exists();
+                if ($adaLayanan) {
+                    throw new \RuntimeException('Sudah ada layanan / order lab / pembayaran — kunjungan tidak bisa dibatalkan.');
+                }
+
+                DB::table('sktxn_rjhdrs')->where('rj_no', $this->rjNo)->update(['rj_status' => 'F', 'txn_status' => 'F']);
+                if ($hdr->reg_no) {
+                    DB::table('skmst_pasiens')->where('reg_no', $hdr->reg_no)->update(['lockstatus' => null]);
+                }
+
+                $this->appendAdminLogRJ($this->rjNo, 'Batal Kunjungan RJ (status Batal/F)');
+            });
+
+            $this->txnStatus = 'F';
+            $this->isFormLocked = true;
+            $this->hitungTotal();
+            $this->incrementVersion('kasir-rj');
+            $this->dispatch('toast', type: 'success', message: 'Kunjungan dibatalkan (status Batal).');
+            $this->dispatch('administrasi-rj.updated');
+        } catch (\RuntimeException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -539,6 +605,7 @@ new class extends Component {
             <div class="space-y-3">
                 <div class="flex items-center justify-between">
                     <p class="text-sm italic text-gray-400 dark:text-gray-600">Form input dinonaktifkan.</p>
+                    @if (in_array($txnStatus, ['L', 'H'], true))
                     @can('administrasi.batalTransaksi')
                     <div class="flex gap-2">
                         <x-confirm-button variant="danger" :action="'batalTransaksi()'" title="Batal Transaksi"
@@ -548,6 +615,7 @@ new class extends Component {
                         </x-confirm-button>
                     </div>
                     @endcan
+                    @endif
                 </div>
 
                 {{-- Keterangan status --}}
@@ -559,6 +627,13 @@ new class extends Component {
                         <div>
                             <p class="font-semibold">Status: Lunas</p>
                             <p class="mt-0.5">Pembayaran sudah selesai. Klik "Batal Transaksi" jika perlu membatalkan pembayaran.</p>
+                        </div>
+                    </div>
+                @elseif ($txnStatus === 'F')
+                    <div class="flex items-start gap-2 px-3 py-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/20 dark:border-red-800 dark:text-red-300">
+                        <div>
+                            <p class="font-semibold">Status: Kunjungan Batal</p>
+                            <p class="mt-0.5">Kunjungan ini dibatalkan. Bila keliru, kembalikan lewat Antrian Kasir → Kembalikan ke Antrian.</p>
                         </div>
                     </div>
                 @elseif ($txnStatus === 'H')
@@ -666,6 +741,25 @@ new class extends Component {
                         {{ number_format($rjSisa - (int) ($bayar ?? 0)) }}
                     </span>
                 </div>
+            @endif
+
+            {{-- Batal Kunjungan (Aktif → Batal 'F') — hanya bila belum ada layanan. Terpisah dari Task ID 99 (BPJS). --}}
+            @if ($txnStatus === null || $txnStatus === 'A')
+                @can('administrasi.batalKunjungan')
+                    <div class="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="px-3 py-2 mb-3 text-xs border rounded-lg text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-300">
+                            <p class="font-semibold">Batalkan kunjungan (status jadi Batal)</p>
+                            <p class="mt-0.5">Untuk pasien yang pulang sebelum dilayani. Hanya bisa bila belum ada layanan, order lab, atau pembayaran.</p>
+                        </div>
+                        <div class="flex justify-end">
+                            <x-confirm-button variant="danger" :action="'batalKunjungan()'" title="Batal Kunjungan"
+                                message="Batalkan kunjungan ini? Status menjadi BATAL. Hanya berhasil bila belum ada layanan apa pun."
+                                confirmText="Ya, batalkan" cancelText="Tidak">
+                                Batal Kunjungan
+                            </x-confirm-button>
+                        </div>
+                    </div>
+                @endcan
             @endif
         @endif
 
