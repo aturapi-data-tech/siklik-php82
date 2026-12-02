@@ -90,24 +90,24 @@ Pasien BPJS: lanjut ke **panel Kirim BPJS** (bagian 4) — *Tambah Antrean → H
 1. **Pasien**, di aplikasi Mobile JKN: memilih klinik, poli, dokter, dan jam. BPJS meneruskannya ke siklik dan pasien
    langsung mendapat **nomor antrean** & **kode booking**. Petugas tidak perlu berbuat apa-apa.
 2. **Petugas**, menu **Rawat Jalan → Booking Rawat Jalan**: booking muncul, dikelompokkan per tanggal dan dokter,
-   berstatus **Belum**.
+   berstatus **Belum**. Di kolom Aksi ada tombol **Checkin** (hijau) dan **Batalkan** (merah).
 
-   ![Booking Mobile JKN menunggu pasien datang](img/57-booking-jkn-belum.jpg)
+   ![Booking Mobile JKN: baris bawah menunggu pasien, baris atas sudah Checkin](img/57-booking-jkn-belum.jpg)
 
 3. **Pasien datang** → petugas klik **Checkin**. Inilah "persetujuan" petugas:
    - siklik membuat kunjungan RJ — pasien masuk **Daftar Rawat Jalan** & antrean dokter, klaim BPJS;
    - status **Hadir** otomatis dikirim ke BPJS (hasilnya tercatat di panel Kirim BPJS);
-   - booking berubah menjadi **Checkin**.
-
-   ![Sesudah Checkin](img/58-booking-jkn-checkin.jpg)
+   - booking berubah menjadi **Checkin** (tidak ada tombol lagi di barisnya). Pasien yang ternyata tidak jadi
+     diperiksa dibatalkan lewat **Batal Kunjungan** di Administrasi (bagian 5), bukan di layar Booking.
 
    Checkin **ditolak** bila: bukan hari periksanya, lebih dari 1 jam sebelum jam praktik, jam praktik sudah lewat,
-   atau kuota dokter penuh. Pasien yang tidak jadi datang: klik **Batal** (isi alasannya).
+   atau kuota dokter penuh. Pasien yang tidak jadi datang: klik **Batalkan** (isi alasannya).
+   Salah klik Batalkan? Pada booking berstatus *Batal* ada tombol **Aktifkan lagi** — statusnya kembali *Belum*.
 4. Lanjut ke **panel Kirim BPJS** (bagian 4) — cukup **Kirim Pendaftaran** PCare. *Tambah Antrean* tidak perlu:
    antreannya sudah dibuat oleh Mobile JKN.
 
-> Di gambar contoh di atas, kiriman Hadir ditolak dengan pesan oranye karena koneksi BPJS di komputer latihan
-> sengaja tidak diisi. Di klinik yang koneksinya lengkap, yang muncul hanya *"Checkin berhasil"*.
+> Bila kiriman Hadir ke BPJS gagal (mis. koneksi terputus), Checkin **tetap berhasil** dan muncul pesan oranye
+> berisi alasannya. Status Hadir lalu bisa dikirim ulang dari panel Kirim BPJS (bagian 4).
 
 ---
 

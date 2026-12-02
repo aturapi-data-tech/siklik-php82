@@ -125,6 +125,14 @@ new class extends Component {
     #[Authorize('rawat-jalan.booking.ubah')]
     public function setStatus(string $nobooking, string $status): void
     {
+        // Satu-satunya pemakaian sah: Batal → Belum (salah klik Batalkan). Checkin tak boleh diubah di sini
+        // — kunjungan RJ-nya sudah terbentuk; pembatalannya lewat Batal Kunjungan di Administrasi.
+        $sekarang = DB::table('referensi_mobilejkn_bpjs')->where('nobooking', $nobooking)->value('status');
+        if ($status !== 'Belum' || $sekarang !== 'Batal') {
+            $this->dispatch('toast', type: 'error', message: 'Hanya booking berstatus Batal yang bisa diaktifkan lagi.');
+            return;
+        }
+
         DB::table('referensi_mobilejkn_bpjs')
             ->where('nobooking', $nobooking)
             ->update(['status' => $status]);
@@ -562,7 +570,7 @@ new class extends Component {
                                 <th class="sticky top-0 z-30 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">Pasien</th>
                                 <th class="sticky top-0 z-30 px-3 py-2 w-32 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">Jam</th>
                                 <th class="sticky top-0 z-30 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">Booking</th>
-                                <th class="sticky top-0 z-30 px-3 py-2 text-center w-56 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">Aksi</th>
+                                <th class="sticky top-0 z-30 px-3 py-2 text-center w-80 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">Aksi</th>
                             </tr>
                         </thead>
 
@@ -672,41 +680,41 @@ new class extends Component {
 
                                     {{-- AKSI --}}
                                     <td class="align-middle">
-                                        <div class="flex items-center justify-center gap-1">
+                                        <div class="flex items-center justify-center gap-2 whitespace-nowrap">
 
-                                            @if ($row->status !== 'Belum' && auth()->user()->can('rawat-jalan.booking.ubah'))
-                                                <button type="button"
-                                                    wire:click="setStatus('{{ $row->nobooking }}', 'Belum')"
-                                                    wire:loading.attr="disabled"
-                                                    wire:target="setStatus('{{ $row->nobooking }}', 'Belum')"
-                                                    title="Set Belum"
-                                                    class="inline-flex items-center justify-center px-2 py-1 rounded-md text-xs font-medium
-                                                           bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 transition">
-                                                    Reset
-                                                </button>
+                                            {{-- Aktifkan lagi: HANYA untuk booking Batal (salah klik Batalkan — pembatalan petugas
+                                                 memang hanya lokal). Booking Checkin TIDAK boleh dikembalikan: kunjungan RJ-nya tetap
+                                                 ada sehingga Checkin ulang ditolak; pasien tak jadi diperiksa → Batal Kunjungan di Administrasi. --}}
+                                            @if ($row->status === 'Batal' && auth()->user()->can('rawat-jalan.booking.ubah'))
+                                                <x-confirm-button variant="warning-soft"
+                                                    :action="'setStatus(\'' . $row->nobooking . '\', \'Belum\')'"
+                                                    title="Aktifkan lagi booking ini?"
+                                                    message="Pembatalan booking {{ $row->nobooking }} dibatalkan — status kembali Belum dan pasien bisa di-Checkin."
+                                                    confirmText="Ya, aktifkan lagi" wire:key="aktifkan-booking-{{ $row->nobooking }}">
+                                                    <x-ikon nama="kembalikan" /> Aktifkan lagi
+                                                </x-confirm-button>
                                             @endif
 
+                                            {{-- Checkin = aksi utama baris: pasien datang → kunjungan RJ + status Hadir ke BPJS. --}}
                                             @if ($row->status === 'Belum' && auth()->user()->can('rawat-jalan.booking.tambah'))
-                                                <button type="button"
+                                                <x-primary-button type="button"
                                                     wire:click="prosesCheckin('{{ $row->nobooking }}')"
                                                     wire:loading.attr="disabled"
                                                     wire:target="prosesCheckin('{{ $row->nobooking }}')"
-                                                    title="Checkin"
-                                                    class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md text-xs font-medium
-                                                           bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition">
+                                                    title="Pasien datang — buat kunjungan RJ & kirim status Hadir">
+                                                    <x-ikon nama="setujui" />
                                                     <span wire:loading.remove wire:target="prosesCheckin('{{ $row->nobooking }}')">Checkin</span>
-                                                    <span wire:loading wire:target="prosesCheckin('{{ $row->nobooking }}')">...</span>
-                                                </button>
+                                                    <span wire:loading wire:target="prosesCheckin('{{ $row->nobooking }}')">Memproses…</span>
+                                                </x-primary-button>
                                             @endif
 
+                                            {{-- Batalkan booking (pasien tak jadi datang) — modal alasan sebagai konfirmasi. --}}
                                             @if ($row->status === 'Belum' && auth()->user()->can('rawat-jalan.booking.hapus'))
-                                                <button type="button"
+                                                <x-danger-button type="button"
                                                     wire:click="openBatalModal('{{ $row->nobooking }}')"
-                                                    title="Batal"
-                                                    class="inline-flex items-center justify-center px-2 py-1 rounded-md text-xs font-medium
-                                                           bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition">
-                                                    Batal
-                                                </button>
+                                                    title="Pasien tidak jadi datang — batalkan booking">
+                                                    <x-ikon nama="batalkan" /> Batalkan
+                                                </x-danger-button>
                                             @endif
 
                                         </div>

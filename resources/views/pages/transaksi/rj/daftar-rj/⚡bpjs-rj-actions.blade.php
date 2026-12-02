@@ -237,10 +237,10 @@ new class extends Component {
                             @if ($ringkas['bpjs'])
                                 <div class="flex flex-wrap gap-2 mt-4">
                                     @unless ($ringkas['mobileJkn'] || !empty($antrean['tambah']['ok']))
-                                        <x-primary-button type="button" wire:click="tambahAntrean" wire:loading.attr="disabled" wire:target="tambahAntrean">Tambah Antrean</x-primary-button>
+                                        <x-info-button type="button" wire:click="tambahAntrean" wire:loading.attr="disabled" wire:target="tambahAntrean"><x-ikon nama="kirim" /> Tambah Antrean</x-info-button>
                                     @endunless
-                                    <x-secondary-button type="button" wire:click="statusAntrean(1)" wire:loading.attr="disabled" wire:target="statusAntrean">Hadir</x-secondary-button>
-                                    <x-secondary-button type="button" wire:click="statusAntrean(2)" wire:loading.attr="disabled" wire:target="statusAntrean">Tidak Hadir</x-secondary-button>
+                                    <x-secondary-button type="button" wire:click="statusAntrean(1)" wire:loading.attr="disabled" wire:target="statusAntrean"><x-ikon nama="setujui" /> Hadir</x-secondary-button>
+                                    <x-secondary-button type="button" wire:click="statusAntrean(2)" wire:loading.attr="disabled" wire:target="statusAntrean"><x-ikon nama="batalkan" /> Tidak Hadir</x-secondary-button>
                                 </div>
                             @endif
                         </div>
@@ -265,7 +265,7 @@ new class extends Component {
                             </dl>
                             @if ($ringkas['bpjs'] && !$ok($daftar['code'] ?? 0))
                                 <div class="mt-4">
-                                    <x-primary-button type="button" wire:click="kirimPendaftaran" wire:loading.attr="disabled" wire:target="kirimPendaftaran">Kirim Pendaftaran</x-primary-button>
+                                    <x-info-button type="button" wire:click="kirimPendaftaran" wire:loading.attr="disabled" wire:target="kirimPendaftaran"><x-ikon nama="kirim" /> Kirim Pendaftaran</x-info-button>
                                 </div>
                             @endif
                         </div>
@@ -295,7 +295,7 @@ new class extends Component {
                             @if ($ringkas['bpjs'] && !$ok($kunj['code'] ?? 0))
                                 @can('pcare.kelolaKunjungan')
                                     <div class="mt-4">
-                                        <x-primary-button type="button" wire:click="kirimKunjungan" wire:loading.attr="disabled" wire:target="kirimKunjungan">Kirim Kunjungan</x-primary-button>
+                                        <x-info-button type="button" wire:click="kirimKunjungan" wire:loading.attr="disabled" wire:target="kirimKunjungan"><x-ikon nama="kirim" /> Kirim Kunjungan</x-info-button>
                                     </div>
                                 @endcan
                             @endif

@@ -62,8 +62,8 @@
                     <x-text-input wire:model="riwayatInput.keluarga.keterangan" maxlength="200" placeholder="Mis. sejak 10 th" class="w-full mt-1" />
                 </div>
             @endif
-            <x-primary-button type="button" wire:click="tambahRiwayat('{{ $jenis }}')" wire:loading.attr="disabled"
-                wire:target="tambahRiwayat('{{ $jenis }}')" class="shrink-0 !px-3 !py-2.5" title="Tambah">+ Tambah</x-primary-button>
+            <x-secondary-button type="button" wire:click="tambahRiwayat('{{ $jenis }}')" wire:loading.attr="disabled"
+                wire:target="tambahRiwayat('{{ $jenis }}')" class="shrink-0" title="Tambah ke daftar"><x-ikon nama="tambah" /> Tambah</x-secondary-button>
         </div>
         <x-input-error :messages="$errors->get('riwayatInput.sekarang.tglMulai')" />
     @endunless
