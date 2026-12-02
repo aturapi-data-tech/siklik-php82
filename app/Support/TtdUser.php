@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Resolusi lokasi gambar tanda tangan user (kolom users.myuser_ttd_image).
  *
- * Kolom itu menyimpan DUA format:
- *   - Path relatif lengkap (yang dipakai data siklik saat ini), mis.
- *     "UserTtd/HdKLG9kFIEEOtZOHOrvwPN0elsltC8rGonmIa9xh.webp" atau "ttd/ttd_40002_1712.png"
- *     (Kelola User menyimpan ke folder "ttd/").
- *   - Nama file saja, mis. "08052026081302.png" — berkasnya ada di
- *     storage/app/public/UserTtd/ (format baru yang dipakai sirus; disiapkan
- *     supaya porting berkas cetak/viewer antar repo tidak perlu diubah lagi).
+ * FOLDER BAKU = storage/app/public/ttd/ (keputusan 3 Des 2026; Kelola User menyimpan ke sini).
+ * Data lama di "UserTtd/" dipindah dengan `php artisan siklik:satukan-folder-ttd --jalankan`.
+ *
+ * Kolom itu tetap dibaca dalam DUA format:
+ *   - Path relatif lengkap, mis. "ttd/ttd_40002_1712.png" (atau sisa lama "UserTtd/x.webp"
+ *     sebelum perintah di atas dijalankan — tetap terbaca apa adanya).
+ *   - Nama file saja, mis. "08052026081302.png" (format sirus) — dicari di folder baku ttd/.
  *
  * Sebelum helper ini ada, titik cetak modul dokumen RJ menyusun path sendiri
  * dengan public_path('storage/' . $nilai) — benar untuk format path relatif,
@@ -29,9 +29,9 @@ use Illuminate\Support\Facades\DB;
 class TtdUser
 {
     /** Folder standar di disk public untuk nilai yang hanya berisi nama berkas. */
-    public const FOLDER = 'UserTtd';
+    public const FOLDER = 'ttd';
 
-    /** Path relatif terhadap disk public (storage/app/public), mis. "UserTtd/x.png". */
+    /** Path relatif terhadap disk public (storage/app/public), mis. "ttd/x.png". */
     public static function pathDiskPublic(?string $nilai): ?string
     {
         $nilai = trim((string) $nilai);
@@ -42,7 +42,7 @@ class TtdUser
         return str_contains($nilai, '/') ? $nilai : self::FOLDER . '/' . $nilai;
     }
 
-    /** Path web relatif ("storage/UserTtd/x.png") — untuk <img src> di PDF DomPDF. */
+    /** Path web relatif ("storage/ttd/x.png") — untuk <img src> di PDF DomPDF. */
     public static function pathWeb(?string $nilai): string
     {
         $pathDiskPublic = self::pathDiskPublic($nilai);

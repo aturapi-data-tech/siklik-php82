@@ -80,26 +80,23 @@ class NyeriKesadaranObservationMap
     /**
      * Padanan SNOMED tiap nilai kesadaran.
      *
-     * HANYA "Berespon Dengan Kata-Kata / Voice" yang punya padanan dari contoh
-     * resmi (300202002 Responds to voice = pasien merespons saat dipanggil) — dan
-     * itu pun opsi TEKS lama; keempat kode BPJS belum satu pun punya padanan resmi.
-     * Sisanya dikirim sebagai teks saja: CodeableConcept dengan `text` tanpa
-     * `coding` itu sah di FHIR dan jujur. Begitu kodenya didapat dari Lampiran
-     * Terminologi SATUSEHAT, cukup isi 'code' di sini — tidak ada tempat lain yang
-     * perlu disentuh.
+     * Kode = port sirus (KESADARAN_AVPU / KESADARAN_RI, 3 Des 2026): padanan alur Rawat Jalan
+     * apikesehatan.com bab 4 (Composmentis/Somnolens/Sopor/Koma → SNOMED AVPU), diverifikasi aktif
+     * & benar arti di tx.fhir.org 2026-10-28 oleh sirus. Dua pilihan tanpa padanan (gelisah/bingung)
+     * tetap teks saja — CodeableConcept dengan `text` tanpa `coding` sah di FHIR.
      */
     private const KESADARAN = [
         // Kode BPJS PCare — bentuk yang benar-benar tersimpan di siklik.
-        'Compos mentis' => ['code' => null, 'display' => null],
-        'Somnolence'    => ['code' => null, 'display' => null],
-        'Sopor'         => ['code' => null, 'display' => null],
-        'Coma'          => ['code' => null, 'display' => null],
+        'Compos mentis' => ['code' => '248234008', 'display' => 'Mentally alert'],
+        'Somnolence'    => ['code' => '300202002', 'display' => 'Responds to voice'],
+        'Sopor'         => ['code' => '450847001', 'display' => 'Responds to pain'],
+        'Coma'          => ['code' => '422768004', 'display' => 'Unresponsive'],
 
         // Opsi teks AVPU yang masih terdaftar di form perawat (record lama).
-        'Sadar Baik / Alert'                          => ['code' => null, 'display' => null],
+        'Sadar Baik / Alert'                          => ['code' => '248234008', 'display' => 'Mentally alert'],
         'Berespon Dengan Kata-Kata / Voice'           => ['code' => '300202002', 'display' => 'Responds to voice'],
-        'Hanya Beresponse Jika Dirangsang Nyeri / Pain' => ['code' => null, 'display' => null],
-        'Pasien Tidak Sadar / Unresponsive'           => ['code' => null, 'display' => null],
+        'Hanya Beresponse Jika Dirangsang Nyeri / Pain' => ['code' => '450847001', 'display' => 'Responds to pain'],
+        'Pasien Tidak Sadar / Unresponsive'           => ['code' => '422768004', 'display' => 'Unresponsive'],
         'Gelisah Atau Bingung'                        => ['code' => null, 'display' => null],
         'Acute Confusional States'                    => ['code' => null, 'display' => null],
     ];
@@ -213,9 +210,21 @@ class NyeriKesadaranObservationMap
         }
 
         return [[
-            'category' => self::examCategory(),
+            // vital-signs = sirus kesadaranRj (kesadaran dari pemeriksaan tanda vital RJ)
+            'category' => self::vitalSignsCategory(),
             'code'     => self::KESADARAN_CODE,
             'valueCodeableConcept' => $konsep,
+        ]];
+    }
+
+    public static function vitalSignsCategory(): array
+    {
+        return [[
+            'coding' => [[
+                'system'  => 'http://terminology.hl7.org/CodeSystem/observation-category',
+                'code'    => 'vital-signs',
+                'display' => 'Vital Signs',
+            ]],
         ]];
     }
 }

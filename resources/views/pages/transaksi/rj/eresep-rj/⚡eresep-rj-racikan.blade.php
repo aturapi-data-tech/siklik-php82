@@ -279,7 +279,9 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 // 2. Update tabel transaksi
+                // rj_no WAJIB ikut: data lama memakai ulang rjobat_dtl 1..10 lintas kunjungan (PK = rj_no + rjobat_dtl)
                 DB::table('sktxn_rjobatracikans')
+                    ->where('rj_no', $this->rjNo)
                     ->where('rjobat_dtl', $rjobatDtl)
                     ->update([
                         'qty' => $qty ?: null,
@@ -336,7 +338,8 @@ new class extends Component {
                 }
 
                 // 3. Hapus dari tabel transaksi
-                DB::table('sktxn_rjobatracikans')->where('rjobat_dtl', $rjObatDtl)->delete();
+                // rj_no WAJIB ikut — tanpa itu menghapus racikan lama no 6 ikut menghapus 205 baris kunjungan lain
+                DB::table('sktxn_rjobatracikans')->where('rj_no', $this->rjNo)->where('rjobat_dtl', $rjObatDtl)->delete();
 
                 // 4. Hapus dari array lokal
                 $this->dataDaftarPoliRJ['eresepRacikan'] = collect($this->dataDaftarPoliRJ['eresepRacikan'] ?? [])
