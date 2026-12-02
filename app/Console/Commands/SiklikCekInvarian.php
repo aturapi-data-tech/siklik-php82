@@ -63,6 +63,7 @@ class SiklikCekInvarian extends Command
             'R2' => ['Tidak ada baris detail RJ yatim (rj_no tanpa header)', 'cekDetailYatim', true],
             'R3' => ['Diskon kasir RJ tak negatif & tak melebihi tagihan', 'cekTotalRj', true],
             'S1' => ['Saldo stok gudang akhir tahun tidak negatif', 'cekStokNegatif', true],
+            'S2' => ['Tidak ada kunjungan RJ menggantung (Antrian lewat hari, obat ada, stok belum berkurang)', 'cekRjMenggantung', true],
             'U1' => ['Setiap user aktif punya role yang dikenal menu', 'cekUserRole', true],
         ];
 
@@ -483,20 +484,40 @@ class SiklikCekInvarian extends Command
 
     // ───────────────────────────── S, U ─────────────────────────────
 
-    /** Rumus sama dengan Hpp::nilaiStokAkhir (padanan SKVIEW_SALDOAKHIRSTOCKS), per produk. */
+    /** Rumus sama dengan Hpp::nilaiStokAkhir & Kartu Stock: saldo awal + MutasiStok (tabel langsung), per produk. */
     private function cekStokNegatif(): array
     {
+        $mutasi = \App\Support\Keuangan\MutasiStok::bersihPerProduk(\App\Support\Keuangan\MutasiStok::JENIS_MEDIS,
+            sprintf('%04d-01-01', $this->tahun), sprintf('%04d-01-01', $this->tahun + 1));
+
         return collect(DB::select(
-            "select t.product_id, p.product_name, t.sa + nvl(io.net,0) akhir
+            "select t.product_id, p.product_name, t.sa
                from (select product_id, sum(sa_stockwh) sa from sktxn_saldoawalstocks where sa_year = ? group by product_id) t
-               left join (select product_id, nvl(sum(qty_d),0) - nvl(sum(qty_k),0) net from skview_iostockwhs
-                           where txn_date >= to_date(?,'YYYY-MM-DD') and txn_date < to_date(?,'YYYY-MM-DD') group by product_id) io
-                      on io.product_id = t.product_id
-               left join skmst_products p on p.product_id = t.product_id
-              where t.sa + nvl(io.net,0) < 0
-              order by 3",
-            [(string) $this->tahun, sprintf('%04d-01-01', $this->tahun), sprintf('%04d-01-01', $this->tahun + 1)]
-        ))->map(fn ($r) => "{$r->product_id} {$r->product_name}: saldo akhir {$r->akhir}")->all();
+               left join skmst_products p on p.product_id = t.product_id",
+            [(string) $this->tahun]
+        ))->map(fn ($r) => ['id' => (string) $r->product_id, 'nama' => $r->product_name, 'akhir' => (float) $r->sa + ($mutasi[(string) $r->product_id] ?? 0)])
+            ->filter(fn ($r) => $r['akhir'] < 0)->sortBy('akhir')
+            ->map(fn ($r) => "{$r['id']} {$r['nama']}: saldo akhir {$r['akhir']}")->values()->all();
+    }
+
+    /**
+     * Stok obat RJ baru berkurang saat kasir memposting (rj_status 'L', MutasiStok). Kunjungan yang tertinggal
+     * di Antrian ('A') sesudah harinya lewat padahal sudah ada obat = stok di siklik lebih besar dari rak bila
+     * obatnya sudah diserahkan. Selesaikan di kasir, atau batalkan kunjungan bila obat tak jadi diberikan.
+     */
+    private function cekRjMenggantung(): array
+    {
+        return collect(DB::select(
+            "select h.rj_no, to_char(h.rj_date,'dd/mm/yyyy') tgl, h.reg_no,
+                    (select count(*) from sktxn_rjobats o where o.rj_no = h.rj_no) item,
+                    (select sum(nvl(qty,0)) from sktxn_rjobats o where o.rj_no = h.rj_no) qty
+               from sktxn_rjhdrs h
+              where h.rj_status = 'A' and h.rj_date < trunc(sysdate)
+                and h.rj_date >= to_date(?,'YYYY-MM-DD') and h.rj_date < to_date(?,'YYYY-MM-DD')
+                and exists (select 1 from sktxn_rjobats o where o.rj_no = h.rj_no)
+              order by h.rj_date",
+            [sprintf('%04d-01-01', $this->tahun), sprintf('%04d-01-01', $this->tahun + 1)]
+        ))->map(fn ($r) => "RJ {$r->rj_no} tgl {$r->tgl} (RM {$r->reg_no}): {$r->item} obat, qty {$r->qty} — masih Antrian, stok belum berkurang")->all();
     }
 
     private function cekUserRole(): array

@@ -359,6 +359,42 @@ new class extends Component {
     }
 
     /* -------------------------
+     | Peringatan kunjungan tertunda: masih Antrian ('A') padahal tanggalnya sudah lewat.
+     | Stok obat RJ baru berkurang saat kasir memposting (MutasiStok rj_status 'L') — kunjungan yang
+     | tertinggal membuat stok siklik lebih besar dari rak bila obatnya sudah diserahkan.
+     | Sama dengan siklik:cek-invarian S2 (yang ber-obat).
+     * ------------------------- */
+    #[Computed]
+    public function tertunda(): array
+    {
+        $baris = DB::select(
+            "SELECT TO_CHAR(TRUNC(h.rj_date),'dd/mm/yyyy') tgl, COUNT(*) n,
+                    SUM(CASE WHEN EXISTS (SELECT 1 FROM sktxn_rjobats o WHERE o.rj_no = h.rj_no) THEN 1 ELSE 0 END) n_obat
+               FROM sktxn_rjhdrs h
+              WHERE NVL(h.rj_status,'A') = 'A' AND h.rj_date < TRUNC(SYSDATE)
+              GROUP BY TRUNC(h.rj_date)
+              ORDER BY TRUNC(h.rj_date) DESC"
+        );
+
+        return [
+            'jumlah' => (int) collect($baris)->sum('n'),
+            'obat' => (int) collect($baris)->sum('n_obat'),
+            'hari' => count($baris),
+            // tanggal terbaru dulu — yang paling mungkin masih bisa diselesaikan
+            'tanggal' => collect($baris)->take(6)->map(fn ($r) => ['tgl' => $r->tgl, 'n' => (int) $r->n, 'obat' => (int) $r->n_obat])->all(),
+        ];
+    }
+
+    /** Buka antrian tanggal tertunda (status Antrian). */
+    public function lihatTanggal(string $tanggal): void
+    {
+        $this->filterTanggal = $tanggal;
+        $this->filterStatus = 'A';
+        $this->resetPage();
+        $this->incrementVersion('antrian-kasir-toolbar'); // input Tanggal & Status ikut berganti
+    }
+
+    /* -------------------------
      | Computed: dokter filter list
      * ------------------------- */
     #[Computed]
@@ -484,6 +520,37 @@ new class extends Component {
                 <div class="mt-1 text-xs text-gray-500">
                     Data Terakhir: {{ now()->format('d/m/Y H:i:s') }}
                 </div>
+
+                {{-- Peringatan kunjungan tertunda dari hari sebelumnya (masih Antrian) --}}
+                @php $tertunda = $this->tertunda; @endphp
+                @if ($tertunda['jumlah'] > 0)
+                    <div class="flex flex-col gap-2 px-4 py-3 mt-3 text-sm border rounded-xl bg-warning-tint border-amber-300 text-warning-deep dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-200 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="flex items-start gap-2">
+                            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                            </svg>
+                            <div>
+                                <span class="font-semibold">{{ $tertunda['jumlah'] }} kunjungan dari {{ $tertunda['hari'] }} hari sebelumnya masih di Antrian.</span>
+                                @if ($tertunda['obat'] > 0)
+                                    {{ $tertunda['obat'] }} di antaranya sudah ada obat — <strong>stok obat belum berkurang</strong> sampai dibayar di kasir.
+                                @endif
+                                Selesaikan pembayarannya, atau batalkan kunjungan yang tidak jadi.
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            @foreach ($tertunda['tanggal'] as $t)
+                                <button type="button" wire:click="lihatTanggal('{{ $t['tgl'] }}')"
+                                    class="px-2.5 py-1 text-xs font-medium border rounded-lg bg-canvas border-amber-300 hover:bg-amber-100 dark:bg-gray-900 dark:border-amber-700 dark:hover:bg-amber-900/40"
+                                    title="Buka antrian tanggal ini">
+                                    {{ $t['tgl'] }} <span class="font-mono">({{ $t['n'] }})</span>
+                                </button>
+                            @endforeach
+                            @if ($tertunda['hari'] > count($tertunda['tanggal']))
+                                <span class="text-xs">+{{ $tertunda['hari'] - count($tertunda['tanggal']) }} hari lain</span>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
 
             {{-- AUTO REFRESH WRAPPER --}}

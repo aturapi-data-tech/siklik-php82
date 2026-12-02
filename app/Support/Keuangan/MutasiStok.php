@@ -11,13 +11,20 @@ use Illuminate\Support\Facades\DB;
  *
  * Rumus = isi view, satu cabang per sumber:
  *   medis     : RCV  SKTXN_RCVHDRS×RCVDTLS  rcv_status bukan A/F  → masuk qty   (tanggal rcv_date)
- *               SLS  SKTXN_SLSHDRS×SLSDTLS  sls_status bukan A/F  → keluar qty  (sls_date)
- *               RJ   SKTXN_RJHDRS×RJOBATS   rj_status  bukan A/F  → keluar qty  (rj_date)
+ *               SLS  SKTXN_SLSHDRS×SLSDTLS  sls_status H/L         → keluar qty  (sls_date)
+ *               RJ   SKTXN_RJHDRS×RJOBATS   rj_status  = 'L'       → keluar qty  (rj_date)
+ *               Sejak 2026-12-02 SLS & RJ memakai daftar status POSITIF (pola sirus TKVIEW_IOSTOCKAPTS
+ *               `rj_status='L'`; SLS H/L = sama dengan jurnal penjualan), bukan "bukan A/F" seperti view lama:
+ *               status lain (mis. 'I' Rujuk) tak ikut mengurangi stok. Data saat ini hanya A/L/F → angka tak
+ *               berubah. RJ baru 'L' saat kasir memposting pembayaran; kunjungan yang menggantung di 'A'
+ *               (obat sudah ada) belum mengurangi stok — dipantau siklik:cek-invarian S2.
  *               SO   SKTXN_SOWHS                                   → masuk so_d / keluar so_k (so_date)
  *               semua cabang inner join SKMST_PRODUCTS seperti view (produk tanpa master tidak ikut);
  *               RCV/SLS/RJ satu baris per (produk, dokumen) seperti GROUP BY view.
- *   non-medis : RCV  SKTXN_RCVHDRNONS×RCVDTLNONS  NVL(rcv_status,'A') <> 'F' → masuk qty (per baris detail)
- *               ⚠ view ikut menghitung nota Daftar Tunggu (A); dipertahankan supaya angka sama dengan view.
+ *   non-medis : RCV  SKTXN_RCVHDRNONS×RCVDTLNONS  rcv_status bukan A/F → masuk qty (per baris detail)
+ *               Seragam dengan medis sejak 2026-12-02 (keputusan user): hanya nota yang SUDAH DIPOSTING (H/L).
+ *               View lama SKVIEW_IOSTOCKWHSNON ikut menghitung Daftar Tunggu (A) — view ikut diperbaiki
+ *               (database/sql/create_kartu_stock_non_medis.sql).
  *               SO   SKTXN_SOWHSNON → masuk so_d / keluar so_k
  *
  * Tiap cabang dijalankan sebagai query tersendiri lalu digabung di PHP — TIDAK memakai UNION ALL
@@ -45,11 +52,11 @@ final class MutasiStok
                     'produk' => 'b.product_id', 'tgl' => 'a.rcv_date', 'no' => 'a.rcv_no',
                     'masuk' => 'NVL(b.qty,0)', 'keluar' => '0', 'grup' => true],
                 ['status' => 'SLS', 'from' => 'sktxn_slshdrs a, sktxn_slsdtls b, skmst_products c',
-                    'where' => "a.sls_no = b.sls_no AND b.product_id = c.product_id AND a.sls_status NOT IN ('A','F')",
+                    'where' => "a.sls_no = b.sls_no AND b.product_id = c.product_id AND a.sls_status IN ('H','L')",
                     'produk' => 'b.product_id', 'tgl' => 'a.sls_date', 'no' => 'a.sls_no',
                     'masuk' => '0', 'keluar' => 'NVL(b.qty,0)', 'grup' => true],
                 ['status' => 'RJ', 'from' => 'sktxn_rjhdrs a, sktxn_rjobats b, skmst_products c',
-                    'where' => "a.rj_no = b.rj_no AND b.product_id = c.product_id AND a.rj_status NOT IN ('A','F')",
+                    'where' => "a.rj_no = b.rj_no AND b.product_id = c.product_id AND a.rj_status = 'L'",
                     'produk' => 'b.product_id', 'tgl' => 'a.rj_date', 'no' => 'a.rj_no',
                     'masuk' => '0', 'keluar' => 'NVL(b.qty,0)', 'grup' => true],
                 ['status' => 'SO', 'from' => 'sktxn_sowhs s, skmst_products c',
@@ -59,7 +66,7 @@ final class MutasiStok
             ],
             self::JENIS_NON_MEDIS => [
                 ['status' => 'RCV', 'from' => 'sktxn_rcvdtlnons d, sktxn_rcvhdrnons h',
-                    'where' => "h.rcv_no = d.rcv_no AND NVL(h.rcv_status,'A') <> 'F'",
+                    'where' => "h.rcv_no = d.rcv_no AND h.rcv_status NOT IN ('A','F')",
                     'produk' => 'd.product_id', 'tgl' => 'h.rcv_date', 'no' => 'h.rcv_no',
                     'masuk' => 'NVL(d.qty,0)', 'keluar' => '0', 'grup' => false],
                 ['status' => 'SO', 'from' => 'sktxn_sowhsnon s', 'where' => '1 = 1',
