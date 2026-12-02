@@ -152,7 +152,3 @@ Waktu Apotek lengkap: Keluar Poli → Masuk Apotek → Keluar Apotek. Pasien lan
 4. **Telaah Obat** → TTD-E
 5. **Administrasi Selesai**, cetak e-resep / etiket
 6. **TaskId7** saat obat diserahkan → kasir
-
----
-
-Berikutnya: [Bagian 10 — Kasir & Pembayaran](10-kasir.md).

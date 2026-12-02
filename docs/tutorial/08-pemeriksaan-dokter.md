@@ -151,7 +151,3 @@ Terlihat **Keluar Poli** dengan jamnya, **EMR 100%** dan **E-Resep 100%**. Pasie
 4. **Tindak Lanjut**: status pulang, prognosa, kondisi pulang, tanggal kontrol → Simpan
 5. **TTD Dokter** (EMR terkunci)
 6. **TaskId5** saat pasien keluar poli; pasien BPJS → **Kirim Kunjungan PCare**
-
----
-
-Berikutnya: [Bagian 9 — Pelayanan Apotek](09-apotek.md).

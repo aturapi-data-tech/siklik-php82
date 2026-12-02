@@ -17,12 +17,5 @@ return [
      */
     'akun_hutang_non_medis' => env('KEUANGAN_AKUN_HUTANG_NON_MEDIS'),
 
-    /*
-     * HPP otomatis di Laporan Laba Rugi & estimasi HPP di Neraca (App\Support\Keuangan\Hpp: stok awal + pembelian
-     * − stok akhir). KEPUTUSAN USER 2026-12-02: dimatikan sampai stock opname rutin — tanpa opname nilai stok akhir
-     * kacau (HPP 2026 terhitung −38,9 M). Selama mati, HPP hanya dari Override manual di Laba Rugi.
-     * Tutup buku & jurnal 1 Desember (Jurnal cabang semu HPP) TIDAK dipengaruhi saklar ini.
-     */
-    'hpp_otomatis' => (bool) env('KEUANGAN_HPP_OTOMATIS', false),
 
 ];

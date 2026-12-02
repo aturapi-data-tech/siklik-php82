@@ -158,7 +158,3 @@ Kas yang berkurang dipilih petugas di layar transaksi (lewat Cara Bayar).
 - [ ] Setiap Cara Bayar aktif punya akun kas
 - [ ] TUCICO pengeluaran → akun beban; pemindahan uang → akun kas tujuan
 - [ ] Buka **Keuangan → Laporan Neraca**: Aktiva = Hutang + Ekuitas + Laba. Kalau tidak sama, cek lagi bagian 4
-
----
-
-Berikutnya: [Bagian 5 — Poli, Dokter & Pasien](05-dokter-poli-pasien.md)

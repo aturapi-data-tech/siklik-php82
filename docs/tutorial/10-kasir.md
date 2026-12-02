@@ -155,7 +155,3 @@ Pasien selesai — **pulang**.
 3. Tab **Kasir**: Cara Bayar → Nominal Bayar → **Post Transaksi**
 4. **Cetak Kwitansi** (dan Kwitansi Obat bila perlu)
 5. Kurang bayar = cicilan → lunasi di **Pembayaran Piutang RJ**
-
----
-
-Berikutnya: [Bagian 11 — PCare Kunjungan Akhir & Rujukan](11-pcare-rujukan.md).

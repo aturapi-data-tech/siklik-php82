@@ -72,7 +72,3 @@ menu Pembayaran Hutang. Hapus dulu pelunasan itu ([Bagian 19 §4](19-hutang-dan-
 2. **Proses Pembayaran** → bayar sekarang atau jadikan hutang (isi jatuh tempo) → **Simpan & Posting**
 3. Stok bertambah; sisa yang belum dibayar menjadi hutang
 4. Salah input → **Batalkan Transaksi** → ubah → posting ulang
-
----
-
-Berikutnya: [Bagian 19 — Hutang Supplier & Uang Muka (DP)](19-hutang-dan-uang-muka.md).

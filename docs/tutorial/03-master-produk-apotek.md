@@ -124,7 +124,3 @@ Apotek mulai menjual **Amoxicillin 500 mg kapsul**, dibeli 1 box isi 100 kapsul 
 - [ ] Obat yang sering diresepkan punya **Kode KFA**
 - [ ] Obat penting punya **Limit Stok**, supaya tidak kehabisan
 - [ ] Produk yang sudah tidak dijual → **Nonaktif** (jangan dihapus)
-
----
-
-Berikutnya: [Bagian 4 — Master Akuntansi](04-master-akuntansi.md)

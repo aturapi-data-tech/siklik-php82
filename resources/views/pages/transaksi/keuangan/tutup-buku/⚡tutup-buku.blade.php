@@ -4,7 +4,7 @@
  * Tutup Buku Tahunan — satu menu, tiga tab (hak keuangan.tutup-buku di Role Control). Port sirus-php82:
  *   - Saldo Akun (Kas & Neraca) → SKTXN_SALDOAWALAKUNS          (⚡tutup-buku-akun)
  *   - Stok                      → SKTXN_SALDOAWALSTOCKS[NON]    (⚡tutup-buku-stok)
- *   - Hutang Supplier PBF       → SKTXN_SALDOAWALHUTANGS        (⚡tutup-buku-supplier)
+ *   - Hutang & DP Supplier PBF  → SKTXN_SALDOAWALHUTANGS        (⚡tutup-buku-supplier)
  * Rumus meniru form Oracle siklik tktxn_pros_001 (lihat kelas App\Support\Keuangan\TutupBuku*).
  */
 
@@ -58,7 +58,7 @@ new class extends Component
             ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan'] + $hitung($akun),
             ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun)),
             ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis'] + $hitung(TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun)),
-            ['tab' => 'supplier', 'nama' => 'Hutang Supplier PBF', 'isi' => 'sisa hutang per supplier'] + $hitung(TutupBukuSupplier::pratinjau($tahun)),
+            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier'] + $hitung(TutupBukuSupplier::pratinjau($tahun)),
         ];
     }
 };
@@ -73,7 +73,7 @@ new class extends Component
             <x-tab :active="$tab === 'ringkasan'" color="brand" wire:click="setTab('ringkasan')">Ringkasan</x-tab>
             <x-tab :active="$tab === 'akun'" color="emerald" wire:click="setTab('akun')">Saldo Akun (Kas &amp; Neraca)</x-tab>
             <x-tab :active="$tab === 'stok'" color="blue" wire:click="setTab('stok')">Stok</x-tab>
-            <x-tab :active="$tab === 'supplier'" color="purple" wire:click="setTab('supplier')">Hutang Supplier PBF</x-tab>
+            <x-tab :active="$tab === 'supplier'" color="purple" wire:click="setTab('supplier')">Hutang & DP Supplier PBF</x-tab>
         </x-tabs>
 
         <div x-data="{ open: false }" class="overflow-hidden border rounded-2xl bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-700">
@@ -88,7 +88,7 @@ new class extends Component
                     <li>Rumus sama dengan form Oracle "Proses Stock Awal Tahun" (tktxn_pros_001), jadi hasilnya tidak bentrok bila sebagian masih ditutup dari Forms.</li>
                     <li><strong>Saldo Akun</strong>: akun neraca = saldo awal + debit − kredit setahun (akun K: + kredit − debit). Laba (rugi) tahun itu (Σ pendapatan − beban, termasuk HPP) masuk ke akun <strong>LABA BERJALAN</strong> (konfigurasi akun no. 10), sama seperti view neraca Forms.</li>
                     <li><strong>Stok</strong>: semua produk master, saldo awal + mutasi kartu stok gudang setahun. HPP baris baru = harga beli master saat diproses; HPP baris yang sudah ada dipertahankan.</li>
-                    <li><strong>Hutang</strong>: saldo awal + total nota penerimaan − pembayaran hutang setahun, per supplier.</li>
+                    <li><strong>Hutang</strong>: saldo awal + total nota penerimaan − pembayaran hutang setahun, per supplier. Ikut disimpan <strong>saldo DP</strong>: DP awal + setor − dipakai bayar (opname DP dihitung terpisah), supaya saldo DP tahun depan tidak menghitung ulang semua tahun.</li>
                     <li><strong>Status</strong>: Sama = baris tahun depan sudah sesuai · Beda = sudah ada tapi lain (koreksi manual / transaksi berubah setelah tutup buku) · Baru = belum ada.</li>
                     <li>Default baris <em>Beda</em> TIDAK ditimpa (Saldo Akun &amp; Stok) — nyalakan "Timpa" hanya bila yakin hitungan ulang yang benar. Angka lama dicatat di log.</li>
                     <li>Catatan: jurnal web memuat pembayaran hutang non-medis yang tidak ada di Forms, sehingga saldo akun hasil web bisa berbeda dari Forms sebesar transaksi itu.</li>
@@ -162,7 +162,6 @@ new class extends Component
                 <div class="mb-1 font-semibold text-ink dark:text-gray-100">Tidak perlu diproses di sini</div>
                 <ul class="ml-5 space-y-0.5 list-disc">
                     <li><strong>Piutang pasien RJ</strong> — dihitung langsung dari kunjungan yang belum lunas, tidak memakai saldo awal.</li>
-                    <li><strong>Saldo DP (uang muka) supplier</strong> — dihitung dari semua setoran − pemakaian + opname DP.</li>
                     <li><strong>HPP</strong> — tidak dihitung ulang di tutup buku. HPP baru benar setelah <strong>stock opname</strong> dilakukan; sebelum itu
                         gunakan Override HPP manual di Laba Rugi.</li>
                     <li><strong>Piutang pelanggan apotek &amp; hutang non-medis</strong> — belum dipakai di klinik ini.</li>

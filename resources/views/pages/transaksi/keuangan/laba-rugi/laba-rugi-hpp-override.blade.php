@@ -10,9 +10,9 @@
             <div>
                 <div class="text-sm font-medium text-gray-700 dark:text-gray-200">Override HPP manual</div>
                 <p class="mt-0.5 max-w-md text-[11px] text-gray-500 dark:text-gray-400">
-                    Stock opname belum rutin dan saldo awal persediaan belum lengkap, sehingga HPP
-                    otomatis bisa menyimpang jauh. Isi nilai HPP yang benar di sini supaya laba tetap
-                    bisa dihitung. Nilai ini hanya hidup di layar — tidak ditulis ke database.
+                    HPP tidak dihitung otomatis (stock opname belum rutin). Bila angka HPP diketahui,
+                    isi di sini supaya laba kotor & bersih ikut dikurangi. Nilai ini hanya hidup di
+                    layar — tidak ditulis ke database.
                 </p>
             </div>
         </div>

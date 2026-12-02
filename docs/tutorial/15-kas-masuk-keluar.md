@@ -80,7 +80,3 @@ konfirmasi **Ya, Hapus**). Keduanya langsung memperbaiki jurnal dan saldo kas.
 2. Isi keterangan jelas, nominal, **kategori** (menentukan akun) dan **cara bayar** (kas yang berubah)
 3. **Simpan & Posting** — langsung masuk jurnal
 4. Cek hasilnya di **Saldo Kas → Riwayat** ([Bagian 16](16-saldo-arus-kas.md))
-
----
-
-Berikutnya: [Bagian 16 — Saldo Kas & Arus Kas](16-saldo-arus-kas.md).

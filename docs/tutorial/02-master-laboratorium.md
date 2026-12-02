@@ -195,7 +195,3 @@ Misalnya klinik mulai memeriksa **Protein Urine (dipstik)** sebagai bagian dari 
 - [ ] Hasil bertingkat → Semikuantitatif, ada baris `*` di bawah (kecuali memang mau pilihan tertutup)
 - [ ] Pemeriksaan yang hasilnya dari Mindray → **Kode Analyzer** sama dengan kode di alat
 - [ ] Semua pemeriksaan yang dikirim ke SATUSEHAT → **LOINC** terisi (saat ini 108 dari 152 item)
-
----
-
-Berikutnya: [Bagian 3 — Master Produk Apotek](03-master-produk-apotek.md)

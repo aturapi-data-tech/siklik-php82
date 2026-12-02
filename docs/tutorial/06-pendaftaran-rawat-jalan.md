@@ -194,7 +194,3 @@ Kunjungan Batal tidak ikut tagihan, antrean, maupun laporan keuangan.
         2. Kirim Pendaftaran PCare  ← sebelum diperiksa
         3. Kirim Kunjungan PCare    ← setelah pelayanan selesai (Bagian 8)
 ```
-
----
-
-Berikutnya: [Bagian 7 — Pemeriksaan Perawat](07-pemeriksaan-perawat.md)

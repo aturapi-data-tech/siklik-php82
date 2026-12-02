@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Tutup Buku — Hutang Supplier PBF → SKTXN_SALDOAWALHUTANGS tahun T+1. Port sirus-php82 (tanpa DP & non-medis:
- * siklik tidak punya kolom sah_value_top maupun tabel saldo awal hutang non-medis).
+ * Tutup Buku — Hutang & saldo DP Supplier PBF → SKTXN_SALDOAWALHUTANGS (sah_value, sah_value_top) tahun T+1.
+ * Port sirus-php82 (tanpa non-medis: siklik tidak punya tabel saldo awal hutang non-medis).
  * Rumus = form Oracle tktxn_pros_001 PROSES_HUTANG (App\Support\Keuangan\TutupBukuSupplier). Boleh dijalankan
  * ulang: baris beda diperbarui, yang belum ada dibuat; angka lama dicatat di log.
  */
@@ -50,6 +50,7 @@ new class extends Component
         return [
             'supplier' => $barisList->count(),
             'hutangBaru' => $barisList->sum('hutangBaru'),
+            'dpBaru' => $barisList->sum('dpBaru'),
             'sama' => $barisList->where('status', 'sama')->count(),
             'beda' => $barisList->where('status', 'beda')->count(),
             'baru' => $barisList->where('status', 'baru')->count(),
@@ -64,7 +65,7 @@ new class extends Component
             return;
         }
         if ($this->ringkasan['beda'] + $this->ringkasan['baru'] === 0) {
-            $this->dispatch('toast', type: 'info', message: 'Saldo awal hutang '.($this->tahun + 1).' sudah sesuai semua — tidak ada yang perlu ditulis.');
+            $this->dispatch('toast', type: 'info', message: 'Saldo awal hutang & DP '.($this->tahun + 1).' sudah sesuai semua — tidak ada yang perlu ditulis.');
 
             return;
         }
@@ -95,7 +96,7 @@ new class extends Component
 
         Log::info('Tutup buku hutang supplier PBF', ['tahun_ditutup' => $this->tahun, 'user' => auth()->user()?->myuser_code] + $hasil);
         unset($this->baris, $this->ringkasan);
-        $this->dispatch('toast', type: 'success', message: "Saldo awal hutang {$hasil['tahunBaru']}: {$hasil['dibuat']} dibuat, {$hasil['diubah']} diperbarui, {$hasil['sama']} sudah sesuai.");
+        $this->dispatch('toast', type: 'success', message: "Saldo awal hutang & DP {$hasil['tahunBaru']}: {$hasil['dibuat']} dibuat, {$hasil['diubah']} diperbarui, {$hasil['sama']} sudah sesuai.");
     }
 };
 ?>
@@ -133,6 +134,7 @@ new class extends Component
     <div class="flex flex-wrap items-baseline px-5 py-2.5 text-sm border gap-x-6 gap-y-1 border-hairline rounded-xl bg-canvas dark:bg-gray-900 dark:border-gray-700">
         <span class="text-muted dark:text-gray-400">Supplier <span class="ml-1 font-medium text-ink dark:text-gray-100">{{ $rk['supplier'] }}</span></span>
         <span class="text-muted dark:text-gray-400">Σ Hutang awal {{ $tahun + 1 }} <span class="ml-1 font-mono font-medium text-ink dark:text-gray-100">Rp {{ number_format($rk['hutangBaru'], 0, ',', '.') }}</span></span>
+        <span class="text-muted dark:text-gray-400">Σ DP awal {{ $tahun + 1 }} <span class="ml-1 font-mono font-medium text-ink dark:text-gray-100">Rp {{ number_format($rk['dpBaru'], 0, ',', '.') }}</span></span>
         <span class="text-muted dark:text-gray-400">Sama <span class="ml-1 font-medium text-emerald-700 dark:text-emerald-400">{{ $rk['sama'] }}</span></span>
         <span class="text-muted dark:text-gray-400">Beda <span class="ml-1 font-medium text-rose-700 dark:text-rose-300">{{ $rk['beda'] }}</span></span>
         <span class="text-muted dark:text-gray-400">Baru <span class="ml-1 font-medium text-blue-700 dark:text-blue-300">{{ $rk['baru'] }}</span></span>
@@ -143,10 +145,14 @@ new class extends Component
             <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                 <tr class="text-xs font-semibold tracking-wide uppercase">
                     <th class="px-4 py-2">Supplier</th>
-                    <th class="px-3 py-2 text-right">Awal {{ $tahun }}</th>
+                    <th class="px-3 py-2 text-right">Hutang awal {{ $tahun }}</th>
                     <th class="px-3 py-2 text-right">+ Beli</th>
                     <th class="px-3 py-2 text-right">− Bayar</th>
-                    <th class="px-3 py-2 text-right">Awal {{ $tahun + 1 }}</th>
+                    <th class="px-3 py-2 text-right">Hutang awal {{ $tahun + 1 }}</th>
+                    <th class="px-3 py-2 text-right border-l border-hairline dark:border-gray-700">DP awal {{ $tahun }}</th>
+                    <th class="px-3 py-2 text-right">+ Setor</th>
+                    <th class="px-3 py-2 text-right">− Pakai</th>
+                    <th class="px-3 py-2 text-right">DP awal {{ $tahun + 1 }}</th>
                     <th class="px-3 py-2 text-center">Status</th>
                 </tr>
             </thead>
@@ -163,8 +169,17 @@ new class extends Component
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['bayar'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">
                             {{ number_format($row['hutangBaru'], 0, ',', '.') }}
-                            @if ($row['status'] === 'beda')
+                            @if ($row['status'] === 'beda' && ! \App\Support\Keuangan\TutupBukuSupplier::sama($row['hutangLama'], $row['hutangBaru']))
                                 <div class="text-xs font-normal text-rose-700 dark:text-rose-300">tersimpan {{ number_format($row['hutangLama'], 0, ',', '.') }}</div>
+                            @endif
+                        </td>
+                        <td class="px-3 py-2 font-mono text-right whitespace-nowrap border-l border-hairline dark:border-gray-700">{{ number_format($row['dpAwal'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['setor'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['pakaiDp'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">
+                            {{ number_format($row['dpBaru'], 0, ',', '.') }}
+                            @if ($row['status'] === 'beda' && ! \App\Support\Keuangan\TutupBukuSupplier::sama($row['dpLama'] ?? 0.0, $row['dpBaru']))
+                                <div class="text-xs font-normal text-rose-700 dark:text-rose-300">tersimpan {{ number_format($row['dpLama'] ?? 0, 0, ',', '.') }}</div>
                             @endif
                         </td>
                         <td class="px-3 py-2 text-center">
@@ -178,7 +193,7 @@ new class extends Component
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-6 py-12 text-center text-muted dark:text-gray-400">Tidak ada supplier.</td></tr>
+                    <tr><td colspan="10" class="px-6 py-12 text-center text-muted dark:text-gray-400">Tidak ada supplier.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -189,7 +204,7 @@ new class extends Component
             <div class="w-full max-w-md overflow-hidden border shadow-xl bg-canvas rounded-2xl border-hairline dark:bg-gray-900 dark:border-gray-700">
                 <div class="px-5 py-4 border-b border-hairline dark:border-gray-700">
                     <h3 class="text-base font-semibold text-ink dark:text-gray-100">Tutup Buku Hutang Supplier {{ $tahun }}</h3>
-                    <p class="mt-0.5 text-sm text-muted dark:text-gray-400">Saldo awal hutang {{ $tahun + 1 }} per supplier akan ditulis.</p>
+                    <p class="mt-0.5 text-sm text-muted dark:text-gray-400">Saldo awal hutang &amp; saldo DP {{ $tahun + 1 }} per supplier akan ditulis.</p>
                 </div>
                 <dl class="px-5 py-4 space-y-2 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-muted dark:text-gray-400">Baris baru dibuat</dt><dd class="font-medium text-ink dark:text-gray-100">{{ $rk['baru'] }}</dd></div>

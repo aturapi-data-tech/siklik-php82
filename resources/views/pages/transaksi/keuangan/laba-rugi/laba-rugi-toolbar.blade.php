@@ -2,7 +2,7 @@
     Toolbar halaman Laba Rugi (partial ⚡laba-rugi).
     Butuh dari @include: $labelRentang, $labaBersihBulan, $labaBersihYtd.
     Property komponen ($periode, $hppManualAktif) diwarisi otomatis dari view induk.
-    Butuh Alpine tampilkanAkun / tampilkanHpp / caraPakai dari x-data root halaman.
+    Butuh Alpine tampilkanAkun / caraPakai dari x-data root halaman.
 --}}
             <div class="sticky z-30 px-4 py-3 bg-white border-b border-gray-200 top-20 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -28,13 +28,6 @@
                             <input type="checkbox" x-model="tampilkanAkun" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
                             Tampilkan akun
                         </label>
-                        {{-- Rincian rumus HPP otomatis hanya bila HPP otomatis aktif (config keuangan.hpp_otomatis) --}}
-                        @if ($hppOtomatis ?? false)
-                            <label class="flex items-center gap-2 pb-2 text-sm text-gray-700 cursor-pointer select-none dark:text-gray-200">
-                                <input type="checkbox" x-model="tampilkanHpp" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
-                                Rincian HPP
-                            </label>
-                        @endif
                         <button type="button" x-on:click="caraPakai = !caraPakai"
                             class="pb-2 text-sm text-left text-blue-700 underline dark:text-blue-300">Cara pakai</button>
                     </div>

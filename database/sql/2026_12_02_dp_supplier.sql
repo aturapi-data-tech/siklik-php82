@@ -12,8 +12,10 @@
 --   Akun 1153 UANG MUKA PEMBELIAN + SKACC_CONFACCTXNS conf_id 14 → dipakai jurnal DP
 --        (App\Support\Keuangan\JurnalCabang::CONF_UANG_MUKA), bersama PBF & non-medis.
 --
--- Saldo DP = Σ setor − Σ CASHOUT_VALUE_TOPUP + Σ opname (App\Support\Keuangan\SaldoDpSupplier).
--- siklik tidak punya riwayat DP Forms → tanpa SAH_VALUE_TOP / saldo awal DP.
+--   SKTXN_SALDOAWALHUTANGS.SAH_VALUE_TOP (baru) : saldo awal DP per supplier PBF, ditulis Tutup Buku Hutang.
+--
+-- Saldo DP = SAH_VALUE_TOP tahun terakhir + setor − CASHOUT_VALUE_TOPUP sejak 1 Jan tahun itu + Σ opname
+-- (App\Support\Keuangan\SaldoDpSupplier, pola sirus). Non-medis: tanpa tabel saldo awal → semua transaksi.
 --
 -- Cara pakai (sebagai pemilik schema SIKLIK):
 --   sqlplus siklik/<password>@//<host>:1521/<service> @2026_12_02_dp_supplier.sql
@@ -97,6 +99,8 @@ BEGIN
   -- 2. Bagian pembayaran hutang dari DP
   tambah_kolom('SKTXN_CASHOUTHDRS', 'CASHOUT_VALUE_TOPUP', 'NUMBER(15)');
   tambah_kolom('SKTXN_CASHOUTHDRNONS', 'CASHOUT_VALUE_TOPUP', 'NUMBER(15)');
+  -- Saldo awal DP per supplier PBF, ditulis Tutup Buku Hutang (pola sirus SAH_VALUE_TOP).
+  tambah_kolom('SKTXN_SALDOAWALHUTANGS', 'SAH_VALUE_TOP', 'NUMBER');
 
   -- 3. Opname saldo DP
   buat_opname('SKTXN_SODPSUPPS', 'SKTXN_SODPSUPPS');

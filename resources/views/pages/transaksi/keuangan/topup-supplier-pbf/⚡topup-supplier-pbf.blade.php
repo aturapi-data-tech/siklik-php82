@@ -8,11 +8,11 @@
  *   - Jurnal "BAYAR DIMUKA PBF" (JurnalCabang): kas cara bayar berkurang, uang muka (1153) bertambah
  *
  * Beda dengan sirus: kas sumber = cara bayar (CB_ID) + KASIR_ID dari profil user (pola Pembayaran
- * Hutang PBF siklik); kas keluar siklik tidak bershift; tidak ada saldo awal DP dari Forms; supplier
+ * Hutang PBF siklik); kas keluar siklik tidak bershift; saldo awal DP dari Tutup Buku Hutang (non-medis: belum ada); supplier
  * siklik tidak dibedakan medis/non-medis.
  *
  * Saldo DP = App\Support\Keuangan\SaldoDpSupplier (satu rumus untuk semua layar):
- *   setor − terpakai + Σ opname. Pemakaian DP ada di menu Pembayaran Hutang PBF (DP dipakai sendirian,
+ *   saldo awal DP (Tutup Buku, PBF) + setor − terpakai sejak tahun itu + Σ opname. Pemakaian DP ada di menu Pembayaran Hutang PBF (DP dipakai sendirian,
  *   tak dicampur tunai). Hapus salah setor ditolak bila saldo DP jadi minus (DP sudah terpakai).
  *
  * Opname saldo DP ada di menu Kartu DP Supplier (keuangan/kartu-dp-supplier, hak di Role Control);
@@ -435,7 +435,7 @@ new class extends Component {
                                 <li>Langkahnya: cari supplier → isi tanggal, cara bayar (kas asal uang), dan nominal → <strong>Simpan Setoran</strong> → periksa ringkasan → <strong>Ya, simpan</strong>.</li>
                                 <li>Saldo DP nanti dipakai untuk melunasi nota di menu <strong>Pembayaran Hutang PBF</strong> dengan memilih Sumber Dana: Saldo DP.</li>
                                 <li>Sebelum memilih supplier, bagian kanan menampilkan <strong>Rekap Saldo DP</strong> per tahun: saldo awal 1 Januari, disetor, terpakai, opname, dan saldo akhir. Klik salah satu baris untuk membuka supplier tersebut.</li>
-                                <li>Saldo DP = semua setoran − yang sudah terpakai ± opname. Riwayat di kanan menampilkan setoran (+), pemakaian (−), dan opname.</li>
+                                <li>Saldo DP = saldo awal DP (hasil Tutup Buku) + setoran − yang sudah terpakai ± opname. Riwayat di kanan menampilkan setoran (+), pemakaian (−), dan opname.</li>
                                 <li>Bila saldo DP tidak cocok dengan catatan supplier, betulkan lewat menu <strong>Kartu DP Supplier</strong> → Opname (khusus petugas yang diberi hak).</li>
                                 <li><strong>Salah setor?</strong> Tekan tombol hapus pada barisnya (hanya tahun ini dan bagi yang diberi hak). Bila DP-nya sudah terpakai, hapus dulu pelunasannya di menu Pembayaran Hutang PBF.</li>
                             </ul>

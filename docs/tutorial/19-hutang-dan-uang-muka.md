@@ -106,7 +106,3 @@ dulu pembayaran yang memakainya.
 2. Faktur datang → posting di **Obat dari PBF** sebagai hutang ([Bagian 18](18-penerimaan-barang.md))
 3. **Pembayaran Hutang** → centang faktur → sumber **Saldo DP** (atau Kas) → proses
 4. Cek **Kartu DP Supplier**; salah catat → hapus pembayaran / setoran
-
----
-
-Berikutnya: [Bagian 20 — Pembayaran Piutang RJ](20-pembayaran-piutang.md).

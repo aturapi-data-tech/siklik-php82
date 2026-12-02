@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\DB;
  * Port sirus-php82 App\Support\Keuangan\SaldoDpSupplier (7cc702ede, 934924154) ke skema siklik
  * (DDL database/sql/2026_12_02_dp_supplier.sql).
  *
- *   saldo = Σ setor     (SKTXN_CASHOUTHDRTOPUPS[NONS].CASHOUT_VALUE)
- *         − Σ terpakai  (SKTXN_CASHOUTHDRS[NONS].CASHOUT_VALUE_TOPUP)
- *         + Σ opname    (SKTXN_SODPSUPPS / SKTXN_SODPSUPPNONS: SO_D − SO_K)
+ *   saldo = saldo awal DP tahun terakhir yang ada (SKTXN_SALDOAWALHUTANGS.SAH_VALUE_TOP, ≤ tahun ini)
+ *         + setor    sejak 1 Jan tahun itu (SKTXN_CASHOUTHDRTOPUPS[NONS].CASHOUT_VALUE)
+ *         − terpakai sejak 1 Jan tahun itu (SKTXN_CASHOUTHDRS[NONS].CASHOUT_VALUE_TOPUP)
+ *         + Σ SEMUA opname                 (SKTXN_SODPSUPPS / SKTXN_SODPSUPPNONS: SO_D − SO_K)
  *
- * Beda dengan sirus: siklik tidak punya riwayat DP dari Forms 6i, jadi tidak ada saldo awal DP
- * (SAH_VALUE_TOP) — semua transaksi sejak awal dijumlah. Kas sumber setoran = cara bayar (CB_ID).
+ * Sama dengan sirus: saldo awal DP ditulis Tutup Buku Hutang (App\Support\Keuangan\TutupBukuSupplier) supaya
+ * hitungan tidak menjumlah semua tahun. Tutup buku tidak memuat opname → opname dijumlah semua tahun.
+ * Tanpa baris saldo awal → semua transaksi. Non-medis belum punya tabel saldo awal hutang → selalu semua
+ * transaksi. Kas sumber setoran = cara bayar (CB_ID).
  * Opname TIDAK dijurnal (Saldo Kas / Neraca tak membaca tabel opname) → saldo DP supplier bisa berbeda
  * dari akun 1153 Uang Muka Pembelian sebesar total opname, disengaja.
  */
@@ -25,6 +28,7 @@ final class SaldoDpSupplier
 
     private const TABEL = [
         self::JENIS_PBF => [
+            'saldoAwal' => 'sktxn_saldoawalhutangs',
             'setor'  => 'sktxn_cashouthdrtopups',
             'pakai'  => 'sktxn_cashouthdrs',
             'dtl'    => 'sktxn_cashoutdtls',
@@ -33,6 +37,7 @@ final class SaldoDpSupplier
             'seqKas' => 'cashout_seq',
         ],
         self::JENIS_NON_MEDIS => [
+            'saldoAwal' => null,
             'setor'  => 'sktxn_cashouthdrtopupnons',
             'pakai'  => 'sktxn_cashouthdrnons',
             'dtl'    => 'sktxn_cashoutdtlnons',
@@ -53,20 +58,98 @@ final class SaldoDpSupplier
     }
 
     /**
-     * Rincian saldo DP satu supplier (semua transaksi).
+     * Rincian saldo DP satu supplier: saldo awal tahun terakhir ≤ $tahun + transaksi sejak tahun itu.
      *
-     * @return array{setor: int, pakai: int, opname: int, saldo: int}
+     * @return array{tahunAwal: ?string, awal: int, setor: int, pakai: int, opname: int, saldo: int, dari: string}
+     *   dari = 'YYYY-MM-DD' batas transaksi yang dihitung (1 Jan tahun saldo awal, atau 1900-01-01)
      */
-    public static function rincian(string $jenis, string $suppId): array
+    public static function rincian(string $jenis, string $suppId, ?int $tahun = null): array
     {
+        $tahun ??= (int) now()->year;
         $t = self::TABEL[$jenis] ?? self::TABEL[self::JENIS_PBF];
 
-        $setor = (int) round((float) DB::table($t['setor'])->where('supp_id', $suppId)->sum('cashout_value'));
-        $pakai = (int) round((float) DB::table($t['pakai'])->where('supp_id', $suppId)->sum('cashout_value_topup'));
-        $opname = (int) round((float) DB::table($t['opname'])->where('supp_id', $suppId)
-            ->sum(DB::raw('NVL(so_d,0) - NVL(so_k,0)')));
+        // Hanya baris yang SAH_VALUE_TOP-nya terisi: baris saldo awal hutang dari sebelum kolom DP ada
+        // (NULL) bukan saldo awal DP — kalau dipakai, transaksi DP tahun sebelumnya ikut hilang.
+        $awalRow = $t['saldoAwal'] === null ? null : DB::table($t['saldoAwal'])
+            ->where('supp_id', $suppId)
+            ->where('sah_year', '<=', (string) $tahun)
+            ->whereNotNull('sah_value_top')
+            ->orderByDesc('sah_year')
+            ->first(['sah_year', 'sah_value_top as nilai']);
 
-        return ['setor' => $setor, 'pakai' => $pakai, 'opname' => $opname, 'saldo' => $setor - $pakai + $opname];
+        $tahunAwal = $awalRow ? (string) $awalRow->sah_year : null;
+        $dari = $tahunAwal ? $tahunAwal . '-01-01' : '1900-01-01';
+
+        $setor = (float) DB::table($t['setor'])->where('supp_id', $suppId)
+            ->whereRaw("cashout_date >= TO_DATE(?,'YYYY-MM-DD')", [$dari])->sum('cashout_value');
+        $pakai = (float) DB::table($t['pakai'])->where('supp_id', $suppId)
+            ->whereRaw("cashout_date >= TO_DATE(?,'YYYY-MM-DD')", [$dari])->sum('cashout_value_topup');
+        $opname = (float) DB::table($t['opname'])->where('supp_id', $suppId)
+            ->sum(DB::raw('NVL(so_d,0) - NVL(so_k,0)'));
+
+        $awal = (int) round((float) ($awalRow->nilai ?? 0));
+        $setor = (int) round($setor);
+        $pakai = (int) round($pakai);
+        $opname = (int) round($opname);
+
+        return [
+            'tahunAwal' => $tahunAwal,
+            'awal' => $awal,
+            'setor' => $setor,
+            'pakai' => $pakai,
+            'opname' => $opname,
+            'saldo' => $awal + $setor - $pakai + $opname,
+            'dari' => $dari,
+        ];
+    }
+
+    /**
+     * Bahan Tutup Buku Hutang: per supplier saldo DP awal 1 Jan $tahun TANPA opname (SAH_VALUE_TOP tahun terakhir
+     * + setor − pakai sejak tahun itu), setor & pakai tahun $tahun. Opname sengaja di luar (dijumlah terpisah
+     * oleh rincian()/rekapTahun(), pola sirus) supaya tak terhitung dua kali.
+     *
+     * @return array<string, array{awal: float, setor: float, pakai: float}>
+     */
+    public static function bahanTutupBuku(string $jenis, int $tahun): array
+    {
+        $t = self::TABEL[$jenis] ?? self::TABEL[self::JENIS_PBF];
+        $th = (string) $tahun;
+
+        $dasar = [];
+        if ($t['saldoAwal'] !== null) {
+            foreach (DB::table($t['saldoAwal'])->where('sah_year', '<=', $th)->whereNotNull('sah_value_top')
+                ->get(['supp_id', 'sah_year', 'sah_value_top as nilai']) as $row) {
+                $id = (string) $row->supp_id;
+                if (!isset($dasar[$id]) || (string) $row->sah_year > $dasar[$id]['tahun']) {
+                    $dasar[$id] = ['tahun' => (string) $row->sah_year, 'nilai' => (float) $row->nilai];
+                }
+            }
+        }
+
+        $hasil = [];
+        foreach ($dasar as $id => $d) {
+            $hasil[$id] = ['awal' => $d['nilai'], 'setor' => 0.0, 'pakai' => 0.0];
+        }
+        $batasAkhir = ($tahun + 1) . '-01-01';
+        foreach ([['setor', 'cashout_value'], ['pakai', 'cashout_value_topup']] as [$peran, $kolom]) {
+            $sql = "SELECT supp_id, TO_CHAR(cashout_date,'YYYY') th, SUM(NVL({$kolom},0)) n FROM {$t[$peran]}
+                     WHERE cashout_date < TO_DATE(?,'YYYY-MM-DD') GROUP BY supp_id, TO_CHAR(cashout_date,'YYYY')";
+            foreach (DB::select($sql, [$batasAkhir]) as $row) {
+                $id = (string) $row->supp_id;
+                $tahunMutasi = (string) $row->th;
+                if ($tahunMutasi < ($dasar[$id]['tahun'] ?? '0000')) {
+                    continue;
+                }
+                $hasil[$id] ??= ['awal' => 0.0, 'setor' => 0.0, 'pakai' => 0.0];
+                if ($tahunMutasi === $th) {
+                    $hasil[$id][$peran] += (float) $row->n;
+                } else {
+                    $hasil[$id]['awal'] += ($peran === 'pakai' ? -1 : 1) * (float) $row->n;
+                }
+            }
+        }
+
+        return $hasil;
     }
 
     public static function saldo(string $jenis, string $suppId): int
@@ -79,6 +162,10 @@ final class SaldoDpSupplier
      * terpakai, opname tahun itu → saldo akhir 31 Des (tahun berjalan: s.d. hari ini). Urut transaksi
      * terakhir (≤ akhir tahun) paling atas. Supplier tanpa mutasi & saldo dilewati kecuali $semua.
      *
+     *   saldo awal T = SAH_VALUE_TOP tahun terakhir ≤ T (tahun B) + setor − pakai dari 1 Jan B s.d. 31 Des T−1
+     *                  + Σ opname sebelum 1 Jan T   (saldo awal tak memuat opname — lihat rincian())
+     *   saldo akhir T = saldo awal T + setor T − pakai T + opname T
+     *
      * @return array<int, array{suppId: string, nama: string, awal: int, setor: int, pakai: int, opname: int,
      *   akhir: int, terakhir: ?string, terakhirUrut: string}>
      */
@@ -86,6 +173,18 @@ final class SaldoDpSupplier
     {
         $t = self::TABEL[$jenis] ?? self::TABEL[self::JENIS_PBF];
         $batasAkhir = ($tahun + 1) . '-01-01';
+
+        // Saldo awal DP tahun B terakhir ≤ T per supplier (baris tanpa SAH_VALUE_TOP diabaikan, lihat rincian()).
+        $dasar = [];
+        if ($t['saldoAwal'] !== null) {
+            foreach (DB::table($t['saldoAwal'])->where('sah_year', '<=', (string) $tahun)->whereNotNull('sah_value_top')
+                ->get(['supp_id', 'sah_year', 'sah_value_top as nilai']) as $row) {
+                $id = (string) $row->supp_id;
+                if (!isset($dasar[$id]) || (string) $row->sah_year > $dasar[$id]['tahun']) {
+                    $dasar[$id] = ['tahun' => (string) $row->sah_year, 'nilai' => (float) $row->nilai];
+                }
+            }
+        }
 
         // Mutasi per supplier per tahun (≤ T): [supp][tahun] => [nilai, urut, tgl]
         $mutasi = function (string $tabel, string $kolomNilai, string $kolomTanggal, string $syarat = '') use ($batasAkhir) {
@@ -105,7 +204,7 @@ final class SaldoDpSupplier
         $pakai = $mutasi($t['pakai'], 'NVL(cashout_value_topup,0)', 'cashout_date', 'AND NVL(cashout_value_topup,0) > 0');
         $opname = $mutasi($t['opname'], 'NVL(so_d,0) - NVL(so_k,0)', 'so_date');
 
-        $ids = array_map('strval', array_unique(array_merge(array_keys($setor), array_keys($pakai), array_keys($opname))));
+        $ids = array_map('strval', array_unique(array_merge(array_keys($dasar), array_keys($setor), array_keys($pakai), array_keys($opname))));
         if ($semua) {
             $ids = DB::table('skmst_suppliers')->pluck('supp_id')->map(fn ($id) => (string) $id)->all();
         }
@@ -114,7 +213,8 @@ final class SaldoDpSupplier
         $th = (string) $tahun;
         $baris = [];
         foreach ($ids as $id) {
-            $awal = 0.0;
+            $tahunDasar = $dasar[$id]['tahun'] ?? '0000';
+            $awal = $dasar[$id]['nilai'] ?? 0.0;
             $terakhirUrut = '';
             $terakhir = null;
             $setorT = $pakaiT = $opnameT = 0.0;
@@ -132,7 +232,8 @@ final class SaldoDpSupplier
                             'pakai' => $pakaiT += $nilai,
                             'opname' => $opnameT += $nilai,
                         };
-                    } else {
+                    } elseif ($jenisMutasi === 'opname' || $tahunMutasi >= $tahunDasar) {
+                        // setor/pakai sejak tahun saldo awal; opname semua tahun sebelum T
                         $awal += ($jenisMutasi === 'pakai' ? -1 : 1) * $nilai;
                     }
                 }

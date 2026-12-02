@@ -96,7 +96,3 @@ Selesai mengisi → **Simpan Coding** → muncul *Coding SATUSEHAT tersimpan*.
 3. Isi keluhan penyerta / riwayat lain bila ada (opsional)
 4. O, A, P hanya dibaca — salah? betulkan di EMR
 5. **Simpan Coding** → lanjut [Bagian 13 — Kirim SATUSEHAT](13-kirim-satusehat.md)
-
----
-
-Berikutnya: [Bagian 13 — Kirim SATUSEHAT](13-kirim-satusehat.md).
