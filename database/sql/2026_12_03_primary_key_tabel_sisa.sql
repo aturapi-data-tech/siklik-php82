@@ -12,7 +12,9 @@
 --     SKMST_ACTPAROTHERS        (PACT_ID, OTHER_ID)
 --     SKMST_ACTPARPRODUCTS      (PACT_ID, PRODUCT_ID)
 --     SKMST_SCPOLIS             (POLI_ID, DR_ID, DAY_ID, SHIFT)
---     SKTXN_RJOBATRACIKANS      (RJ_NO, RJOBAT_DTL)  RJOBAT_DTL saja TIDAK unik di data lama
+--     SKTXN_RJOBATRACIKANS      (RJ_NO, RJOBAT_DTL)  SEMENTARA — data lama siklik-lite bernomor per kunjungan;
+--                                                    sesudah siklik:unikkan-nomor-racikan, 2026_12_03_racikan_dtl_unik.sql
+--                                                    memindah PK ke RJOBAT_DTL saja (= sirus).
 --                                                    (nomor 1..10 dipakai ulang lintas kunjungan, mis. 6 = 206 baris)
 --     SKTXN_SHIFTCTLS           (SHIFT)
 --     WEB_LOG_STATUS            (ID)  diisi trigger WEB_LOG_BIR dari DEMO_PROD_SEQ
@@ -102,7 +104,7 @@ BEGIN
     BEGIN
       EXECUTE IMMEDIATE 'ALTER VIEW ' || v.object_name || ' COMPILE';
     EXCEPTION WHEN OTHERS THEN
-      DBMS_OUTPUT.PUT_LINE('view masih INVALID: ' || v.object_name || ' — ' || SQLERRM);
+      DBMS_OUTPUT.PUT_LINE('view masih INVALID: ' || v.object_name || ' - ' || SQLERRM);
     END;
   END LOOP;
 END;

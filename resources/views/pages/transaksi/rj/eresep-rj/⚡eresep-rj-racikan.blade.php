@@ -279,7 +279,7 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 // 2. Update tabel transaksi
-                // rj_no WAJIB ikut: data lama memakai ulang rjobat_dtl 1..10 lintas kunjungan (PK = rj_no + rjobat_dtl)
+                // rj_no tetap ikut sebagai pengaman: nomor racikan unik sejak siklik:unikkan-nomor-racikan (PK RJOBAT_DTL), dulu per kunjungan (siklik-lite)
                 DB::table('sktxn_rjobatracikans')
                     ->where('rj_no', $this->rjNo)
                     ->where('rjobat_dtl', $rjobatDtl)
@@ -338,7 +338,7 @@ new class extends Component {
                 }
 
                 // 3. Hapus dari tabel transaksi
-                // rj_no WAJIB ikut — tanpa itu menghapus racikan lama no 6 ikut menghapus 205 baris kunjungan lain
+                // rj_no tetap ikut sebagai pengaman (lihat updateProduct)
                 DB::table('sktxn_rjobatracikans')->where('rj_no', $this->rjNo)->where('rjobat_dtl', $rjObatDtl)->delete();
 
                 // 4. Hapus dari array lokal
