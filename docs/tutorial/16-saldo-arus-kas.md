@@ -19,9 +19,13 @@ tanggal itu. **Total Saldo** di kanan atas menjumlahkan semua kas.
 
 ![Saldo kas](img/166-saldo-kas.jpg)
 
-Saldo = saldo awal tahun + semua uang masuk − keluar sejak 1 Januari: pembayaran pasien, penjualan apotek,
-Penerimaan & Pengeluaran Kas TU, pembayaran hutang/piutang. **Edit Saldo** (admin) hanya untuk menyetel saldo awal
-tahun saat klinik mulai memakai siklik.
+Tiap baris menampilkan empat angka: **Saldo Awal 1 Jan · Masuk (D) · Keluar (K) · Saldo** per tanggal itu.
+Masuk/keluar = semua uang sejak 1 Januari: pembayaran pasien, penjualan apotek, Penerimaan & Pengeluaran Kas TU,
+pembayaran hutang/piutang.
+
+**Edit Saldo** (admin) mengisi **Saldo Awal 1 Januari** secara langsung — biasanya hanya sekali, saat klinik mulai memakai
+siklik. Di jendelanya tampil pratinjau Saldo Awal · Masuk · Keluar · Saldo yang ikut berubah saat angka diketik. Tahun
+berikutnya saldo awal diisi otomatis oleh [Tutup Buku Tahunan](22-tutup-buku-tahunan.md).
 
 ---
 

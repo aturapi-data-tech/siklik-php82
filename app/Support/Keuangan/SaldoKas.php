@@ -71,6 +71,26 @@ final class SaldoKas
             + self::arus($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal, $shift);
     }
 
+    /**
+     * Rincian saldo per tanggal: saldo awal 1 Januari + masuk − keluar sejak 1 Januari = saldo (sama dengan hitung()).
+     * Masuk/keluar mengikuti sisi akun: akun D → masuk = debit; akun K → masuk = kredit.
+     *
+     * @return array{awal: float, masuk: float, keluar: float, saldo: float}
+     */
+    public static function rincian(string $accId, string $dkStatus, string $tanggal, ?string $shift = null): array
+    {
+        $tahun = (int) substr($tanggal, 0, 4);
+        $sisi = self::sisi($dkStatus);
+        $baris = self::query($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal, $shift)
+            ->selectRaw("NVL(SUM(NVL({$sisi['debit']},0)),0) AS masuk, NVL(SUM(NVL({$sisi['kredit']},0)),0) AS keluar")
+            ->first();
+        $awal = self::saldoAwalTahun($accId, $dkStatus, $tahun);
+        $masuk = (float) ($baris->masuk ?? 0);
+        $keluar = (float) ($baris->keluar ?? 0);
+
+        return ['awal' => $awal, 'masuk' => $masuk, 'keluar' => $keluar, 'saldo' => $awal + $masuk - $keluar];
+    }
+
     /** Arus satu tahun penuh (Jan–Des), dipakai back-calc Edit Saldo Awal. */
     public static function arusTahun(string $accId, string $dkStatus, int $tahun): float
     {

@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * Beda dk: Forms memakai dk_status GRUP (skacc_gr_accountses), bukan acc_dk_status; untuk grup neraca
  * 1/2/3 keduanya sama di data dev.
  * Catatan: jurnal web memuat cabang WEB (BAYAR NON MEDIS) yang tak ada di view 6i — hasil web bisa beda
- * dari Forms sebesar transaksi itu. Default proses TIDAK menimpa baris tahun depan yang sudah ada.
+ * dari Forms sebesar transaksi itu. Proses SELALU menulis saldo akhir T sebagai saldo awal T+1 (baris yang sudah ada
+ * diganti, angka lama dicatat di log) — keputusan user 2026-12-02, tanpa pilihan timpa.
  */
 final class TutupBukuAkun
 {
@@ -93,20 +94,20 @@ final class TutupBukuAkun
     }
 
     /**
-     * Tulis saldo awal T+1. $timpa = false → hanya akun yang belum punya baris; true → hitung ulang & timpa yang beda
-     * (koreksi manual di baris tahun depan ikut tertimpa).
+     * Tulis saldo akhir T sebagai saldo awal T+1: baris baru dibuat, baris yang sudah ada diganti (koreksi manual di
+     * baris tahun depan ikut terganti — angka lama dicatat di log), baris yang angkanya sudah sama tidak disentuh.
      *
-     * @return array{tahunBaru: string, dibuat: int, diubah: int, sama: int, dilewati: int, sebelum: array<string, ?float>}
+     * @return array{tahunBaru: string, dibuat: int, diubah: int, sama: int, sebelum: array<string, ?float>}
      */
-    public static function proses(int $tahun, bool $timpa): array
+    public static function proses(int $tahun): array
     {
         $berikut = (string) ($tahun + 1);
         $barisList = self::pratinjau($tahun);
 
-        return DB::transaction(function () use ($barisList, $berikut, $timpa) {
+        return DB::transaction(function () use ($barisList, $berikut) {
             DB::table('sktxn_saldoawalakuns')->where('sa_year', $berikut)->lockForUpdate()->get(['acc_id']);
 
-            $dibuat = $diubah = $sama = $dilewati = 0;
+            $dibuat = $diubah = $sama = 0;
             $sebelum = [];
             foreach ($barisList as $baris) {
                 $kolom = $baris['dk'] === 'D'
@@ -124,17 +125,12 @@ final class TutupBukuAkun
 
                     continue;
                 }
-                if (! $timpa) {
-                    $dilewati++;
-
-                    continue;
-                }
                 $sebelum[$baris['accId']] = $baris['lama'];
                 DB::table('sktxn_saldoawalakuns')->where('sa_year', $berikut)->where('acc_id', $baris['accId'])->update($kolom);
                 $diubah++;
             }
 
-            return ['tahunBaru' => $berikut, 'dibuat' => $dibuat, 'diubah' => $diubah, 'sama' => $sama, 'dilewati' => $dilewati, 'sebelum' => $sebelum];
+            return ['tahunBaru' => $berikut, 'dibuat' => $dibuat, 'diubah' => $diubah, 'sama' => $sama, 'sebelum' => $sebelum];
         });
     }
 }

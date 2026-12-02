@@ -60,16 +60,6 @@ new class extends Component {
         return (bool) auth()->user()?->can('keuangan.saldo-kas.ubah');
     }
 
-    /**
-     * Saldo per tanggal — rumus Oracle Forms 6i (hitung_saldo_tanggal):
-     *   saldo = saldo awal tahun (SKTXN_SALDOAWALAKUNS) + arus 1 Januari s/d tanggal.
-     * Akun D dibaca dari baris txn_acc (D − K), akun K dari baris txn_acc_k (K − D).
-     */
-    private function hitungSaldoTanggal(string $accId, string $dkStatus, string $tanggal): float
-    {
-        return SaldoKas::hitung($accId, $dkStatus, $tanggal, $this->shift !== '' ? $this->shift : null);
-    }
-
     #[Computed]
     public function daftarShift(): array
     {
@@ -95,12 +85,18 @@ new class extends Component {
             });
         }
 
+        // Saldo Awal 1 Jan · Masuk · Keluar · Saldo per tanggal (SaldoKas::rincian — saldo = hitung()).
         return $query->orderBy('cb.cb_desc')->get()->map(function ($caraBayar) {
-            $caraBayar->saldo = $this->hitungSaldoTanggal(
+            $rincian = SaldoKas::rincian(
                 (string) $caraBayar->acc_id,
                 (string) ($caraBayar->acc_dk_status ?: 'D'),
                 $this->tanggal,
+                $this->shift !== '' ? $this->shift : null,
             );
+            $caraBayar->awal = $rincian['awal'];
+            $caraBayar->masuk = $rincian['masuk'];
+            $caraBayar->keluar = $rincian['keluar'];
+            $caraBayar->saldo = $rincian['saldo'];
             return $caraBayar;
         });
     }
@@ -192,9 +188,11 @@ new class extends Component {
                             <tr>
                                 <th class="w-20">CB ID</th>
                                 <th>CARA BAYAR / AKUN</th>
-                                <th class="w-24 ds-c">D/K</th>
-                                <th class="w-60 text-right">
-                                    SALDO PER {{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}{{ $shift !== '' ? ' / SHIFT ' . $shift : '' }}
+                                <th class="text-right">SALDO AWAL 1 JAN {{ substr($tanggal, 0, 4) }}</th>
+                                <th class="text-right">MASUK (D)</th>
+                                <th class="text-right">KELUAR (K)</th>
+                                <th class="text-right">
+                                    SALDO {{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}{{ $shift !== '' ? ' / SHIFT ' . $shift : '' }}
                                 </th>
                                 <th class="{{ $this->bolehUbah() ? 'w-56' : 'w-32' }}">AKSI</th>
                             </tr>
@@ -214,15 +212,9 @@ new class extends Component {
                                             @endif
                                         </div>
                                     </td>
-                                    <td class="ds-c align-middle">
-                                        @if ((string) $row->acc_dk_status === 'D')
-                                            <span class="px-3 py-1 text-sm font-bold rounded bg-blue-100 text-blue-700">D</span>
-                                        @elseif ((string) $row->acc_dk_status === 'K')
-                                            <span class="px-3 py-1 text-sm font-bold rounded bg-purple-100 text-purple-700">K</span>
-                                        @else
-                                            <span class="text-sm text-gray-400">—</span>
-                                        @endif
-                                    </td>
+                                    <td class="ds-td-token text-right align-middle">{{ number_format($row->awal, 0, ',', '.') }}</td>
+                                    <td class="ds-td-token text-right align-middle">{{ number_format($row->masuk, 0, ',', '.') }}</td>
+                                    <td class="ds-td-token text-right align-middle">{{ number_format($row->keluar, 0, ',', '.') }}</td>
                                     <td class="ds-td-token text-right align-middle">
                                         <span class="text-lg font-bold {{ $row->saldo < 0 ? 'text-red-600' : 'text-gray-900 dark:text-gray-100' }}">
                                             Rp {{ number_format($row->saldo, 0, ',', '.') }}
@@ -245,7 +237,7 @@ new class extends Component {
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-16 text-center text-gray-500 dark:text-gray-400">
+                                    <td colspan="7" class="px-4 py-16 text-center text-gray-500 dark:text-gray-400">
                                         Tidak ada cara bayar aktif.
                                     </td>
                                 </tr>

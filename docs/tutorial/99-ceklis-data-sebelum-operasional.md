@@ -46,8 +46,8 @@ Cara mengecek: buka **Master Dokter**, lihat kolom Kode BPJS / UUID yang masih k
 
 - [ ] Lakukan **stock opname** (hitung fisik) untuk semua obat di **Gudang → Kartu Stock → Stock Opname**,
       sehingga saldo di siklik sama dengan isi rak
-- [ ] **Saldo awal stok tahun berjalan** sesuai: Keuangan → Tutup Buku Tahunan → tab Stok → **Hitung** tahun lalu.
-      Banyak baris *Beda* = saldo awal tersimpan tidak cocok dengan transaksi — selidiki sebelum menimpa ([Bagian 22](22-tutup-buku-tahunan.md))
+- [ ] **Saldo awal stok tahun berjalan** sesuai: Keuangan → Tutup Buku Tahunan → tab Stok, tahun lalu. Tidak ada produk
+      yang **saldo akhirnya minus** — kalau ada, betulkan penerimaannya atau opname dulu, lalu **Proses** ([Bagian 22](22-tutup-buku-tahunan.md))
 - [ ] Tidak ada **kunjungan RJ menggantung** (peringatan kuning di Kasir) — obatnya belum mengurangi stok ([Bagian 10](10-kasir.md#1-antrian-kasir))
 - [ ] Pastikan **tidak ada stok minus**. Stok minus terjadi bila obat keluar tanpa pernah dicatat masuk,
       dan membuat nilai persediaan serta HPP di laporan keuangan salah. Perbaiki lewat stock opname
@@ -79,6 +79,9 @@ Cara mengecek: buka **Master Dokter**, lihat kolom Kode BPJS / UUID yang masih k
       (Admin), supaya saldo DP sama dengan catatan supplier. Jangan lewat Topup, karena Topup mengurangi kas sekarang
 - [ ] **Konf. Akun Trx** punya **UANG MUKA PEMBELIAN → 1153** (dibuat skrip DDL DP supplier)
 - [ ] Setiap faktur obat diisi **Batch & ED** sesuai kemasan
+- [ ] **Master Produk Non-Medis** berisi barang ATK & kebersihan yang dipakai, lalu stok awalnya dicatat lewat
+      **Kartu Stock — Non-Medis → Stock Opname** (isi jumlah fisik di rak) — [Bagian 18 §4](18-penerimaan-barang.md#4-barang-non-medis-atk-kebersihan)
+- [ ] Ada petugas yang ditunjuk melakukan **opname non-medis rutin** (mis. akhir bulan) — itulah pencatatan pemakaiannya
 
 ## 7. Pasien — [Bagian 5](05-dokter-poli-pasien.md)
 
