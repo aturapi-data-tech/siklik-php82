@@ -25,6 +25,8 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
 
     Route::livewire('/master/poli', 'pages::master.master-klinik.master-poli.master-poli')
         ->name('master.poli');
+    Route::livewire('/master/ruangan', 'pages::master.master-klinik.master-ruangan.master-ruangan')
+        ->name('master.ruangan');
 
     Route::livewire('/master/dokter', 'pages::master.master-klinik.master-dokter.master-dokter')
         ->name('master.dokter');
@@ -276,6 +278,8 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
 
     Route::livewire('/gudang/kartu-stock-non', 'pages::transaksi.gudang.kartu-stock-non.kartu-stock-non')
         ->name('gudang.kartu-stock-non');
+    Route::livewire('/gudang/pengeluaran-non-medis', 'pages::transaksi.gudang.pengeluaran-non-medis.pengeluaran-non-medis')
+        ->name('gudang.pengeluaran-non-medis');
 
     // ===========================================
     // TRANSAKSI PENUNJANG - LABORATORIUM

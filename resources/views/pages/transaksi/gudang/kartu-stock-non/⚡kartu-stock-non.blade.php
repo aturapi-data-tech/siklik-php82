@@ -299,6 +299,7 @@ new class extends Component {
         return match ($status) {
             'RCV' => ['Beli Supplier', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'],
             'SO'  => ['Stock Opname', 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'],
+            'KLR' => ['Keluar ke Ruangan', 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'],
             default => [$status ?: '—', 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'],
         };
     }
@@ -455,6 +456,7 @@ new class extends Component {
                                             $ket = match ($row->txn_status) {
                                                 'RCV' => 'BELI SUPPLIER ' . $row->txn_no,
                                                 'SO'  => 'OPNAME #' . $row->txn_no,
+                                                'KLR' => 'PENGELUARAN #' . $row->txn_no,
                                                 default => $row->txn_status . ' ' . $row->txn_no,
                                             };
                                         @endphp

@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  *               Seragam dengan medis sejak 2026-12-02 (keputusan user): hanya nota yang SUDAH DIPOSTING (H/L).
  *               View lama SKVIEW_IOSTOCKWHSNON ikut menghitung Daftar Tunggu (A) — view ikut diperbaiki
  *               (database/sql/create_kartu_stock_non_medis.sql).
+ *               KLR  SKTXN_KELUARHDRNONS×KELUARDTLNONS keluar_status 'L' → keluar qty (pengeluaran ke ruangan,
+ *               2026-12-02; view lama tidak mengenalnya).
  *               SO   SKTXN_SOWHSNON → masuk so_d / keluar so_k
  *
  * Tiap cabang dijalankan sebagai query tersendiri lalu digabung di PHP — TIDAK memakai UNION ALL
@@ -69,6 +71,11 @@ final class MutasiStok
                     'where' => "h.rcv_no = d.rcv_no AND h.rcv_status NOT IN ('A','F')",
                     'produk' => 'd.product_id', 'tgl' => 'h.rcv_date', 'no' => 'h.rcv_no',
                     'masuk' => 'NVL(d.qty,0)', 'keluar' => '0', 'grup' => false],
+                // Pengeluaran ke ruangan (2026-12-02, database/sql/2026_12_02_ruangan_pengeluaran_non_medis.sql).
+                ['status' => 'KLR', 'from' => 'sktxn_keluardtlnons d, sktxn_keluarhdrnons h',
+                    'where' => "h.keluar_no = d.keluar_no AND h.keluar_status = 'L'",
+                    'produk' => 'd.product_id', 'tgl' => 'h.keluar_date', 'no' => 'h.keluar_no',
+                    'masuk' => '0', 'keluar' => 'NVL(d.qty,0)', 'grup' => false],
                 ['status' => 'SO', 'from' => 'sktxn_sowhsnon s', 'where' => '1 = 1',
                     'produk' => 's.product_id', 'tgl' => 's.so_date', 'no' => 's.so_no',
                     'masuk' => 'NVL(s.so_d,0)', 'keluar' => 'NVL(s.so_k,0)', 'grup' => false],
@@ -121,6 +128,32 @@ final class MutasiStok
     public static function bersihPerProduk(string $jenis, string $dari, string $sampai, ?array $productIds = null): array
     {
         return array_map(fn (array $m) => $m['masuk'] - $m['keluar'], self::perProduk($jenis, $dari, $sampai, $productIds));
+    }
+
+    /**
+     * Saldo stok SEKARANG per produk (rumus Kartu Stock): saldo awal tahun berjalan + mutasi 1 Januari s/d hari ini.
+     *
+     * @param  list<string|int>  $productIds
+     * @return array<string, float>
+     */
+    public static function saldoSekarang(string $jenis, array $productIds): array
+    {
+        $ids = array_values(array_unique(array_map('strval', $productIds)));
+        if ($ids === []) {
+            return [];
+        }
+        $tahun = (string) now()->year;
+        $tabelAwal = $jenis === self::JENIS_NON_MEDIS ? 'sktxn_saldoawalstocksnon' : 'sktxn_saldoawalstocks';
+        $awal = DB::table($tabelAwal)->where('sa_year', $tahun)->whereIn('product_id', $ids)
+            ->pluck('sa_stockwh', 'product_id')->mapWithKeys(fn ($v, $k) => [(string) $k => (float) $v]);
+        $mutasi = self::bersihPerProduk($jenis, "{$tahun}-01-01", now()->addDay()->toDateString(), $ids);
+
+        $hasil = [];
+        foreach ($ids as $id) {
+            $hasil[$id] = (float) ($awal[$id] ?? 0) + (float) ($mutasi[$id] ?? 0);
+        }
+
+        return $hasil;
     }
 
     /**
