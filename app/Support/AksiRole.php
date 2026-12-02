@@ -132,6 +132,9 @@ class AksiRole
     /** Hapus transaksi penerimaan / pengeluaran kas TU. */
     public const KAS_HAPUS_TRANSAKSI = ['Admin'];
 
+    /** Saldo Kas: opname kas — catat selisih uang fisik vs sistem (Kas TU OPNL/OPNK). */
+    public const KAS_OPNAME = ['Admin'];
+
     /** Laporan pendapatan klinik. */
     public const LAPORAN_PENDAPATAN = ['Admin'];
 

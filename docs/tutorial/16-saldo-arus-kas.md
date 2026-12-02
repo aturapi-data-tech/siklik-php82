@@ -62,6 +62,30 @@ Setiap tutup hari, hitung uang di laci lalu bandingkan dengan **Saldo** kas hari
    masuk ke **kas yang salah** (cara bayar keliru).
 3. Perbaiki di menu asalnya — Penerimaan/Pengeluaran Kas TU ([Bagian 15](15-kas-masuk-keluar.md)), atau pembayaran
    pasien di Kasir ([Bagian 10](10-kasir.md)).
+4. **Masih beda** setelah ditelusuri (uang hilang/lebih tanpa sebab) → **Opname Kas** (di bawah).
+
+### Opname Kas — mencatat selisih yang tidak ketemu sebabnya
+
+Sama seperti stock opname: yang diisi adalah **uang fisik hasil hitung**, sistem mencatat **selisihnya** sebagai
+transaksi bertanggal. **Saldo awal tidak diubah.**
+
+Klik **Opname** di baris kas → isi **Uang fisik hasil hitung** (dan catatan bila perlu). Kotak di bawahnya
+menampilkan saldo sistem, uang fisik, dan selisihnya sebelum disimpan → **Simpan Opname**.
+
+![Opname kas](img/218-opname-kas.jpg)
+
+| Uang fisik dibanding sistem | Dicatat otomatis sebagai | Akun lawan |
+|---|---|---|
+| **Lebih** | Penerimaan Kas TU "SELISIH LEBIH KAS (OPNAME)" | 6101 Pendapatan Lain-lain |
+| **Kurang** | Pengeluaran Kas TU "SELISIH KURANG KAS (OPNAME)" | 6102 Biaya Lain-lain |
+| Sama | tidak ada yang dicatat | — |
+
+Setelah itu saldo kas = uang fisik, transaksinya tampil di **Riwayat** dan di daftar Kas TU, dan ikut masuk Buku Besar,
+Laba Rugi, serta Neraca. Salah opname → hapus transaksinya di Penerimaan/Pengeluaran Kas TU (hak *hapus transaksi*),
+lalu opname ulang. Tombol Opname hanya tampil bagi yang diberi hak *Saldo Kas: opname kas* di Role Control.
+
+> **Edit Saldo ≠ Opname.** Edit Saldo mengganti saldo awal 1 Januari — hanya saat klinik mulai memakai siklik.
+> Selisih harian selalu lewat **Opname**.
 
 ---
 
@@ -81,5 +105,5 @@ Setiap tutup hari, hitung uang di laci lalu bandingkan dengan **Saldo** kas hari
 
 1. **Keuangan → Saldo Kas** → pilih tanggal → isi tiap kas per akhir hari
 2. **Riwayat** → arus kas harian/bulanan: masuk, keluar, lawan akun, saldo berjalan
-3. Tutup hari: cocokkan dengan uang fisik; beda → cari di Riwayat
+3. Tutup hari: cocokkan dengan uang fisik; beda → cari di Riwayat; tidak ketemu → **Opname** (selisih jadi transaksi, saldo awal tetap)
 4. **Cetak Rekap** / **Unduh Excel** untuk laporan

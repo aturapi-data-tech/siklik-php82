@@ -143,7 +143,11 @@ new class extends Component {
                     :error="$errors->has('saldoAwal')"
                     class="block w-full mt-1 font-mono" />
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Isi kas pada 1 Januari {{ $tahun }} (biasanya hanya saat mulai memakai siklik). Transaksi tidak diubah.
+                    Isi kas pada 1 Januari {{ $tahun }} — hanya saat mulai memakai siklik. Transaksi tidak diubah.
+                </p>
+                <p class="px-3 py-2 mt-2 text-xs border rounded-lg text-amber-900 bg-amber-50 border-amber-200 dark:text-amber-100 dark:bg-amber-900/20 dark:border-amber-700">
+                    Uang fisik hari ini beda dengan sistem? Jangan ubah saldo awal — pakai tombol <strong>Opname</strong>,
+                    supaya selisihnya tercatat bertanggal (seperti opname stok).
                 </p>
                 <x-input-error :messages="$errors->get('saldoAwal')" class="mt-1" />
             </div>
