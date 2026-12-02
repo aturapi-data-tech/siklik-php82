@@ -55,6 +55,28 @@ final class Jurnal
         return self::$konfigurasi;
     }
 
+    /**
+     * conf_id yang dibaca kode laporan keuangan (cabang JurnalCabang, HPP, tutup buku). Baris ini di
+     * skacc_confacctxns tidak boleh dihapus dari master — tanpa akunnya satu sisi jurnal hilang (tak seimbang).
+     *
+     * @return list<string>
+     */
+    public static function konfigurasiDipakai(): array
+    {
+        $dipakai = [Hpp::CONF_HPP, Hpp::CONF_PERSEDIAAN, TutupBukuAkun::CONF_LABA_BERJALAN];
+        foreach (JurnalCabang::semua() as $cabang) {
+            foreach (['akun', 'akunLawan'] as $sisi) {
+                if (str_starts_with($cabang[$sisi], 'conf:')) {
+                    $dipakai[] = substr($cabang[$sisi], 5);
+                }
+            }
+        }
+        $dipakai = array_values(array_unique(array_diff($dipakai, [JurnalCabang::CONF_HUTANG_NON_MEDIS])));
+        sort($dipakai, SORT_NATURAL);
+
+        return $dipakai;
+    }
+
     /** acc_id untuk satu conf_id, null bila belum dikonfigurasi. */
     public static function akunKonfigurasiId(string $confId): ?string
     {

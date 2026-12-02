@@ -37,6 +37,7 @@ class ProgramAkses
         'Gudang',
         'Keuangan',
         'Sistem',
+        'Bantuan',
     ];
 
     /** @var array<int, array{judul: string, program: array<string, array>}>|null */

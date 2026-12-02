@@ -50,7 +50,7 @@ new class extends Component {
         $q = DB::table('skacc_confacctxns as c')
             ->leftJoin('skacc_accountses as a', 'a.acc_id', '=', 'c.acc_id')
             ->select('c.conf_id', 'c.conf_desc', 'c.acc_id', 'a.acc_desc')
-            ->orderBy('c.conf_id');
+            ->orderByRaw("lpad(c.conf_id, 30, '0')");   // urut angka: 1, 2, … 10, 11 (bukan 1, 10, 11, 2)
 
         if (trim($this->searchKeyword) !== '') {
             $kw = mb_strtoupper(trim($this->searchKeyword));

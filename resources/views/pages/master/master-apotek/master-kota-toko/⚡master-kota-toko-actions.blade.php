@@ -105,6 +105,11 @@ new class extends Component {
     public function save(): void
     {
         Gate::authorize($this->formMode === 'create' ? 'master.kota-toko.tambah' : 'master.kota-toko.ubah');
+
+        // ID tampil huruf besar (CSS) — samakan nilainya SEBELUM validasi regex [A-Z0-9_-] & unique.
+        if ($this->formMode === 'create') {
+            $this->form['kota_id'] = mb_strtoupper(trim((string) $this->form['kota_id']));
+        }
         $rules = [
             'form.kota_id'   => $this->formMode === 'create'
                 ? 'required|string|max:15|regex:/^[A-Z0-9_-]+$/|unique:skmst_kotas,kota_id'

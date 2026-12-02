@@ -2,7 +2,7 @@
 
 > Untuk admin dan petugas klinik. Semua langkah di bawah dipraktikkan langsung di siklik (dev lokal,
 > 1 Des 2026) dan tangkapan layarnya diambil dari aplikasi.
-> Bagian berikutnya: [Master Laboratorium](02-master-laboratorium.md) → [Produk Apotek](03-master-produk-apotek.md) → Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
+> Bagian berikutnya: [Master Laboratorium](02-master-laboratorium.md) → [Produk Apotek](03-master-produk-apotek.md) → [Akuntansi](04-master-akuntansi.md) → Pendaftaran & Rawat Jalan → EMR → Apotek → Kasir → Penunjang → Gudang → Keuangan.
 
 ---
 
@@ -198,6 +198,9 @@ Tarif: Jasa Dokter, Jasa Karyawan, Jasa Paramedis, Lain-lain, Radiologi
 | Produk Non-Medis | Nama, Harga Beli, Status | ATK / rumah tangga |
 
 ### Master Akuntansi
+
+> Penjelasan lengkap (Group Akun, Akun, Konf. Akun Trx, Cara Bayar, TUCICO): **[Bagian 4 — Master Akuntansi](04-master-akuntansi.md)**.
+
 | Master | Wajib diisi | Catatan |
 |---|---|---|
 | Group Akun | Nama, Status N/L, D/K | **N** = Neraca, **L** = Laba-Rugi (bukan aktif/nonaktif) |

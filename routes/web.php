@@ -327,10 +327,26 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/panduan-dev/api-sikeu', 'pages::panduan-dev.api-sikeu.api-sikeu')
         ->name('panduan-dev.api-sikeu');
 
+    // ===========================================
+    // BANTUAN — tutorial pengguna (isi: docs/tutorial/NN-*.md, App\Support\Tutorial\Tutorial)
+    // ===========================================
+    Route::livewire('/bantuan/tutorial/{bagian?}', 'pages::bantuan.tutorial.tutorial')
+        ->where('bagian', '\d{2}-[a-z0-9-]+')
+        ->name('bantuan.tutorial');
+
 });
 
 
 Route::middleware('auth')->group(function () {
+    // Gambar tutorial (docs/tutorial/img) — bukan data pasien; cukup login.
+    Route::get('/bantuan/tutorial-gambar/{berkas}', function (string $berkas) {
+        abort_unless(preg_match(\App\Support\Tutorial\Tutorial::POLA_GAMBAR, $berkas) === 1, 404);
+        $path = base_path(\App\Support\Tutorial\Tutorial::FOLDER . '/img/' . $berkas);
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Cache-Control' => 'private, max-age=86400']);
+    })->name('bantuan.tutorial.gambar');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
