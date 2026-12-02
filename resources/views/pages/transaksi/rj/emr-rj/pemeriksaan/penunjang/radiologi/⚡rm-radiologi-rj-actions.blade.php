@@ -277,7 +277,7 @@ new class extends Component {
                             <x-badge variant="info" class="gap-1 !rounded-full border border-info/20">
                                 {{ $sel['rad_desc'] }}
                                 @if ($sel['rad_price'])
-                                    <span class="text-info-deep/60 dark:text-blue-300">· {{ number_format($sel['rad_price']) }}</span>
+                                    <span class="text-info-deep/60 dark:text-blue-300">· {{ number_format($sel['rad_price'], 0, ',', '.') }}</span>
                                 @endif
                                 <button type="button" wire:click="removeSelected('{{ $id }}')"
                                     class="ml-0.5 hover:text-red-500 transition-colors" title="Hapus item">
@@ -351,7 +351,7 @@ new class extends Component {
 
                             @if ($item->rad_price)
                                 <p class="mt-1 text-[10px] {{ $selected ? 'text-brand-blue/70' : 'text-gray-400' }}">
-                                    {{ number_format($item->rad_price) }}
+                                    {{ number_format($item->rad_price, 0, ',', '.') }}
                                 </p>
                             @endif
                         </button>

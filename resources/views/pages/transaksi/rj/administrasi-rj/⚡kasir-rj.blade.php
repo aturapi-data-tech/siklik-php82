@@ -518,7 +518,7 @@ new class extends Component {
             <div
                 class="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700">
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Total Tagihan</p>
-                <p class="text-base font-bold text-gray-800 dark:text-gray-100">Rp {{ number_format($rjTotal) }}</p>
+                <p class="text-base font-bold text-gray-800 dark:text-gray-100">Rp {{ number_format($rjTotal, 0, ',', '.') }}</p>
             </div>
 
             <div class="flex items-center text-gray-300 dark:text-gray-600">
@@ -543,7 +543,7 @@ new class extends Component {
                         placeholder="0" x-on:keyup.enter="$dispatch('focus-lov-cb-kasir-rj')" />
                     <x-input-error :messages="$errors->get('rjDiskon')" class="mt-1" />
                 @else
-                    <p class="text-base font-bold text-amber-700 dark:text-amber-300">Rp {{ number_format($rjDiskon) }}
+                    <p class="text-base font-bold text-amber-700 dark:text-amber-300">Rp {{ number_format($rjDiskon, 0, ',', '.') }}
                     </p>
                 @endif
             </div>
@@ -557,7 +557,7 @@ new class extends Component {
             <div
                 class="flex-1 px-4 py-3 border border-blue-200 rounded-xl dark:border-blue-800/40 bg-blue-50 dark:bg-blue-900/10">
                 <p class="text-xs text-blue-600 dark:text-blue-400 mb-0.5">Setelah Diskon</p>
-                <p class="text-base font-bold text-blue-700 dark:text-blue-300">Rp {{ number_format($dspTotalAll) }}</p>
+                <p class="text-base font-bold text-blue-700 dark:text-blue-300">Rp {{ number_format($dspTotalAll, 0, ',', '.') }}</p>
             </div>
 
             <div class="flex items-center text-gray-300 dark:text-gray-600">
@@ -571,7 +571,7 @@ new class extends Component {
                     class="flex-1 px-4 py-3 border border-violet-200 rounded-xl dark:border-violet-800/40 bg-violet-50 dark:bg-violet-900/10">
                     <p class="text-xs text-violet-600 dark:text-violet-400 mb-0.5">Sudah Dibayar</p>
                     <p class="text-base font-bold text-violet-700 dark:text-violet-300">Rp
-                        {{ number_format($sudahBayar) }}</p>
+                        {{ number_format($sudahBayar, 0, ',', '.') }}</p>
                 </div>
                 <div class="flex items-center text-gray-300 dark:text-gray-600">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -591,7 +591,7 @@ new class extends Component {
                 </p>
                 <p
                     class="text-base font-bold {{ $rjSisa > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300' }}">
-                    Rp {{ number_format($rjSisa) }}
+                    Rp {{ number_format($rjSisa, 0, ',', '.') }}
                 </p>
             </div>
 
@@ -694,14 +694,14 @@ new class extends Component {
                         class="flex-1 min-w-[8rem] px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/10">
                         <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Kembalian</p>
                         <p class="text-lg font-bold text-emerald-700 dark:text-emerald-300">Rp
-                            {{ number_format($kembalian) }}</p>
+                            {{ number_format($kembalian, 0, ',', '.') }}</p>
                     </div>
                 @elseif ((int) ($bayar ?? 0) > 0 && (int) ($bayar ?? 0) < $rjSisa)
                     <div
                         class="flex-1 min-w-[8rem] px-4 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-900/10">
                         <p class="text-xs font-medium text-amber-600 dark:text-amber-400">Kurang Bayar</p>
                         <p class="text-lg font-bold text-amber-700 dark:text-amber-300">Rp
-                            {{ number_format($rjSisa - (int) ($bayar ?? 0)) }}</p>
+                            {{ number_format($rjSisa - (int) ($bayar ?? 0), 0, ',', '.') }}</p>
                     </div>
                 @else
                     <div class="flex-1"></div>
@@ -741,7 +741,7 @@ new class extends Component {
                     </svg>
                     <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">
                         Pembayaran akan diproses sebagai CICILAN — sisa Rp
-                        {{ number_format($rjSisa - (int) ($bayar ?? 0)) }}
+                        {{ number_format($rjSisa - (int) ($bayar ?? 0), 0, ',', '.') }}
                     </span>
                 </div>
             @endif
@@ -803,7 +803,7 @@ new class extends Component {
                             @endif
                         </div>
                         <p class="text-sm font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
-                            Rp {{ number_format($cash->rjc_nominal) }}</p>
+                            Rp {{ number_format($cash->rjc_nominal, 0, ',', '.') }}</p>
                     </div>
                 </li>
             @empty
@@ -814,7 +814,7 @@ new class extends Component {
         @if ($cashins->isNotEmpty())
             <div class="flex items-center justify-between px-4 py-3 border-t border-gray-200 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
                 <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">Total Dibayar</span>
-                <span class="text-sm font-bold text-brand-green dark:text-brand-lime">Rp {{ number_format($cashins->sum('rjc_nominal')) }}</span>
+                <span class="text-sm font-bold text-brand-green dark:text-brand-lime">Rp {{ number_format($cashins->sum('rjc_nominal'), 0, ',', '.') }}</span>
             </div>
         @endif
     </div>

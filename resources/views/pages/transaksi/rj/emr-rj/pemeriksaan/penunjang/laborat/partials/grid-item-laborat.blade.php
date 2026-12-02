@@ -31,7 +31,7 @@
 
                             @if ($item->price)
                                 <p class="mt-1 text-[10px] {{ $selected ? 'text-brand-green/70' : 'text-gray-400' }}">
-                                    {{ number_format($item->price) }}
+                                    {{ number_format($item->price, 0, ',', '.') }}
                                 </p>
                             @endif
                         </button>

@@ -123,11 +123,11 @@
                                     $normalLow =
                                         fmod(floatval($normalLow) * $unitConvert, 1) !== 0.0
                                             ? floatval($normalLow) * $unitConvert
-                                            : number_format(floatval($normalLow) * $unitConvert);
+                                            : number_format(floatval($normalLow) * $unitConvert, 0, ',', '.');
                                     $normalHigh =
                                         fmod(floatval($normalHigh) * $unitConvert, 1) !== 0.0
                                             ? floatval($normalHigh) * $unitConvert
-                                            : number_format(floatval($normalHigh) * $unitConvert);
+                                            : number_format(floatval($normalHigh) * $unitConvert, 0, ',', '.');
                                 }
 
                                 // Nilai Normal + Satuan digabung. Rentang angka HANYA untuk Kuantitatif (lowhigh_status Y), sama

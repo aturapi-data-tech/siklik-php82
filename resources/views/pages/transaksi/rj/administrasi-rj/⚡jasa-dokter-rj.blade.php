@@ -538,7 +538,7 @@ new class extends Component {
                             </td>
                             <td
                                 class="px-4 py-3 font-semibold text-right text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                                Rp {{ number_format($item['JasaDokterPrice']) }}
+                                Rp {{ number_format($item['JasaDokterPrice'], 0, ',', '.') }}
                             </td>
                             @if (!$isFormLocked)
                                 <td class="ds-c">
@@ -569,7 +569,7 @@ new class extends Component {
                                 class="px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">Total</td>
                             <td class="ds-td-strong text-right">
                                 Rp
-                                {{ number_format(collect($dataDaftarPoliRJ['JasaDokter'])->sum('JasaDokterPrice')) }}
+                                {{ number_format(collect($dataDaftarPoliRJ['JasaDokter'])->sum('JasaDokterPrice'), 0, ',', '.') }}
                             </td>
                             @if (!$isFormLocked)
                                 <td></td>

@@ -741,7 +741,7 @@ new class extends Component {
                             <x-badge variant="brand" class="gap-1 border rounded-full border-brand-green/20">
                                 {{ $sel['clabitem_desc'] }}
                                 @if ($sel['price'])
-                                    <span class="opacity-60">· {{ number_format($sel['price']) }}</span>
+                                    <span class="opacity-60">· {{ number_format($sel['price'], 0, ',', '.') }}</span>
                                 @endif
                                 <button type="button" wire:click="removeSelected('{{ $id }}')"
                                     class="ml-0.5 hover:text-red-500 transition-colors">
@@ -816,7 +816,7 @@ new class extends Component {
 
                             @if ($item->price)
                                 <p class="mt-1 text-[10px] {{ $selected ? 'text-brand-green/70' : 'text-gray-400' }}">
-                                    {{ number_format($item->price) }}
+                                    {{ number_format($item->price, 0, ',', '.') }}
                                 </p>
                             @endif
                         </button>
@@ -898,7 +898,7 @@ new class extends Component {
                                     <div class="text-xs text-gray-400">{{ $dtl['clabitem_id'] }}</div>
                                 </td>
                                 <td class="ds-td-strong text-right tabular-nums">
-                                    Rp {{ number_format($dtl['price'] ?? 0) }}
+                                    Rp {{ number_format($dtl['price'] ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td class="ds-c">
                                     @if ($bolehUbah)
@@ -921,7 +921,7 @@ new class extends Component {
                             <td colspan="2" class="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Total Pemeriksaan:</td>
                             <td class="ds-td-strong text-right text-brand tabular-nums">
-                                Rp {{ number_format($totalPrice) }}</td>
+                                Rp {{ number_format($totalPrice, 0, ',', '.') }}</td>
                             <td></td>
                         </tr>
                     </tfoot>
@@ -1043,7 +1043,7 @@ new class extends Component {
                                 @if ($labStatus === 'H')
                                     <td class="ds-td-strong text-right tabular-nums">
                                         @if ($dtl['price'])
-                                            Rp {{ number_format($dtl['price']) }}
+                                            Rp {{ number_format($dtl['price'], 0, ',', '.') }}
                                         @endif
                                     </td>
                                 @endif
@@ -1062,7 +1062,7 @@ new class extends Component {
                             <td colspan="5" class="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Total Pemeriksaan:</td>
                             <td class="ds-td-strong text-right text-brand tabular-nums">
-                                Rp {{ number_format($totalPriceHasil) }}</td>
+                                Rp {{ number_format($totalPriceHasil, 0, ',', '.') }}</td>
                         </tr>
                     </tfoot>
                 @endif

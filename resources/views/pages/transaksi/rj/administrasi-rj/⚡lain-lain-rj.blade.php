@@ -425,7 +425,7 @@ new class extends Component {
                                     @enderror
                                 @else
                                     <span class="block font-semibold text-right text-gray-800 dark:text-gray-200">
-                                        Rp {{ number_format($item['lainLainPrice']) }}
+                                        Rp {{ number_format($item['lainLainPrice'], 0, ',', '.') }}
                                     </span>
                                 @endif
                             </td>
@@ -479,7 +479,7 @@ new class extends Component {
                             <td colspan="{{ $isFormLocked ? 2 : 3 }}"
                                 class="px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">Total</td>
                             <td class="ds-td-strong text-right">
-                                Rp {{ number_format(collect($rjLainLain)->sum('lainLainPrice')) }}
+                                Rp {{ number_format(collect($rjLainLain)->sum('lainLainPrice'), 0, ',', '.') }}
                             </td>
                             @if (!$isFormLocked)
                                 <td></td>

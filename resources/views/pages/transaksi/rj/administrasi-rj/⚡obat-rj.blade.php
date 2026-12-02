@@ -608,8 +608,8 @@ new class extends Component {
                                                 class="text-base font-bold text-gray-900 dark:text-gray-100">{{ $item['productName'] }}</span>
                                             <span class="ml-auto text-sm text-gray-500 dark:text-gray-400">Total
                                                 <span class="font-bold text-gray-900 dark:text-gray-100">Rp
-                                                    {{ number_format($item['price'] * (float) ($editRow['qty'] ?? $item['qty'])) }}</span>
-                                                <span class="text-xs">(@ Rp {{ number_format($item['price']) }})</span>
+                                                    {{ number_format($item['price'] * (float) ($editRow['qty'] ?? $item['qty']), 0, ',', '.') }}</span>
+                                                <span class="text-xs">(@ Rp {{ number_format($item['price'], 0, ',', '.') }})</span>
                                             </span>
                                         </div>
                                         <div class="flex flex-wrap items-end gap-2">
@@ -697,10 +697,10 @@ new class extends Component {
                                         <span class="block font-mono text-[11px] text-gray-500 dark:text-gray-400">{{ $item['productId'] }}</span>
                                         <span class="text-gray-800 dark:text-gray-200">{{ $item['productName'] }}</span>
                                     </td>
-                                    <td class="text-right whitespace-nowrap">{{ number_format($item['qty']) }}</td>
+                                    <td class="text-right whitespace-nowrap">{{ number_format($item['qty'], 0, ',', '.') }}</td>
                                     <td class="text-right whitespace-nowrap">
-                                        <span class="font-semibold text-gray-800 dark:text-gray-200">Rp {{ number_format($item['total']) }}</span>
-                                        <span class="block text-xs text-gray-500 dark:text-gray-400">@ Rp {{ number_format($item['price']) }}</span>
+                                        <span class="font-semibold text-gray-800 dark:text-gray-200">Rp {{ number_format($item['total'], 0, ',', '.') }}</span>
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">@ Rp {{ number_format($item['price'], 0, ',', '.') }}</span>
                                     </td>
                                     {{-- Signa = aturan pakai + takar · keterangan; exp. date · catatan --}}
                                     <td>
@@ -755,7 +755,7 @@ new class extends Component {
                             <tr>
                                 <td colspan="2" class="px-3 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">Total</td>
                                 <td class="text-right ds-td-strong whitespace-nowrap">
-                                    Rp {{ number_format(collect($rjObat)->sum('total')) }}
+                                    Rp {{ number_format(collect($rjObat)->sum('total'), 0, ',', '.') }}
                                 </td>
                                 <td colspan="2"></td>
                             </tr>

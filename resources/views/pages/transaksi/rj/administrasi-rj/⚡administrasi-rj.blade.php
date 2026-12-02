@@ -457,7 +457,7 @@ new class extends Component {
                             Total Tagihan
                         </p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
-                            Rp {{ number_format($sumTotalRJ) }}
+                            Rp {{ number_format($sumTotalRJ, 0, ',', '.') }}
                         </p>
                         <div
                             class="flex items-center justify-end gap-1 pt-1.5 mt-1.5 text-xs font-semibold border-t border-brand-green/20 dark:border-brand-lime/20 text-gray-500 dark:text-gray-300 whitespace-nowrap">
@@ -503,7 +503,7 @@ new class extends Component {
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
                                     {{ $item['label'] }}</p>
                                 <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
-                                    Rp {{ number_format($item['value']) }}
+                                    Rp {{ number_format($item['value'], 0, ',', '.') }}
                                 </p>
                             </div>
                         @endforeach

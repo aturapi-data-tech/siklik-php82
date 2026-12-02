@@ -84,12 +84,12 @@ new class extends Component {
                     Ringkasan Kunjungan {{ $filterTahun }}
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">
-                    Total <span class="font-medium text-gray-700 dark:text-gray-300">{{ number_format($tot['total']) }}</span>
-                    · Unik <span class="font-medium">{{ number_format($this->pasienUnikGlobal) }}</span>
-                    · BPJS <span class="font-medium text-emerald-700 dark:text-emerald-400">{{ number_format($tot['bpjs']) }}</span> ({{ $tot['total'] > 0 ? round($tot['bpjs'] / $tot['total'] * 100) : 0 }}%)
-                    · UMUM <span class="font-medium text-amber-700 dark:text-amber-400">{{ number_format($tot['umum']) }}</span> ({{ $tot['total'] > 0 ? round($tot['umum'] / $tot['total'] * 100) : 0 }}%)
-                    · Baru <span class="font-medium text-blue-700 dark:text-blue-400">{{ number_format($tot['baru']) }}</span>
-                    · Lama <span class="font-medium text-slate-700 dark:text-slate-400">{{ number_format($tot['lama']) }}</span>
+                    Total <span class="font-medium text-gray-700 dark:text-gray-300">{{ number_format($tot['total'], 0, ',', '.') }}</span>
+                    · Unik <span class="font-medium">{{ number_format($this->pasienUnikGlobal, 0, ',', '.') }}</span>
+                    · BPJS <span class="font-medium text-emerald-700 dark:text-emerald-400">{{ number_format($tot['bpjs'], 0, ',', '.') }}</span> ({{ $tot['total'] > 0 ? round($tot['bpjs'] / $tot['total'] * 100) : 0 }}%)
+                    · UMUM <span class="font-medium text-amber-700 dark:text-amber-400">{{ number_format($tot['umum'], 0, ',', '.') }}</span> ({{ $tot['total'] > 0 ? round($tot['umum'] / $tot['total'] * 100) : 0 }}%)
+                    · Baru <span class="font-medium text-blue-700 dark:text-blue-400">{{ number_format($tot['baru'], 0, ',', '.') }}</span>
+                    · Lama <span class="font-medium text-slate-700 dark:text-slate-400">{{ number_format($tot['lama'], 0, ',', '.') }}</span>
                 </div>
             </div>
             <span class="hidden sm:inline text-xs text-gray-500 dark:text-gray-400">
@@ -122,30 +122,30 @@ new class extends Component {
                 {{-- Summary cards --}}
                 <div class="p-3 bg-white border border-gray-200 rounded-xl dark:border-gray-700 dark:bg-gray-900">
                     <div class="text-xs text-gray-500 uppercase">Total Kunjungan</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800 dark:text-gray-100">{{ number_format($tot['total']) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-gray-800 dark:text-gray-100">{{ number_format($tot['total'], 0, ',', '.') }}</div>
                 </div>
                 <div class="p-3 bg-white border border-gray-200 rounded-xl dark:border-gray-700 dark:bg-gray-900">
                     <div class="text-xs text-gray-500 uppercase">Pasien Unik</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800 dark:text-gray-100">{{ number_format($this->pasienUnikGlobal) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-gray-800 dark:text-gray-100">{{ number_format($this->pasienUnikGlobal, 0, ',', '.') }}</div>
                 </div>
                 <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl dark:bg-emerald-900/20 dark:border-emerald-700">
                     <div class="text-xs text-emerald-700 uppercase dark:text-emerald-300">BPJS</div>
-                    <div class="mt-1 text-2xl font-bold text-emerald-800 dark:text-emerald-200">{{ number_format($tot['bpjs']) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-emerald-800 dark:text-emerald-200">{{ number_format($tot['bpjs'], 0, ',', '.') }}</div>
                     <div class="text-[10px] text-emerald-600 dark:text-emerald-400">{{ $tot['total'] > 0 ? round($tot['bpjs'] / $tot['total'] * 100) : 0 }}%</div>
                 </div>
                 <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl dark:bg-amber-900/20 dark:border-amber-700">
                     <div class="text-xs text-amber-700 uppercase dark:text-amber-300">UMUM</div>
-                    <div class="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-200">{{ number_format($tot['umum']) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-200">{{ number_format($tot['umum'], 0, ',', '.') }}</div>
                     <div class="text-[10px] text-amber-600 dark:text-amber-400">{{ $tot['total'] > 0 ? round($tot['umum'] / $tot['total'] * 100) : 0 }}%</div>
                 </div>
                 <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl dark:bg-blue-900/20 dark:border-blue-700">
                     <div class="text-xs text-blue-700 uppercase dark:text-blue-300">Pasien Baru</div>
-                    <div class="mt-1 text-2xl font-bold text-blue-800 dark:text-blue-200">{{ number_format($tot['baru']) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-blue-800 dark:text-blue-200">{{ number_format($tot['baru'], 0, ',', '.') }}</div>
                     <div class="text-[10px] text-blue-600 dark:text-blue-400">{{ $tot['total'] > 0 ? round($tot['baru'] / $tot['total'] * 100) : 0 }}%</div>
                 </div>
                 <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-900/20 dark:border-slate-700">
                     <div class="text-xs text-slate-700 uppercase dark:text-slate-300">Pasien Lama</div>
-                    <div class="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-200">{{ number_format($tot['lama']) }}</div>
+                    <div class="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-200">{{ number_format($tot['lama'], 0, ',', '.') }}</div>
                     <div class="text-[10px] text-slate-600 dark:text-slate-400">{{ $tot['total'] > 0 ? round($tot['lama'] / $tot['total'] * 100) : 0 }}%</div>
                 </div>
             </div>
@@ -174,30 +174,30 @@ new class extends Component {
                     @foreach ($this->rows as $r)
                         <tr class="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 {{ $r['total'] === 0 ? 'opacity-50' : '' }}">
                             <td class="ds-td-strong">{{ $r['periode_label'] }}</td>
-                            <td class="ds-td-strong text-right tabular-nums">{{ number_format($r['total']) }}</td>
-                            <td class="text-muted dark:text-gray-400 text-right tabular-nums">{{ number_format($r['pasien_unik']) }}</td>
-                            <td class="text-right tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($r['bpjs']) }}</td>
-                            <td class="text-right tabular-nums text-amber-700 dark:text-amber-300">{{ number_format($r['umum']) }}</td>
-                            <td class="text-right tabular-nums text-blue-700 dark:text-blue-300">{{ number_format($r['baru']) }}</td>
-                            <td class="text-right tabular-nums text-slate-700 dark:text-slate-300">{{ number_format($r['lama']) }}</td>
-                            <td class="text-right tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($r['selesai']) }}</td>
-                            <td class="text-right tabular-nums text-rose-700 dark:text-rose-300">{{ number_format($r['batal']) }}</td>
-                            <td class="text-right tabular-nums text-amber-700 dark:text-amber-300">{{ number_format($r['antrian']) }}</td>
+                            <td class="ds-td-strong text-right tabular-nums">{{ number_format($r['total'], 0, ',', '.') }}</td>
+                            <td class="text-muted dark:text-gray-400 text-right tabular-nums">{{ number_format($r['pasien_unik'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($r['bpjs'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-amber-700 dark:text-amber-300">{{ number_format($r['umum'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-blue-700 dark:text-blue-300">{{ number_format($r['baru'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-slate-700 dark:text-slate-300">{{ number_format($r['lama'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($r['selesai'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-rose-700 dark:text-rose-300">{{ number_format($r['batal'], 0, ',', '.') }}</td>
+                            <td class="text-right tabular-nums text-amber-700 dark:text-amber-300">{{ number_format($r['antrian'], 0, ',', '.') }}</td>
                         </tr>
                     @endforeach
                 </tbody>
                 <tfoot class="bg-gray-100 dark:bg-gray-800 border-t-2 border-gray-300 dark:border-gray-600">
                     <tr class="text-sm font-bold text-gray-800 dark:text-gray-100">
                         <td>TOTAL</td>
-                        <td class="text-right tabular-nums">{{ number_format($tot['total']) }}</td>
-                        <td class="px-3 py-3 text-right tabular-nums text-gray-500" title="Pasien unik global (distinct reg_no di seluruh periode)">{{ number_format($this->pasienUnikGlobal) }}*</td>
-                        <td class="text-right tabular-nums text-emerald-800 dark:text-emerald-200">{{ number_format($tot['bpjs']) }}</td>
-                        <td class="text-right tabular-nums text-amber-800 dark:text-amber-200">{{ number_format($tot['umum']) }}</td>
-                        <td class="text-right tabular-nums text-blue-800 dark:text-blue-200">{{ number_format($tot['baru']) }}</td>
-                        <td class="text-right tabular-nums text-slate-800 dark:text-slate-200">{{ number_format($tot['lama']) }}</td>
-                        <td class="text-right tabular-nums text-emerald-800 dark:text-emerald-200">{{ number_format($tot['selesai']) }}</td>
-                        <td class="text-right tabular-nums text-rose-800 dark:text-rose-200">{{ number_format($tot['batal']) }}</td>
-                        <td class="text-right tabular-nums text-amber-800 dark:text-amber-200">{{ number_format($tot['antrian']) }}</td>
+                        <td class="text-right tabular-nums">{{ number_format($tot['total'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums text-gray-500" title="Pasien unik global (distinct reg_no di seluruh periode)">{{ number_format($this->pasienUnikGlobal, 0, ',', '.') }}*</td>
+                        <td class="text-right tabular-nums text-emerald-800 dark:text-emerald-200">{{ number_format($tot['bpjs'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-amber-800 dark:text-amber-200">{{ number_format($tot['umum'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-blue-800 dark:text-blue-200">{{ number_format($tot['baru'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-slate-800 dark:text-slate-200">{{ number_format($tot['lama'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-emerald-800 dark:text-emerald-200">{{ number_format($tot['selesai'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-rose-800 dark:text-rose-200">{{ number_format($tot['batal'], 0, ',', '.') }}</td>
+                        <td class="text-right tabular-nums text-amber-800 dark:text-amber-200">{{ number_format($tot['antrian'], 0, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -246,7 +246,7 @@ new class extends Component {
                         <tr class="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
                             <td class="ds-td-strong text-muted dark:text-gray-400">{{ $i + 1 }}</td>
                             <td class="ds-td-strong">{{ $poli->poli_desc ?? '(Tanpa Poli)' }}</td>
-                            <td class="ds-td-strong text-right tabular-nums">{{ number_format($poli->total) }}</td>
+                            <td class="ds-td-strong text-right tabular-nums">{{ number_format($poli->total, 0, ',', '.') }}</td>
                             <td>
                                 <div class="flex items-center gap-2">
                                     <div class="flex-1 h-2 bg-gray-200 rounded-full dark:bg-gray-700">

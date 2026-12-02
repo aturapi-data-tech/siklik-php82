@@ -307,24 +307,24 @@ new class extends Component {
                 <div class="flex flex-wrap items-center gap-2 mt-3">
                     <span
                         class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-gray-700 bg-gray-100 rounded-full dark:bg-gray-800 dark:text-gray-300">
-                        Total <span class="font-bold">{{ number_format($stats['total']) }}</span>
+                        Total <span class="font-bold">{{ number_format($stats['total'], 0, ',', '.') }}</span>
                     </span>
                     <span
                         class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                        2xx Sukses <span class="font-bold">{{ number_format($stats['2xx']) }}</span>
+                        2xx Sukses <span class="font-bold">{{ number_format($stats['2xx'], 0, ',', '.') }}</span>
                     </span>
                     <span
                         class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-amber-800 rounded-full bg-amber-100 dark:bg-amber-900/30 dark:text-amber-300">
-                        4xx Client <span class="font-bold">{{ number_format($stats['4xx']) }}</span>
+                        4xx Client <span class="font-bold">{{ number_format($stats['4xx'], 0, ',', '.') }}</span>
                     </span>
                     <span
                         class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-red-800 bg-red-100 rounded-full dark:bg-red-900/30 dark:text-red-300">
-                        5xx Server <span class="font-bold">{{ number_format($stats['5xx']) }}</span>
+                        5xx Server <span class="font-bold">{{ number_format($stats['5xx'], 0, ',', '.') }}</span>
                     </span>
                     @if ($stats['other'] > 0)
                         <span
                             class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-gray-700 bg-gray-200 rounded-full dark:bg-gray-700 dark:text-gray-300">
-                            Lainnya <span class="font-bold">{{ number_format($stats['other']) }}</span>
+                            Lainnya <span class="font-bold">{{ number_format($stats['other'], 0, ',', '.') }}</span>
                         </span>
                     @endif
                 </div>
