@@ -40,15 +40,6 @@ new class extends Component {
     #[Locked]
     public ?string $rjNo = null;
 
-    /**
-     * Mode EMR: dipasang di EMR Anamnesa (entry berstruktur SATUSEHAT — penyakit ber-SNOMED + hubungan /
-     * onset diisi saat pelayanan). Hanya kotak keluhan penyerta, riwayat penyakit sekarang/dahulu & keluarga
-     * yang tampil (teksnya sudah ada di EMR), dan tiap Tambah/Hapus LANGSUNG disimpan — tak bergantung
-     * tombol Simpan EMR. Key JSON sama dengan layar Coding.
-     */
-    #[Locked]
-    public bool $modeEmr = false;
-
     /** Irisan yang dikoding — teks dari EMR (hanya tampil) + kodenya (diisi di sini). */
     public array $koding = [];
 
@@ -67,10 +58,9 @@ new class extends Component {
     public array $renderVersions = [];
     protected array $renderAreas = ['lov-coding-keluhan-penyerta', 'lov-coding-riwayat-sekarang', 'lov-coding-riwayat-dahulu', 'lov-coding-riwayat-keluarga', 'lov-coding-riwayat-obat'];
 
-    public function mount(?string $rjNo = null, bool $modeEmr = false): void
+    public function mount(?string $rjNo = null): void
     {
         Gate::authorize('rj.emr.codingFhir');
-        $this->modeEmr = $modeEmr;
         $this->registerAreas($this->renderAreas);
         $this->resetFormRiwayat();
         $this->resetFormKeluarga();
@@ -174,7 +164,6 @@ new class extends Component {
         } else {
             $snomedList[] = KeluhanPenyerta::barisBaru($snomedCode, (string) ($payload['display_en'] ?? ''), (string) ($payload['display_id'] ?? ''));
             $this->koding['keluhanPenyerta']['snomedList'] = $snomedList;
-            $this->simpanOtomatis();
         }
 
         $this->incrementVersion('lov-coding-keluhan-penyerta');
@@ -185,7 +174,6 @@ new class extends Component {
         if (isset($this->koding['keluhanPenyerta']['snomedList'][$index])) {
             unset($this->koding['keluhanPenyerta']['snomedList'][$index]);
             $this->koding['keluhanPenyerta']['snomedList'] = array_values($this->koding['keluhanPenyerta']['snomedList']);
-            $this->simpanOtomatis();
         }
     }
 
@@ -257,7 +245,6 @@ new class extends Component {
 
         $this->resetFormRiwayat($jenis);
         $this->incrementVersion($sekarang ? 'lov-coding-riwayat-sekarang' : 'lov-coding-riwayat-dahulu');
-        $this->simpanOtomatis();
     }
 
     public function hapusRiwayat(string $jenis, int $index): void
@@ -265,7 +252,6 @@ new class extends Component {
         if (isset($this->koding[$jenis]['snomedList'][$index])) {
             unset($this->koding[$jenis]['snomedList'][$index]);
             $this->koding[$jenis]['snomedList'] = array_values($this->koding[$jenis]['snomedList']);
-            $this->simpanOtomatis();
         }
     }
 
@@ -308,7 +294,6 @@ new class extends Component {
 
         $this->resetFormKeluarga();
         $this->incrementVersion('lov-coding-riwayat-keluarga');
-        $this->simpanOtomatis();
     }
 
     public function hapusKeluarga(int $index): void
@@ -316,7 +301,6 @@ new class extends Component {
         if (isset($this->koding['keluarga']['snomedList'][$index])) {
             unset($this->koding['keluarga']['snomedList'][$index]);
             $this->koding['keluarga']['snomedList'] = array_values($this->koding['keluarga']['snomedList']);
-            $this->simpanOtomatis();
         }
     }
 
@@ -397,31 +381,6 @@ new class extends Component {
             ['koding.keluhanPenyerta.teks' => 'Keterangan Keluhan Penyerta'],
         );
 
-        $this->tulisKoding();
-    }
-
-    /** Mode EMR: daftar kode berubah (Tambah/Hapus/pilih) → langsung ditulis, tanpa toast sukses. */
-    private function simpanOtomatis(): void
-    {
-        if (!$this->modeEmr || empty($this->rjNo)) {
-            return;
-        }
-        Gate::authorize('rj.emr.codingFhir');
-        $this->tulisKoding(true);
-    }
-
-    /** Mode EMR: keterangan keluhan penyerta disimpan saat kolomnya ditinggalkan (wire:model.blur). */
-    public function updatedKodingKeluhanPenyertaTeks(): void
-    {
-        $this->simpanOtomatis();
-    }
-
-    /**
-     * Tulis kode di atas data segar (row lock). Teks klinis EMR tak ditulis — kecuali teks keluhan
-     * penyerta, yang memang tak punya tempat di form EMR siklik. Boleh walau EMR terkunci.
-     */
-    private function tulisKoding(bool $diam = false): void
-    {
         try {
             DB::transaction(function () {
                 $this->lockRJRow($this->rjNo);
@@ -455,9 +414,7 @@ new class extends Component {
                     . ', riwayat pengobatan ' . count($data['anamnesa']['riwayatPengobatan']['obatList']) . ' obat', 'MR');
             });
 
-            if (!$diam) {
-                $this->dispatch('toast', type: 'success', message: 'Coding SATUSEHAT tersimpan.');
-            }
+            $this->dispatch('toast', type: 'success', message: 'Coding SATUSEHAT tersimpan.');
             $this->dispatch('rj-satu-sehat.refresh', rjNo: (string) $this->rjNo);
         } catch (\Throwable $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal menyimpan coding: ' . $e->getMessage());
@@ -466,14 +423,6 @@ new class extends Component {
 };
 ?>
 
-@if ($modeEmr)
-    {{-- EMR Anamnesa: entry berstruktur SATUSEHAT (tersimpan otomatis tiap Tambah/Hapus). --}}
-    <div class="space-y-3">
-        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.keluhan')
-        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.riwayat-penyakit')
-        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.riwayat-keluarga')
-    </div>
-@else
 <x-border-form title="Anamnesa">
     <div class="space-y-3">
         @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.keluhan')
@@ -484,4 +433,3 @@ new class extends Component {
         @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.status-psikologis')
     </div>
 </x-border-form>
-@endif

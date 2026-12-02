@@ -1,16 +1,14 @@
 {{-- Partial coding-anamnesa-rj — mewarisi VARIABEL induk, BUKAN import: kelas dipanggil lewat @use. --}}
 @use('App\Support\KeluhanPenyerta')
 {{-- Keluhan Utama — di siklik teks & kode SNOMED-nya diisi di EMR Anamnesa: baca saja. --}}
-@unless ($modeEmr)
 <x-satu-sehat.baris-baca label="Keluhan Utama" :isi="$bacaEmr['keluhanUtama'] ?? ''" :kode="$bacaEmr['keluhanUtamaKode'] ?? null" />
-@endunless
 
 {{-- Keluhan Penyerta (daftar kode). Form EMR siklik tak punya teksnya → keterangan opsional diisi di sini. --}}
 <div>
-    <x-satu-sehat.kotak-coding :awalan="!$modeEmr" judul="Keluhan Penyerta (3b, boleh lebih dari satu)">
+    <x-satu-sehat.kotak-coding judul="Keluhan Penyerta (3b, boleh lebih dari satu)">
         <div>
             <x-input-label value="Keterangan Keluhan Penyerta (opsional)" />
-            <x-text-input wire:model.blur="koding.keluhanPenyerta.teks" maxlength="1000"
+            <x-text-input wire:model="koding.keluhanPenyerta.teks" maxlength="1000"
                 placeholder="mis. mual sejak 2 hari, pusing berputar"
                 :error="$errors->has('koding.keluhanPenyerta.teks')" class="w-full mt-1" />
             <x-input-error :messages="$errors->get('koding.keluhanPenyerta.teks')" class="mt-1" />
