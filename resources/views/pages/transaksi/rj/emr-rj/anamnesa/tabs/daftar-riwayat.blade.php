@@ -21,7 +21,7 @@
 <x-border-form :title="$judulFrame" :collapsible="true" padding="p-3" :open="count($daftarRiwayat) > 0 || ($jenis === 'dahulu' && $teksCatatan !== '')"
     wire:key="frame-riwayat-{{ $jenis }}">
 <div class="space-y-2">
-    <p class="text-sm text-gray-500 dark:text-gray-400">{{ $petunjuk }} Kode SATUSEHAT diisi di Coding SATUSEHAT.</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ $petunjuk }}</p>
     @unless ($isFormLocked)
         {{-- Isian satu baris: [Hubungan] Penyakit | Mulai/Usia/Keterangan | Tambah --}}
         <div class="flex items-end gap-2">
@@ -80,15 +80,12 @@
             </thead>
             <tbody>
                 @forelse ($daftarRiwayat as $baris)
-                    @php $sudahDikode = collect($kodeRiwayat)->contains(fn($k) => ($k['idEmr'] ?? '') === ($baris['id'] ?? '')); @endphp
                     <tr wire:key="riwayat-{{ $jenis }}-{{ $baris['id'] ?? $loop->index }}">
                         @if ($jenis === 'keluarga')
                             <td>{{ \App\Support\RiwayatPenyakitKeluarga::labelHubungan($baris['hubungan'] ?? null) }}</td>
                         @endif
                         <td class="ds-td-strong">
                             {{ $baris['penyakit'] ?? '-' }}
-                            <div class="text-[11px] font-normal {{ $sudahDikode ? 'text-brand-green' : 'text-gray-400' }}">
-                                {{ $sudahDikode ? '✓ sudah dikode SATUSEHAT' : 'belum dikode' }}</div>
                         </td>
                         <td>{{ $jenis === 'keluarga' ? ($baris['keterangan'] ?: '-') : (['sekarang' => $baris['tglMulai'] ?? '', 'dahulu' => filled($baris['usiaTahun'] ?? null) ? $baris['usiaTahun'] . ' th' : ''][$jenis] ?: '-') }}</td>
                         <td class="ds-c">

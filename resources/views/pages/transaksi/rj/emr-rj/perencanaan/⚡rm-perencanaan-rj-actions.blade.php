@@ -539,15 +539,15 @@ new class extends Component {
                             {{-- TAB NAVIGATION --}}
                             <x-scrollable-tabs class="w-full px-2 mb-2 border-b border-gray-200 dark:border-gray-700">
                                 <ul
-                                    class="flex flex-nowrap whitespace-nowrap w-full -mb-px text-xs font-medium text-center text-gray-500 dark:text-gray-400">
+                                    class="flex flex-nowrap whitespace-nowrap w-full gap-1 -mb-px text-sm font-medium text-center text-gray-500 dark:text-gray-400">
 
                                     {{-- PETUGAS MEDIS TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['perencanaan']['pengkajianMedisTab'] ?? 'Petugas Medis' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab = '{{ $dataDaftarPoliRJ['perencanaan']['pengkajianMedisTab'] ?? 'Petugas Medis' }}'">
                                             {{ $dataDaftarPoliRJ['perencanaan']['pengkajianMedisTab'] ?? 'Petugas Medis' }}
                                         </label>
@@ -556,10 +556,10 @@ new class extends Component {
                                     {{-- TINDAK LANJUT TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['perencanaan']['tindakLanjutTab'] ?? 'Tindak Lanjut' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab = '{{ $dataDaftarPoliRJ['perencanaan']['tindakLanjutTab'] ?? 'Tindak Lanjut' }}'">
                                             {{ $dataDaftarPoliRJ['perencanaan']['tindakLanjutTab'] ?? 'Tindak Lanjut' }}
                                         </label>
@@ -568,9 +568,9 @@ new class extends Component {
                                     {{-- TERAPI TAB --}}
                                     {{-- <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['perencanaan']['terapiTab'] ?? 'Terapi' }}'
-                                                ? 'text-primary border-primary bg-gray-100' : ''"
+                                                ? 'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab = '{{ $dataDaftarPoliRJ['perencanaan']['terapiTab'] ?? 'Terapi' }}'">
                                             {{ $dataDaftarPoliRJ['perencanaan']['terapiTab'] ?? 'Terapi' }}
                                         </label>
@@ -579,9 +579,9 @@ new class extends Component {
                                     {{-- DISCHARGE PLANNING TAB --}}
                                     {{-- <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['perencanaan']['dischargePlanningTab'] ?? 'Discharge Planning' }}'
-                                                ? 'text-primary border-primary bg-gray-100' : ''"
+                                                ? 'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab = '{{ $dataDaftarPoliRJ['perencanaan']['dischargePlanningTab'] ?? 'Discharge Planning' }}'">
                                             {{ $dataDaftarPoliRJ['perencanaan']['dischargePlanningTab'] ?? 'Discharge Planning' }}
                                         </label>

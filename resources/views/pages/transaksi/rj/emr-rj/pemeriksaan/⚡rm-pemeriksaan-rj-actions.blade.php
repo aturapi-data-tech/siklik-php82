@@ -567,6 +567,10 @@ new class extends Component {
         }
 
         if (auth()->user()->hasRole('Perawat')) {
+            if ($pesanPetugas = \App\Support\PetugasLogin::pesanBelumLengkap()) {
+                $this->dispatch('toast', type: 'error', message: $pesanPetugas);
+                return;
+            }
             $this->dataDaftarPoliRJ['pemeriksaan']['tandaVital']['perawatPemeriksa'] = auth()->user()->myuser_name;
             $this->dataDaftarPoliRJ['pemeriksaan']['tandaVital']['perawatPemeriksaCode'] = auth()->user()->myuser_code;
             $this->incrementVersion('modal-pemeriksaan-rj');
@@ -690,15 +694,15 @@ new class extends Component {
                                     {{-- TAB NAVIGATION --}}
                                     <x-scrollable-tabs class="w-full px-2 mb-2 border-b border-gray-200 dark:border-gray-700">
                                         <ul
-                                            class="flex flex-nowrap whitespace-nowrap w-full -mb-px text-xs font-medium text-center text-gray-500 dark:text-gray-400">
+                                            class="flex flex-nowrap whitespace-nowrap w-full gap-1 -mb-px text-sm font-medium text-center text-gray-500 dark:text-gray-400">
 
                                             {{-- UMUM --}}
                                             <li class="mr-2">
                                                 <label
-                                                    class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                                    class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                                     :class="activeTab === '{{ $dataDaftarPoliRJ['pemeriksaan']['umumTab'] ?? 'Umum' }}'
                                                         ?
-                                                        'text-primary border-primary bg-gray-100' : ''"
+                                                        'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                                     @click="activeTab = '{{ $dataDaftarPoliRJ['pemeriksaan']['umumTab'] ?? 'Umum' }}'">
                                                     {{ $dataDaftarPoliRJ['pemeriksaan']['umumTab'] ?? 'Umum' }}
                                                 </label>
@@ -707,9 +711,9 @@ new class extends Component {
                                             {{-- ANATOMI --}}
                                             <li class="mr-2">
                                                 <label
-                                                    class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                                    class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                                     :class="activeTab === 'Anatomi' ?
-                                                        'text-primary border-primary bg-gray-100' : ''"
+                                                        'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                                     @click="activeTab = 'Anatomi'">
                                                     Anatomi
                                                 </label>
@@ -718,9 +722,9 @@ new class extends Component {
                                             {{-- PELAYANAN PENUNJANG --}}
                                             <li class="mr-2">
                                                 <label
-                                                    class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                                    class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                                     :class="activeTab === 'PenunjangHasil' ?
-                                                        'text-primary border-primary bg-gray-100' : ''"
+                                                        'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                                     @click="activeTab = 'PenunjangHasil'">
                                                     Pelayanan Penunjang
                                                 </label>
@@ -729,9 +733,9 @@ new class extends Component {
                                             {{-- UPLOAD PENUNJANG --}}
                                             <li class="mr-2">
                                                 <label
-                                                    class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                                    class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                                     :class="activeTab === 'UploadPenunjangHasil' ?
-                                                        'text-primary border-primary bg-gray-100' : ''"
+                                                        'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                                     @click="activeTab = 'UploadPenunjangHasil'">
                                                     Upload Penunjang
                                                 </label>
@@ -740,7 +744,7 @@ new class extends Component {
                                             {{-- HASIL PENUNJANG (semua kunjungan) --}}
                                             <li class="mr-2">
                                                 <label
-                                                    class="inline-flex items-center gap-2 px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300 dark:hover:text-gray-300"
+                                                    class="inline-flex items-center gap-2 px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                                     :class="activeTab === 'HasilPenunjang' ?
                                                         'text-primary border-primary bg-gray-100 dark:bg-gray-800' : ''"
                                                     @click="activeTab = 'HasilPenunjang'">

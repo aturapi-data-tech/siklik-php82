@@ -540,6 +540,10 @@ new class extends Component {
         }
 
         if (auth()->user()->hasRole('Perawat')) {
+            if ($pesanPetugas = \App\Support\PetugasLogin::pesanBelumLengkap()) {
+                $this->dispatch('toast', type: 'error', message: $pesanPetugas);
+                return;
+            }
             $this->dataDaftarPoliRJ['anamnesa']['pengkajianPerawatan']['perawatPenerima'] = auth()->user()->myuser_name;
             $this->dataDaftarPoliRJ['anamnesa']['pengkajianPerawatan']['perawatPenerimaCode'] = auth()->user()->myuser_code;
 
@@ -952,6 +956,34 @@ new class extends Component {
             $anamnesaForm['riwayatPengobatan']['obatList'] = array_values((array) $anamnesaDb['riwayatPengobatan']['obatList']);
         }
 
+        // Kode SNOMED keluhan utama — milik layar Coding (2 Des 2026: tak lagi dipilih di EMR).
+        foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
+            if (array_key_exists($kunci, $anamnesaDb['keluhanUtama'] ?? [])) {
+                $anamnesaForm['keluhanUtama'][$kunci] = $anamnesaDb['keluhanUtama'][$kunci];
+            }
+        }
+
+        // Alergi "Ya": kode zat milik Coding, TAPI menempel pada teksnya (pola sirus) — teks diganti perawat =
+        // kode lama tak berlaku, kecuali teks baru itu prefill master pasien (kodenya ikut terbawa saat dibuka).
+        // "Tidak": 716186003 dipasang otomatis oleh AlergiSnomed::normalisasi — form dipakai apa adanya.
+        $alergiForm = $anamnesaForm['alergi'] ?? [];
+        if (($alergiForm['adaAlergi'] ?? '') === 'Ya') {
+            $alergiDb = AlergiSnomed::normalisasi($anamnesaDb['alergi'] ?? []);
+            $teksForm = trim((string) ($alergiForm['alergi'] ?? ''));
+            $teksSama = ($alergiDb['adaAlergi'] ?? '') === 'Ya' && trim((string) ($alergiDb['alergi'] ?? '')) === $teksForm;
+            $teksMaster = trim((string) ($this->findDataMasterPasien($this->dataDaftarPoliRJ['regNo'] ?? '')['pasien']['alergi'] ?? ''));
+
+            $sumberKode = match (true) {
+                $teksSama && filled($alergiDb['snomedCode'] ?? '') => $alergiDb,
+                $teksSama, $teksForm !== '' && $teksForm === $teksMaster => $alergiForm,
+                default => [],
+            };
+            foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
+                $alergiForm[$kunci] = (string) ($sumberKode[$kunci] ?? '');
+            }
+            $anamnesaForm['alergi'] = $alergiForm;
+        }
+
         return $anamnesaForm;
     }
 };
@@ -973,15 +1005,15 @@ new class extends Component {
                             {{-- TAB NAVIGATION --}}
                             <x-scrollable-tabs class="w-full px-2 mb-2 border-b border-gray-200 dark:border-gray-700">
                                 <ul
-                                    class="flex flex-nowrap whitespace-nowrap w-full -mb-px text-xs font-medium text-center text-gray-500 dark:text-gray-400">
+                                    class="flex flex-nowrap whitespace-nowrap w-full gap-1 -mb-px text-sm font-medium text-center text-gray-500 dark:text-gray-400">
 
                                     {{-- PENGKAJIAN PERAWATAN TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['anamnesa']['pengkajianPerawatanTab'] ?? 'Pengkajian' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab ='{{ $dataDaftarPoliRJ['anamnesa']['pengkajianPerawatanTab'] ?? 'Pengkajian' }}'">
                                             {{ $dataDaftarPoliRJ['anamnesa']['pengkajianPerawatanTab'] ?? 'Pengkajian' }}
                                         </label>
@@ -990,10 +1022,10 @@ new class extends Component {
                                     {{-- STATUS PSIKOLOGIS TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['anamnesa']['statusPsikologisTab'] ?? 'Status Psikologis' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab ='{{ $dataDaftarPoliRJ['anamnesa']['statusPsikologisTab'] ?? 'Status Psikologis' }}'">
                                             {{ $dataDaftarPoliRJ['anamnesa']['statusPsikologisTab'] ?? 'Status Psikologis' }}
                                         </label>
@@ -1002,10 +1034,10 @@ new class extends Component {
                                     {{-- BATUK TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['anamnesa']['batukTab'] ?? 'Screening Batuk' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab ='{{ $dataDaftarPoliRJ['anamnesa']['batukTab'] ?? 'Screening Batuk' }}'">
                                             {{ $dataDaftarPoliRJ['anamnesa']['batukTab'] ?? 'Screening Batuk' }}
                                         </label>
@@ -1014,10 +1046,10 @@ new class extends Component {
                                     {{-- REKONSILIASI OBAT TAB --}}
                                     <li class="mr-2">
                                         <label
-                                            class="inline-block px-4 py-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
+                                            class="inline-block px-3 py-2 border border-b-0 rounded-t-lg cursor-pointer transition-colors"
                                             :class="activeTab === '{{ $dataDaftarPoliRJ['anamnesa']['rekonsiliasiObatTab'] ?? 'Rekonsiliasi Obat' }}'
                                                 ?
-                                                'text-primary border-primary bg-gray-100' : ''"
+                                                'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'"
                                             @click="activeTab ='{{ $dataDaftarPoliRJ['anamnesa']['rekonsiliasiObatTab'] ?? 'Rekonsiliasi Obat' }}'">
                                             {{ $dataDaftarPoliRJ['anamnesa']['rekonsiliasiObatTab'] ?? 'Rekonsiliasi Obat' }}
                                         </label>

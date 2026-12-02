@@ -18,9 +18,15 @@
                 <x-select-input wire:model.live="dataDaftarPoliRJ.pemeriksaan.tandaVital.tingkatKesadaran"
                     :error="$errors->has('dataDaftarPoliRJ.pemeriksaan.tandaVital.tingkatKesadaran')" :disabled="$isFormLocked" class="w-full mt-1">
                     <option value="">-- Pilih Tingkat Kesadaran --</option>
-                    @foreach ($dataDaftarPoliRJ['pemeriksaan']['tandaVital']['tingkatKesadaranOptions'] ?? [] as $option)
-                        <option value="{{ $option['tingkatKesadaran'] }}">{{ $option['tingkatKesadaran'] }}</option>
+                    {{-- Referensi Kesadaran BPJS PCare (kode 01–04) — dikirim apa adanya ke PCare (kdSadar). --}}
+                    @foreach (\App\Support\Terminologi\KesadaranPcare::PILIHAN as $kodeSadar => $labelSadar)
+                        <option value="{{ $kodeSadar }}">{{ $labelSadar }}</option>
                     @endforeach
+                    {{-- Kunjungan lama berisi teks AVPU: tetap tampil supaya nilainya tidak hilang saat dibuka. --}}
+                    @php $kesadaranLama = (string) ($dataDaftarPoliRJ['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? ''); @endphp
+                    @if ($kesadaranLama !== '' && !isset(\App\Support\Terminologi\KesadaranPcare::PILIHAN[$kesadaranLama]))
+                        <option value="{{ $kesadaranLama }}">{{ $kesadaranLama }} (isian lama — pilih ulang)</option>
+                    @endif
                 </x-select-input>
                 <x-input-error :messages="$errors->get('dataDaftarPoliRJ.pemeriksaan.tandaVital.tingkatKesadaran')" class="mt-1" />
             </div>

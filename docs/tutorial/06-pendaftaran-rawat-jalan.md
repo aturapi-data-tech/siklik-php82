@@ -197,4 +197,4 @@ Kunjungan Batal tidak ikut tagihan, antrean, maupun laporan keuangan.
 
 ---
 
-Berikutnya: Bagian 7 — Pemeriksaan Perawat *(segera)*.
+Berikutnya: [Bagian 7 — Pemeriksaan Perawat](07-pemeriksaan-perawat.md)

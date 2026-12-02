@@ -166,7 +166,7 @@ new class extends Component {
                 'riwayatPenyakit' => (string) ($dataRJ['anamnesa']['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] ?? ''),
                 'alergi' => (string) ($dataRJ['anamnesa']['alergi']['alergi'] ?? ''),
                 'keadaanUmum' => (string) ($tandaVital['keadaanUmum'] ?? ''),
-                'kesadaran' => (string) ($tandaVital['tingkatKesadaran'] ?? ''),
+                'kesadaran' => \App\Support\Terminologi\KesadaranPcare::label($tandaVital['tingkatKesadaran'] ?? ''),
                 'ttv' => [
                     'tensi' => $sistolik !== '' || $distolik !== '' ? trim($sistolik . '/' . $distolik) . ' mmHg' : '',
                     'nadi' => $this->satuan($tandaVital['frekuensiNadi'] ?? '', 'x/mnt'),

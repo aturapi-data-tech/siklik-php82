@@ -25,6 +25,7 @@ use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
 use App\Support\KeluhanPenyerta;
@@ -35,7 +36,7 @@ use App\Support\Terminologi\AlergiSnomed;
 use App\Support\Terminologi\StatusPsikologisMap;
 
 new class extends Component {
-    use EmrRJTrait, WithRenderVersioningTrait, WithValidationToastTrait;
+    use EmrRJTrait, MasterPasienTrait, WithRenderVersioningTrait, WithValidationToastTrait;
 
     #[Locked]
     public ?string $rjNo = null;
@@ -112,8 +113,8 @@ new class extends Component {
                 ? (((string) ($alergi['alergi'] ?? '')) ?: 'Ada (belum dirinci)')
                 : (($alergi['adaAlergi'] ?? '') === 'Tidak' ? 'Tidak ada alergi' : ''),
             'alergiKode' => $kodeAlergi !== ''
-                ? 'SNOMED ' . $kodeAlergi . ' · ' . (($alergi['snomedDisplayEn'] ?? '') ?: ($alergi['snomedDisplayId'] ?? '')) . ' (dikode di EMR Anamnesa)'
-                : 'belum ada kode SNOMED — diisi di EMR Anamnesa',
+                ? 'SNOMED ' . $kodeAlergi . ' · ' . (($alergi['snomedDisplayEn'] ?? '') ?: ($alergi['snomedDisplayId'] ?? '')) . ' (otomatis dari jawaban "Tidak" di EMR)'
+                : 'Ada Alergi? belum dijawab di EMR',
             'rekonsiliasiObat' => collect((array) ($anamnesa['rekonsiliasiObat'] ?? []))
                 ->map(fn($obat) => trim(implode(' · ', array_filter([
                     trim((string) ($obat['namaObat'] ?? '')), trim((string) ($obat['dosis'] ?? '')), trim((string) ($obat['rute'] ?? '')),
@@ -149,7 +150,73 @@ new class extends Component {
                 'teks' => (string) ($anamnesa['riwayatPengobatan']['riwayatPengobatan'] ?? ''),
                 'obatList' => array_values((array) ($anamnesa['riwayatPengobatan']['obatList'] ?? [])),
             ],
+            // Keluhan utama & zat alergi: dikode DI SINI sejak 2 Des 2026 (dulu di EMR Anamnesa).
+            'keluhanUtama' => [
+                'teks' => (string) ($keluhanUtama['keluhanUtama'] ?? ''),
+                'snomedCode' => $kodeKeluhanUtama,
+                'snomedDisplayEn' => (string) ($keluhanUtama['snomedDisplayEn'] ?? ''),
+                'snomedDisplayId' => (string) ($keluhanUtama['snomedDisplayId'] ?? ''),
+            ],
+            'alergi' => [
+                'adaAlergi' => (string) ($alergi['adaAlergi'] ?? ''),
+                'teks' => (string) ($alergi['alergi'] ?? ''),
+                'snomedCode' => $kodeAlergi,
+                'snomedDisplayEn' => (string) ($alergi['snomedDisplayEn'] ?? ''),
+                'snomedDisplayId' => (string) ($alergi['snomedDisplayId'] ?? ''),
+            ],
         ];
+    }
+
+    /* ── Keluhan Utama (3a) & zat alergi (4): satu kode, pilih di LOV ── */
+    #[On('lov.selected.codingKeluhanUtamaSnomed')]
+    public function onKeluhanUtamaSelected(string $target, array $payload): void
+    {
+        $this->isiKodeTunggal('keluhanUtama', $payload);
+    }
+
+    #[On('lov.cleared.codingKeluhanUtamaSnomed')]
+    public function onKeluhanUtamaCleared(string $target): void
+    {
+        $this->isiKodeTunggal('keluhanUtama', []);
+    }
+
+    #[On('lov.selected.codingAlergiSnomed')]
+    public function onAlergiSelected(string $target, array $payload): void
+    {
+        $this->isiKodeTunggal('alergi', $payload);
+    }
+
+    #[On('lov.cleared.codingAlergiSnomed')]
+    public function onAlergiCleared(string $target): void
+    {
+        $this->isiKodeTunggal('alergi', []);
+    }
+
+    /**
+     * Kode zat alergi ikut ke master pasien (dipakai prefill kunjungan berikutnya) — HANYA bila teks alergi di
+     * master sama dengan yang dikode, supaya kode tak menempel ke teks alergi lain (skill master-pasien).
+     */
+    private function sinkronKodeAlergiMaster(string $regNo, string $teks, array $alergi): void
+    {
+        if ($regNo === '' || $teks === '') {
+            return;
+        }
+        $pasien = $this->findDataMasterPasien($regNo);
+        if (trim((string) ($pasien['pasien']['alergi'] ?? '')) !== $teks) {
+            return;
+        }
+        $pasien['pasien']['alergiSnomedCode'] = (string) ($alergi['snomedCode'] ?? '');
+        $pasien['pasien']['alergiSnomedDisplayEn'] = (string) ($alergi['snomedDisplayEn'] ?? '');
+        $pasien['pasien']['alergiSnomedDisplayId'] = (string) ($alergi['snomedDisplayId'] ?? '');
+        $pasien['pasien']['regNo'] = $regNo;
+        $this->updateJsonMasterPasien($regNo, $pasien);
+    }
+
+    private function isiKodeTunggal(string $bagian, array $payload): void
+    {
+        $this->koding[$bagian]['snomedCode'] = (string) ($payload['snomed_code'] ?? '');
+        $this->koding[$bagian]['snomedDisplayEn'] = (string) ($payload['display_en'] ?? '');
+        $this->koding[$bagian]['snomedDisplayId'] = (string) ($payload['display_id'] ?? '');
     }
 
     /* ── Keluhan Penyerta: daftar kode — pilih di LOV = langsung masuk tabel ── */
@@ -436,6 +503,24 @@ new class extends Component {
                 $data['anamnesa']['riwayatPenyakitKeluarga']['snomedList'] = array_values($this->koding['keluarga']['snomedList'] ?? []);
                 $data['anamnesa']['riwayatPengobatan'] = (array) ($data['anamnesa']['riwayatPengobatan'] ?? []);
                 $data['anamnesa']['riwayatPengobatan']['obatList'] = array_values($this->koding['pengobatan']['obatList'] ?? []);
+
+                // Kode keluhan utama.
+                $data['anamnesa']['keluhanUtama'] = (array) ($data['anamnesa']['keluhanUtama'] ?? []);
+                foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
+                    $data['anamnesa']['keluhanUtama'][$kunci] = (string) ($this->koding['keluhanUtama'][$kunci] ?? '');
+                }
+
+                // Kode zat alergi — hanya bila "Ya" dan teks alergi di DB masih sama dengan yang dikode
+                // (perawat bisa mengganti teks sesudah layar ini dibuka). Master pasien ikut bila teksnya sama.
+                $alergiDb = AlergiSnomed::normalisasi((array) ($data['anamnesa']['alergi'] ?? []));
+                $teksDikode = trim((string) ($this->koding['alergi']['teks'] ?? ''));
+                if (($alergiDb['adaAlergi'] ?? '') === 'Ya' && trim((string) ($alergiDb['alergi'] ?? '')) === $teksDikode) {
+                    foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
+                        $alergiDb[$kunci] = (string) ($this->koding['alergi'][$kunci] ?? '');
+                    }
+                    $data['anamnesa']['alergi'] = [...(array) ($data['anamnesa']['alergi'] ?? []), ...$alergiDb];
+                    $this->sinkronKodeAlergiMaster((string) ($data['regNo'] ?? ''), $teksDikode, $alergiDb);
+                }
 
                 $this->updateJsonRJ((int) $this->rjNo, $data);
                 $this->muatDariDokumen($data);

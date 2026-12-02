@@ -46,8 +46,9 @@ final class EmrPcare
             'heartRate' => self::angka($tv['frekuensiNadi'] ?? null, $lama['nadi'] ?? null),
             'respRate' => self::angka($tv['frekuensiNafas'] ?? null, $lama['rr'] ?? ($lama['respirasi'] ?? null)),
             'suhu' => self::desimal($tv['suhu'] ?? ($lama['suhu'] ?? null)),
-            // Kode Kesadaran BPJS 2 digit ('01' Compos mentis ...). Nilai teks/kosong → '01'.
-            'kdSadar' => preg_match('/^\d{2}$/', $kdSadar) ? $kdSadar : '01',
+            // Kode Kesadaran BPJS 2 digit ('01' Compos mentis ... '04' Coma). Teks AVPU lama dipetakan
+            // (KesadaranPcare); kosong / tak terpetakan (gelisah, bingung) → '01' seperti sebelumnya.
+            'kdSadar' => \App\Support\Terminologi\KesadaranPcare::kode($kdSadar) ?? (preg_match('/^\d{2}$/', $kdSadar) ? $kdSadar : '01'),
             'beratBadan' => self::angka($nutrisi['bb'] ?? null, $lama['beratBadan'] ?? null),
             'tinggiBadan' => self::angka($nutrisi['tb'] ?? null, $lama['tinggiBadan'] ?? null),
             'lingkarPerut' => self::angka($nutrisi['liPerut'] ?? null, $lama['lingkarPerut'] ?? null),

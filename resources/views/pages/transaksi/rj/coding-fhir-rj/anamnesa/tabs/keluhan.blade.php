@@ -1,7 +1,16 @@
 {{-- Partial coding-anamnesa-rj — mewarisi VARIABEL induk, BUKAN import: kelas dipanggil lewat @use. --}}
 @use('App\Support\KeluhanPenyerta')
-{{-- Keluhan Utama — di siklik teks & kode SNOMED-nya diisi di EMR Anamnesa: baca saja. --}}
-<x-satu-sehat.baris-baca label="Keluhan Utama" :isi="$bacaEmr['keluhanUtama'] ?? ''" :kode="$bacaEmr['keluhanUtamaKode'] ?? null" />
+{{-- Keluhan Utama — teks dari EMR (baca saja), kode SNOMED dipilih DI SINI (wajib untuk Satu Sehat 3a). --}}
+<div>
+    <x-satu-sehat.baris-baca label="Keluhan Utama" :isi="$bacaEmr['keluhanUtama'] ?? ''" />
+    <x-satu-sehat.kotak-coding judul="Keluhan Utama (3a, wajib)">
+        <livewire:lov.snomed.lov-snomed target="codingKeluhanUtamaSnomed"
+            label="Kode SNOMED" valueSet="condition-code"
+            placeholder="Ketik keluhan (Indonesia / Inggris), mis. demam / fever..."
+            :initialSnomedCode="$koding['keluhanUtama']['snomedCode'] ?: null"
+            wire:key="coding-ku-{{ $rjNo }}" />
+    </x-satu-sehat.kotak-coding>
+</div>
 
 {{-- Keluhan Penyerta (daftar kode). Form EMR siklik tak punya teksnya → keterangan opsional diisi di sini. --}}
 <div>

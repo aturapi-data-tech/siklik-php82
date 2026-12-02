@@ -289,7 +289,7 @@
                 {{ $txn['pemeriksaan']['tandaVital']['keadaanUmum'] ?? 'BAIK' }}
                 &nbsp;/&nbsp;
                 <span class="font-bold">Tingkat Kesadaran :</span>
-                {{ $txn['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? '-' }}
+                {{ \App\Support\Terminologi\KesadaranPcare::label($txn['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? '') ?: '-' }}
             </td>
         </tr>
 

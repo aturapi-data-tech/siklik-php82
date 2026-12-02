@@ -481,7 +481,7 @@ new class extends Component {
                             {{ $txn['pemeriksaan']['tandaVital']['keadaanUmum'] ?? 'BAIK' }}
                             &nbsp;/&nbsp;
                             <span
-                                class="font-medium">{{ $txn['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? '-' }}</span>
+                                class="font-medium">{{ \App\Support\Terminologi\KesadaranPcare::label($txn['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? '') ?: '-' }}</span>
                         </p>
                     </x-border-form>
 

@@ -36,23 +36,11 @@
                 <x-input-error :messages="$errors->get('dataDaftarPoliRJ.anamnesa.alergi.alergi')" class="mt-1" />
             </div>
 
-            {{-- SNOMED CT — ZAT penyebab alergi (untuk Satu Sehat). Hanya relevan saat "Ya". --}}
-            <div>
-                <livewire:lov.snomed.lov-snomed
-                    target="alergiSnomed"
-                    label="Kode SNOMED Zat Penyebab Alergi (Satu Sehat)"
-                    placeholder="Ketik nama zat / obat penyebab..."
-                    valueSet="substance-code"
-                    :initialSnomedCode="$dataDaftarPoliRJ['anamnesa']['alergi']['snomedCode'] ?? null"
-                    :disabled="$isFormLocked"
-                    wire:key="lov-snomed-alergi-{{ $rjNo ?? 'new' }}-{{ $renderVersions['modal-anamnesa-rj'] ?? 0 }}"
-                />
-            </div>
+            {{-- Kode SNOMED zat penyebab alergi diisi di layar Coding SATUSEHAT. --}}
         @else
-            <div class="text-xs text-gray-500 dark:text-gray-400">
-                Terekam sebagai <span class="font-semibold text-gray-800 dark:text-gray-100">Tidak ada alergi</span>
-                <span class="font-mono text-[10px] text-gray-400">716186003</span> untuk Satu Sehat, dan alergi
-                makanan/udara/obat <span class="font-semibold text-gray-800 dark:text-gray-100">00 — Tidak Ada</span> untuk BPJS.
+            <div class="text-sm text-gray-500 dark:text-gray-400">
+                Tercatat <span class="font-semibold text-gray-800 dark:text-gray-100">Tidak ada alergi</span>
+                (alergi makanan/udara/obat untuk BPJS: <span class="font-semibold text-gray-800 dark:text-gray-100">00 — Tidak Ada</span>).
             </div>
         @endif
 
