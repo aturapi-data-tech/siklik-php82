@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *   non-medis : RCV  SKTXN_RCVHDRNONS×RCVDTLNONS  rcv_status bukan A/F → masuk qty (per baris detail)
  *               Seragam dengan medis sejak 2026-12-02 (keputusan user): hanya nota yang SUDAH DIPOSTING (H/L).
  *               View lama SKVIEW_IOSTOCKWHSNON ikut menghitung Daftar Tunggu (A) — view ikut diperbaiki
- *               (database/sql/create_kartu_stock_non_medis.sql).
+ *               (database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)).
  *               KLR  SKTXN_KELUARHDRNONS×KELUARDTLNONS keluar_status 'L' → keluar qty (pengeluaran ke ruangan,
  *               2026-12-02; view lama tidak mengenalnya).
  *               SO   SKTXN_SOWHSNON → masuk so_d / keluar so_k
@@ -71,7 +71,7 @@ final class MutasiStok
                     'where' => "h.rcv_no = d.rcv_no AND h.rcv_status NOT IN ('A','F')",
                     'produk' => 'd.product_id', 'tgl' => 'h.rcv_date', 'no' => 'h.rcv_no',
                     'masuk' => 'NVL(d.qty,0)', 'keluar' => '0', 'grup' => false],
-                // Pengeluaran ke ruangan (2026-12-02, database/sql/2026_12_02_ruangan_pengeluaran_non_medis.sql).
+                // Pengeluaran ke ruangan (2026-12-02, database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4f)).
                 ['status' => 'KLR', 'from' => 'sktxn_keluardtlnons d, sktxn_keluarhdrnons h',
                     'where' => "h.keluar_no = d.keluar_no AND h.keluar_status = 'L'",
                     'produk' => 'd.product_id', 'tgl' => 'h.keluar_date', 'no' => 'h.keluar_no',

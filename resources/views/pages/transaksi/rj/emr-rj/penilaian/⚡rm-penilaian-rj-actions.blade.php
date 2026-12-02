@@ -45,7 +45,7 @@ new class extends Component {
         $default = $this->getDefaultPenilaian();
         $current = $this->dataDaftarPoliRJ['penilaian'] ?? [];
         // Record lama siklik-lite (objek assoc per skala): konversi ke list entri lewat aturan yang sama
-        // dengan siklik:migrasi-json-emr, supaya membuka lalu menyimpan tidak menulis balik bentuk legacy
+        // dengan siklik:upgrade-data --langkah=json-emr, supaya membuka lalu menyimpan tidak menulis balik bentuk legacy
         // dan perulangan tab tidak mengiterasi skalaMorse/skalaHumptyDumpty sebagai "entri".
         if (is_array($current) && PenilaianLegacy::adalahLegacy($current)) {
             $current = PenilaianLegacy::konversi($current, [

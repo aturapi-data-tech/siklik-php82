@@ -454,7 +454,7 @@ new class extends Component {
             $payload['nilai_kritis'] = 'N';
         }
         // Item lain tidak menulis nilai_kritis, supaya master tetap bisa disimpan di DB yang belum menjalankan
-        // database/sql/2026_12_01_lab_kategori_nilai_rujukan.sql.
+        // database/sql/upgrade-produksi/upgrade_siklik_php82.sql.
 
         if ($this->formMode === 'create' && DB::table('skmst_clabitems')->where('clabitem_id', $this->formClabitem['clabitem_id'])->exists()) {
             $this->addError('formClabitem.clabitem_id', 'Kode Pemeriksaan sudah dipakai.');
@@ -508,7 +508,7 @@ new class extends Component {
                 return;
             }
             if (str_contains($e->getMessage(), 'ORA-00942') || str_contains($e->getMessage(), 'ORA-00904')) {
-                $this->dispatch('toast', type: 'error', message: 'Tabel/kolom kategori nilai rujukan belum ada di database ini. Jalankan database/sql/2026_12_01_lab_kategori_nilai_rujukan.sql dulu.');
+                $this->dispatch('toast', type: 'error', message: 'Tabel/kolom kategori nilai rujukan belum ada di database ini. Jalankan database/sql/upgrade-produksi/upgrade_siklik_php82.sql dulu.');
                 return;
             }
             throw $e;

@@ -58,7 +58,7 @@ bukan `'N'`. Pemilihan `_m/_f` memakai `sex === 'P'` → `_f`.
 layar petugas, display RM, dan cetakan. Cetakan menampilkan rentang angka hanya untuk `Y`; jenis lain teks `normal_m/f`.
 
 ## 5. DDL & data
-`database/sql/2026_12_01_lab_kategori_nilai_rujukan.sql` (idempoten; riwayat di `docs/migrasi-skema-data.md`): tabel
+`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4d)` (idempoten; riwayat di `docs/migrasi-skema-data.md`): tabel
 kategori, `NILAI_KRITIS`, `NORMAL_M/F` → 100, backup `BAK_SKMST_CLABITEMS_LAB1201`, kategori 31 item dari sirus (kode
 & nama sama), `lowhigh_status='K'`, batas 0-0 sisa di item non-Kuantitatif dikosongkan. **Status hasil lama TIDAK
 dihitung ulang** (keputusan 2026-12-01): hasil lama item yang kini `K` tetap membawa `R` lamanya sampai diinput ulang.

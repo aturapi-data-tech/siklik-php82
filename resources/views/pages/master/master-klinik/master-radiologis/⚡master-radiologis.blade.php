@@ -80,8 +80,8 @@ new class extends Component {
     /**
      * Kolom LOINC sudah ada di skmst_radiologis?
      *
-     * Kolomnya ditambahkan lewat SQL manual (install_bundle_satusehat.sql atau
-     * 2026_09_11_alter_skmst_radiologis_add_loinc.sql), bukan migration — menyebutnya di
+     * Kolomnya ditambahkan lewat SQL manual (database/sql/upgrade-produksi/upgrade_siklik_php82.sql
+     * bagian 2 / create-siklik untuk schema baru), bukan migration — menyebutnya di
      * SELECT sebelum SQL-nya jalan berarti ORA-00904 dan seluruh halaman mati.
      */
     #[Computed]

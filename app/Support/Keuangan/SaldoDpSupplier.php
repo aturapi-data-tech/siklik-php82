@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Saldo DP (uang muka) supplier — SATU sumber rumus untuk Topup, Pembayaran Hutang, rekap, dan Kartu DP.
  * Port sirus-php82 App\Support\Keuangan\SaldoDpSupplier (7cc702ede, 934924154) ke skema siklik
- * (DDL database/sql/2026_12_02_dp_supplier.sql).
+ * (DDL database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h)).
  *
  *   saldo = saldo awal DP tahun terakhir yang ada (SKTXN_SALDOAWALHUTANGS.SAH_VALUE_TOP, ≤ tahun ini)
  *         + setor    sejak 1 Jan tahun itu (SKTXN_CASHOUTHDRTOPUPS[NONS].CASHOUT_VALUE)

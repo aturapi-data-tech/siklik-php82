@@ -1,9 +1,9 @@
-{{-- Partial: Peta Rename lama → baru, dibaca dari database/sql/rename-siklik/peta_nama.csv --}}
+{{-- Partial: Peta Rename lama → baru, dibaca dari database/sql/upgrade-produksi/peta_nama.csv --}}
 <div class="mb-2 text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">02 — Mulai</div>
 <h1 class="mb-3 text-2xl font-bold text-gray-900 dark:text-white">Peta Rename: nama lama → nama baru</h1>
 <p class="max-w-3xl mb-4 text-sm">
-    Sumber: <code>database/sql/rename-siklik/peta_nama.csv</code>, hasil generator
-    <code>php artisan siklik:ddl-rename</code> terhadap DB target. Ketik sebagian nama lama, nama baru, atau modul.
+    Sumber: <code>database/sql/upgrade-produksi/peta_nama.csv</code> (peta yang dipakai bagian 1 skrip upgrade
+    produksi). Ketik sebagian nama lama, nama baru, atau modul.
 </p>
 
 <div class="max-w-md mb-4">

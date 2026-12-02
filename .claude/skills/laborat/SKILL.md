@@ -27,7 +27,7 @@ Dok lengkap: **`docs/laborat-architecture.md`**. Model diport dari sirus-php82 (
 5. **Kritis = hanya kategori `K`** (centang per kategori). siklik TIDAK punya `critical_*` / ambang kritis angka; kolom
    `nilai_kritis` hanya ditulis master untuk item `K` dan tidak dibaca konsumen (kode tetap jalan sebelum DDL).
 
-6. **DDL wajib per environment**: `database/sql/2026_12_01_lab_kategori_nilai_rujukan.sql` (idempoten). Sebelum dijalankan:
+6. **DDL wajib per environment**: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4d)` (idempoten). Sebelum dijalankan:
    kategori dibaca kosong (tanpa ORA-00942), simpan item `K` ditolak dengan pesan. Login sebagai pemilik schema SIKLIK —
    synonym publik `LBMST_*` di Oracle lokal menunjuk schema BENGKEL. Hasil lama TIDAK dihitung ulang.
 

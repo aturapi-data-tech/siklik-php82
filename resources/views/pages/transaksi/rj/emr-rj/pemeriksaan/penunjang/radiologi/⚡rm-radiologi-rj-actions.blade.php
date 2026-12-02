@@ -158,7 +158,7 @@ new class extends Component {
 
                 $now = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
 
-                // Kolom klinis_desc datang dari database/sql/2026_09_11_alter_penunjang_add_klinis_desc.sql.
+                // Kolom klinis_desc datang dari database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2).
                 // Selama SQL itu belum dijalankan DBA, key-nya tidak ikut di-insert (cegah ORA-00904)
                 // — order tetap terkirim, keterangan klinisnya saja yang belum tersimpan.
                 $simpanKlinisDesc = KolomOpsional::radiologiRjPunyaKlinisDesc();

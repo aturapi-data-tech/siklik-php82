@@ -197,8 +197,8 @@
                     @else
                         <p class="text-xs text-amber-600 dark:text-amber-400">
                             Kolom pemetaan KFA belum ada di <span class="font-mono">skmst_products</span>.
-                            Jalankan <span class="font-mono">database/sql/2026_09_11_alter_skmst_products_add_satusehat.sql</span>
-                            (atau <span class="font-mono">install_bundle_fitur_lanjutan.sql</span>) lebih dulu; sesudah itu
+                            Jalankan <span class="font-mono">database/sql/upgrade-produksi/upgrade_siklik_php82.sql</span>
+                            lebih dulu; sesudah itu
                             kolom Kode &amp; Nama KFA muncul di sini tanpa perubahan kode.
                         </p>
                     @endif

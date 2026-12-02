@@ -225,7 +225,7 @@ $ttdDokterPath = TtdUser::pathBerkasDariKode($consent['dokterCode'] ?? null);   
 
 | Format | Contoh nilai | Berkas nyata |
 |---|---|---|
-| path relatif (Kelola User; sisa lama `UserTtd/…` sebelum `siklik:satukan-folder-ttd`) | `ttd/ttd_40002_1712.png` | `public/storage/<nilai>` |
+| path relatif (Kelola User; sisa lama `UserTtd/…` sebelum `siklik:upgrade-data --langkah=ttd`) | `ttd/ttd_40002_1712.png` | `public/storage/<nilai>` |
 | nama berkas saja (format sirus) | `08052026081302.png` | `public/storage/ttd/<nilai>` (folder baku sejak 3 Des 2026) |
 
 Penyusunan manual `public_path('storage/' . $nilai)` benar untuk format pertama, tetapi
@@ -283,7 +283,7 @@ Blade cetak & viewer tidak boleh menaruh nilai itu langsung ke `src`:
 `sumberGambar()` mengembalikan data-URL untuk kedua format ('' bila kosong/tak ditemukan) dan
 meng-cache per request, jadi dompdf maupun layar menerima gambar yang sama. Penyimpanan
 (`TtdPasien::simpan($dataUrl, $regNo)`) hanya di `setSignature*()` komponen dokumen —
-lihat `docs/modul-dokumen-rj-pattern.md` §2. DDL: `database/sql/2026_09_21_create_sktxn_ttds.sql`.
+lihat `docs/modul-dokumen-rj-pattern.md` §2. DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`.
 
 ## 7. Komponen layout PDF & Tailwind compile
 

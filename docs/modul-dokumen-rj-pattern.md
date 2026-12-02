@@ -56,7 +56,7 @@ Node yang dipakai sekarang: `suket`, `generalConsentPasienRJ`, `informConsentPas
 
 **Gambar TTD pasien/wali/saksi TIDAK inline di CLOB (sejak 21 Sep 2026).** `setSignature*()`
 memanggil `App\Support\TtdPasien::simpan($dataUrl, $regNo)` yang menyimpan data-URL ke tabel
-`SKTXN_TTDS` (`database/sql/2026_09_21_create_sktxn_ttds.sql`) dan mengembalikan referensi
+`SKTXN_TTDS` (`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`) dan mengembalikan referensi
 `TTD:<no>` — itulah yang masuk field `signature` / `signatureSaksi`. Field yang sama masih boleh
 berisi data-URL warisan (tidak dimigrasi, dibaca apa adanya). Tabel belum ada → fallback inline
 otomatis (`TtdPasien::tabelTersedia()`, cache 5 menit). Alasannya: satu TTD ±27 KB; inline berarti
@@ -360,7 +360,7 @@ Tiga modul RJ sudah diselaraskan ke §3–§6a (komponen baku `x-modul-dokumen.*
 ### Backlog (sengaja belum dikerjakan)
 
 1. ~~Dua folder TTD (`ttd/` vs `UserTtd/`)~~ — **selesai 3 Des 2026**: folder baku `ttd/`
-   (`TtdUser::FOLDER`); data lama dipindah dengan `php artisan siklik:satukan-folder-ttd --jalankan`.
+   (`TtdUser::FOLDER`); data lama dipindah dengan `php artisan siklik:upgrade-data --langkah=ttd --jalankan`.
 2. **Isi modal hub Modul Dokumen sudah lazy** (`@if ($rjNo)` di `⚡modul-dokumen-rj`, anak memuat
    dari prop di `mount()`), tetapi tiga tab di dalamnya masih Alpine `x-show` (semua anak mounted
    saat modal terbuka) — sengaja, karena komponen dokumen ringan (lihat `docs/standar-ui-komponen.md` §1b).

@@ -208,7 +208,7 @@ class KamusData
     /** Peta nama lama → baru dari berkas generator rename. @return list<array{jenis:string,lama:string,baru:string,modul:string}> */
     public static function petaRename(): array
     {
-        $berkas = base_path('database/sql/rename-siklik/peta_nama.csv');
+        $berkas = base_path('database/sql/upgrade-produksi/peta_nama.csv');
         if (! File::exists($berkas)) {
             return [];
         }

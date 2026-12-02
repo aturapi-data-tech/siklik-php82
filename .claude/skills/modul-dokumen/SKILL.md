@@ -53,7 +53,7 @@ Muat entri lama dengan `array_replace_recursive(defaultForm(), $tersimpan)` supa
 **Gambar TTD pasien/wali/saksi TIDAK inline** (sejak 21 Sep 2026): `setSignature*()` →
 `App\Support\TtdPasien::simpan($dataUrl, $this->dataDaftarPoliRJ['regNo'] ?? null)` → field
 `signature`/`signatureSaksi` berisi referensi `TTD:<no>` ke tabel `SKTXN_TTDS`
-(`database/sql/2026_09_21_create_sktxn_ttds.sql`; fallback inline otomatis bila tabel belum ada).
+(`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`; fallback inline otomatis bila tabel belum ada).
 Nilai lama data-URL tetap ada & tak dimigrasi. Render ke `<img>` **selalu**
 `TtdPasien::sumberGambar($nilai)` — di layar sudah ditangani `x-signature.signature-result`,
 di blade cetak/viewer pakai `@use('App\Support\TtdPasien')`. Uji tulis: hapus baris uji **per PK**

@@ -37,7 +37,7 @@ final class JurnalCabang
      */
     public const CONF_HUTANG_NON_MEDIS = 'HUTANG_NON_MEDIS';
 
-    /** conf_id akun UANG MUKA PEMBELIAN (DP supplier PBF & non-medis) — baris dibuat DDL 2026_12_02_dp_supplier.sql (akun 1153). */
+    /** conf_id akun UANG MUKA PEMBELIAN (DP supplier PBF & non-medis) — baris dibuat DDL upgrade_siklik_php82.sql bagian 4h (akun 1153). */
     public const CONF_UANG_MUKA = '14';
 
     /**
@@ -560,7 +560,7 @@ final class JurnalCabang
                 'where'     => 'a.cb_id=b.cb_id and nvl(cashout_value,0)>0',
             ],
 
-            // ── UANG MUKA (DP) SUPPLIER — sumber WEB, port sirus 2026-12-02 (DDL 2026_12_02_dp_supplier.sql) ──
+            // ── UANG MUKA (DP) SUPPLIER — sumber WEB, port sirus 2026-12-02 (DDL upgrade_siklik_php82.sql bagian 4h) ──
             //   BAYAR PBF TOPUP        : uang muka (conf 14 → 1153) K ↔ hutang (conf 8) D — kas TIDAK berubah
             //   BAYAR DIMUKA PBF       : kas (cara bayar b.acc_id) K ↔ uang muka D
             //   BAYAR NON MEDIS TOPUP  : uang muka K ↔ hutang non-medis D

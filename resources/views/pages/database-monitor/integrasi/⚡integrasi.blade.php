@@ -162,7 +162,7 @@ new class extends Component {
 
         @if (!$this->tabelAda)
             <div class="px-4 py-3 text-sm border rounded-lg bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-900/50 dark:text-amber-300">
-                <b>Tabel belum dibuat.</b> Jalankan <code>database/sql/2026_12_01_create_skmst_integrasis.sql</code>.
+                <b>Tabel belum dibuat.</b> Jalankan <code>database/sql/upgrade-produksi/upgrade_siklik_php82.sql</code>.
                 Sampai itu, semua nilai di bawah berasal dari <code>.env</code> dan tidak bisa diubah dari layar.
             </div>
         @endif

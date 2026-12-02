@@ -21,12 +21,12 @@ use Illuminate\Support\Facades\File;
  *  6. Tabel yang tidak dirujuk kode mana pun → laporan saja.
  *
  *   php artisan siklik:audit-skema
- *   php artisan siklik:audit-skema --out=database/sql/skema-tahap3 --legacy=/home/avro/Desktop/LARAVEL/siklik-lite
+ *   php artisan siklik:audit-skema --out=storage/app/audit-skema --legacy=/home/avro/Desktop/LARAVEL/siklik-lite
  */
 class SiklikAuditSkema extends Command
 {
     protected $signature = 'siklik:audit-skema
-        {--out=database/sql/skema-tahap3 : Folder output DDL}
+        {--out=storage/app/audit-skema : Folder output DDL (usulan; bagian 3 skrip upgrade berasal dari sini)}
         {--laporan=docs/audit-skema.md : Berkas laporan markdown}
         {--legacy=/home/avro/Desktop/LARAVEL/siklik-lite : Repo siklik-lite untuk cek pemakaian nama objek}';
 

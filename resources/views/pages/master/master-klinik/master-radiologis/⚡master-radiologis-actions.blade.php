@@ -367,9 +367,8 @@ new class extends Component {
                         @else
                             <p class="text-xs text-amber-600 dark:text-amber-400">
                                 Kolom LOINC belum ada di <span class="font-mono">skmst_radiologis</span>.
-                                Jalankan <span class="font-mono">database/sql/2026_09_11_alter_skmst_radiologis_add_loinc.sql</span>
-                                (atau <span class="font-mono">install_bundle_satusehat.sql</span>, yang sekalian mengisi
-                                pemetaannya) lebih dulu.
+                                Jalankan <span class="font-mono">database/sql/upgrade-produksi/upgrade_siklik_php82.sql</span>
+                                lebih dulu.
                             </p>
                         @endif
                     </x-border-form>

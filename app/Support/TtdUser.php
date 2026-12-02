@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
  * Resolusi lokasi gambar tanda tangan user (kolom users.myuser_ttd_image).
  *
  * FOLDER BAKU = storage/app/public/ttd/ (keputusan 3 Des 2026; Kelola User menyimpan ke sini).
- * Data lama di "UserTtd/" dipindah dengan `php artisan siklik:satukan-folder-ttd --jalankan`.
+ * Data lama di "UserTtd/" dipindah dengan `php artisan siklik:upgrade-data --langkah=ttd --jalankan`.
  *
  * Kolom itu tetap dibaca dalam DUA format:
  *   - Path relatif lengkap, mis. "ttd/ttd_40002_1712.png" (atau sisa lama "UserTtd/x.webp"

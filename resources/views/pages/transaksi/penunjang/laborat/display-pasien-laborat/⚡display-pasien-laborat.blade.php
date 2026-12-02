@@ -35,7 +35,7 @@ new class extends Component {
             return;
         }
 
-        // Kolom klinis_desc baru ada setelah database/sql/2026_09_11_alter_penunjang_add_klinis_desc.sql
+        // Kolom klinis_desc baru ada setelah database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)
         // dijalankan; sebelum itu kolomnya tidak ikut di-SELECT (cegah ORA-00904) dan kartu menampilkan "-".
         $punyaKlinisDesc = KolomOpsional::laboratPunyaKlinisDesc();
 

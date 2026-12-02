@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 /*
- * LOG CETAK — siapa mencetak apa, kapan (SKTXN_LOG_CETAKS, DDL database/sql/2026_12_02_log_cetak.sql).
+ * LOG CETAK — siapa mencetak apa, kapan (SKTXN_LOG_CETAKS, DDL database/sql/upgrade-produksi/upgrade_siklik_php82.sql bagian 4i).
  * Diisi otomatis oleh App\Support\LogCetak lewat Pdf::loadView (port sirus). Halaman ini HANYA BACA:
  * log cetak adalah bukti audit, sengaja tanpa tombol hapus.
  */
@@ -115,7 +115,7 @@ new class extends Component {
             @if (!$tabelAda)
                 <div class="p-4 mt-4 text-sm text-amber-800 border border-amber-200 rounded-xl bg-amber-50 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-900/50">
                     Tabel <span class="font-mono">SKTXN_LOG_CETAKS</span> belum dipasang di database ini — cetakan
-                    belum tercatat. Jalankan <span class="font-mono">database/sql/2026_12_02_log_cetak.sql</span>.
+                    belum tercatat. Jalankan <span class="font-mono">database/sql/upgrade-produksi/upgrade_siklik_php82.sql</span>.
                 </div>
             @else
                 {{-- TOOLBAR --}}
