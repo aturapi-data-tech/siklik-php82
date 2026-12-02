@@ -277,7 +277,7 @@ new class extends Component {
                                 <div>
                                     <livewire:lov.tucico.lov-tucico
                                         target="tucico-co-tu"
-                                        label="Kategori Pengeluaran (CO)"
+                                        label="Kategori Pengeluaran (CO)" :required="true"
                                         placeholder="Cari kategori CO..."
                                         filterStatus="CO"
                                         :initialTucicoId="$tucicoId"
@@ -289,7 +289,7 @@ new class extends Component {
                                 <div x-ref="lovCbWrapper">
                                     <livewire:lov.cara-bayar.lov-cara-bayar
                                         target="cb-co-tu"
-                                        label="Cara Bayar"
+                                        label="Cara Bayar" :required="true"
                                         :initialCbId="$cbId"
                                         wire:key="lov-cb-co-{{ $editNo ?? 'new' }}-{{ $renderVersions['modal'] ?? 0 }}" />
                                     <x-input-error :messages="$errors->get('cbId')" class="mt-1" />
@@ -308,10 +308,10 @@ new class extends Component {
                         Status transaksi otomatis <strong>Posted (L)</strong> saat disimpan.
                     </div>
                     <div class="flex justify-end gap-2">
-                        <x-secondary-button type="button" wire:click="closeModal">Batal</x-secondary-button>
+                        <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Batal</x-secondary-button>
                         @can($editNo ? 'keuangan.pengeluaran-kas-tu.ubah' : 'keuangan.pengeluaran-kas-tu.tambah')
                         <x-primary-button type="button" wire:click="save" wire:loading.attr="disabled" x-ref="btnSaveCo">
-                            <span wire:loading.remove>Simpan & Posting</span>
+                            <span wire:loading.remove class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> Simpan & Posting</span>
                             <span wire:loading><x-loading /> Menyimpan...</span>
                         </x-primary-button>
                         @endcan

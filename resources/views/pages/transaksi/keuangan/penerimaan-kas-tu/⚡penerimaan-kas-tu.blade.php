@@ -139,7 +139,7 @@ new class extends Component {
 
                         @can('keuangan.penerimaan-kas-tu.tambah')
                         <x-primary-button type="button" wire:click="openCreate">
-                            + Tambah Penerimaan Kas
+                            <x-ikon nama="tambah" /> Tambah Penerimaan Kas
                         </x-primary-button>
                         @endcan
 
@@ -191,7 +191,7 @@ new class extends Component {
                                             @can('keuangan.penerimaan-kas-tu.ubah')
                                             <x-secondary-button type="button"
                                                 wire:click="openEdit('{{ $row->ci_no }}')">
-                                                Edit
+                                                <x-ikon nama="ubah" /> Ubah
                                             </x-secondary-button>
                                             @endcan
                                             @can('kas.hapusTransaksi')

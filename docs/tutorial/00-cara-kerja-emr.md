@@ -39,5 +39,7 @@
 | Apoteker | [9 Apotek](09-apotek.md) |
 | Kasir | [10 Kasir](10-kasir.md) |
 | Rekam medis / admin SATUSEHAT | [12 Coding SATUSEHAT](12-coding-satusehat.md) · [13 Kirim SATUSEHAT](13-kirim-satusehat.md) |
+| Keuangan / TU | [15 Kas Masuk & Keluar](15-kas-masuk-keluar.md) · [16 Saldo Kas & Arus Kas](16-saldo-arus-kas.md) |
+| Gudang | [17 Kartu Stock](17-kartu-stock.md) |
 
 Sebelum klinik mulai memakai siklik: [ceklis data sebelum operasional](99-ceklis-data-sebelum-operasional.md).

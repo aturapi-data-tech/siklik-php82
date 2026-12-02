@@ -113,7 +113,7 @@ new class extends Component {
 <div>
     <x-page-title
         title="Saldo Kas Per Tanggal"
-        :subtitle="'Posisi saldo kas/bank per tanggal yang dipilih (rumus sama dengan Arus Kas Oracle Forms 6i).' . (!$this->bolehUbah() ? ' Mode tampilan saja — Anda tidak memiliki hak mengedit saldo.' : '')" />
+        :subtitle="'Isi tiap kas per tanggal yang dipilih — Riwayat = arus kas harian/bulanan.' . (!$this->bolehUbah() ? ' Mode tampilan saja — Anda tidak memiliki hak mengedit saldo.' : '')" />
 
     <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-white dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
@@ -163,36 +163,19 @@ new class extends Component {
 
                 <details class="mt-3 text-sm border rounded-lg bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                     <summary class="px-3 py-2 font-semibold text-gray-700 cursor-pointer dark:text-gray-200">
-                        Cara pakai &amp; sumber data
+                        Cara pakai
                     </summary>
+                    {{-- Untuk petugas keuangan — rincian teknis (rumus 6i, sumber jurnal) ada di
+                         App\Support\Keuangan\SaldoKas & docs/, bukan di layar. --}}
                     <div class="px-3 pb-3 space-y-1.5 text-xs text-gray-600 dark:text-gray-300">
-                        <p>
-                            Baris tabel = cara bayar aktif (<span class="font-mono">SKACC_CARABAYARS</span>); akun kas tiap baris
-                            diambil dari kolom <span class="font-mono">acc_id</span> dan sifat D/K dari
-                            <span class="font-mono">SKACC_ACCOUNTSES.acc_dk_status</span> (default <b>D</b> bila kosong).
-                        </p>
-                        <p>
-                            Saldo dihitung <span class="font-mono">App\Support\Keuangan\SaldoKas</span> yang merakit jurnal
-                            LANGSUNG dari tabel transaksi (<span class="font-mono">App\Support\Keuangan\Jurnal</span>),
-                            <b>bukan</b> view <span class="font-mono">SKVIEW_ACCOUNTS</span> — view itu memberi hasil tidak stabil
-                            di Oracle 10g untuk UNION ALL + subquery skalar.
-                        </p>
-                        <p>
-                            Rumus 6i (<span class="font-mono">hitung_saldo_tanggal</span>):
-                            <span class="font-mono">saldo = saldo awal tahun (SKTXN_SALDOAWALAKUNS) + arus 1 Januari s/d tanggal</span>.
-                            Akun D memakai baris <span class="font-mono">txn_acc</span> dengan arus
-                            <span class="font-mono">txn_d − txn_k</span>; akun K memakai baris
-                            <span class="font-mono">txn_acc_k</span> dengan arus <span class="font-mono">txn_k − txn_d</span>.
-                        </p>
-                        <p>
-                            <b>Shift:</b> siklik tidak menyimpan shift di jurnal dan <span class="font-mono">SKTXN_SHIFTCTLS</span>
-                            kosong, jadi pemilih “s/d Shift” disembunyikan dan seluruh hari selalu ikut dihitung.
-                        </p>
-                        <p>
-                            Tombol <b>Riwayat</b> membuka mutasi harian/bulanan akun kas tersebut (bisa dicetak),
-                            tombol <b>Edit Saldo</b> (admin) melakukan back-calc saldo awal tahun agar posisi per tanggal
-                            sama dengan angka target.
-                        </p>
+                        <p>Satu baris = satu <b>kas</b> (cara bayar) beserta akunnya. Pilih tanggal untuk melihat isi kas
+                            <b>per akhir hari</b> tanggal itu.</p>
+                        <p><b>Saldo</b> = saldo awal tahun + semua uang masuk − keluar sejak 1 Januari: pembayaran pasien,
+                            penjualan apotek, Penerimaan &amp; Pengeluaran Kas TU, pembayaran hutang/piutang.</p>
+                        <p><b>Riwayat</b> menampilkan arus kas harian atau bulanan — tiap transaksi dengan lawan akun dan saldo
+                            berjalannya — dan bisa diunduh Excel atau dicetak.</p>
+                        <p>Saldo di layar berbeda dengan uang fisik? Cek dulu Riwayat hari itu (transaksi terlewat/salah
+                            kas). <b>Edit Saldo</b> (admin) hanya untuk menyetel saldo awal tahun saat mulai memakai siklik.</p>
                     </div>
                 </details>
             </div>
@@ -245,7 +228,7 @@ new class extends Component {
                                             <x-outline-button type="button"
                                                 wire:click="openHistory('{{ $row->cb_id }}')"
                                                 class="whitespace-nowrap">
-                                                Riwayat
+                                                <x-ikon nama="riwayat" /> Riwayat
                                             </x-outline-button>
                                             @if ($this->bolehUbah())
                                                 <x-action-edit

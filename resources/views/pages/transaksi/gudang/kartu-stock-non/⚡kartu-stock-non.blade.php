@@ -446,12 +446,12 @@ new class extends Component {
                         </div>
 
                         <div class="overflow-x-auto max-h-[calc(100dvh-380px)] overflow-y-auto">
-                            <table class="ds-table">
+                            {{-- Tanggal + jenis + keterangan disatukan supaya Masuk/Keluar/Saldo tak terdorong ke
+                                 luar layar (panel tengah sempit) — tanpa scroll samping. --}}
+                            <table class="ds-table ds-table-rapat">
                                 <thead class="sticky top-0 z-10">
                                     <tr>
-                                        <th>Tanggal</th>
-                                        <th>Status</th>
-                                        <th>Keterangan</th>
+                                        <th>Transaksi</th>
                                         <th class="text-right text-emerald-700">Masuk</th>
                                         <th class="text-right text-rose-700">Keluar</th>
                                         <th class="text-right">Saldo</th>
@@ -468,11 +468,13 @@ new class extends Component {
                                             };
                                         @endphp
                                         <tr wire:key="kartu-stock-non-mut-{{ $row->txn_status }}-{{ $row->txn_no ?? $loop->index }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/60">
-                                            <td class="ds-td-token whitespace-nowrap">{{ $row->txn_date_display }}</td>
                                             <td>
-                                                <span class="px-2 py-0.5 text-xs rounded-full {{ $badgeClass }}">{{ $label }}</span>
+                                                <div class="font-mono text-xs text-muted">{{ $row->txn_date_display }}</div>
+                                                <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                                    <span class="px-2 py-0.5 text-xs rounded-full whitespace-nowrap {{ $badgeClass }}">{{ $label }}</span>
+                                                    <span class="text-sm">{{ $ket }}</span>
+                                                </div>
                                             </td>
-                                            <td>{{ $ket }}</td>
                                             <td class="ds-td-token text-right text-emerald-700">
                                                 {{ $row->qty_d > 0 ? number_format($row->qty_d) : '-' }}
                                             </td>
@@ -483,7 +485,7 @@ new class extends Component {
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
+                                            <td colspan="4" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
                                                 Tidak ada mutasi di tahun {{ $year }}.
                                             </td>
                                         </tr>
@@ -491,11 +493,13 @@ new class extends Component {
 
                                     {{-- Row penutup: saldo awal (paling bawah karena urut DESC) --}}
                                     <tr class="bg-gray-50/50 dark:bg-gray-800/30">
-                                        <td class="ds-td-token whitespace-nowrap">01/01/{{ $year }} 00:00:00</td>
                                         <td>
-                                            <span class="px-2 py-0.5 text-xs rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200">SALDO AWAL</span>
+                                            <div class="font-mono text-xs text-muted">01/01/{{ $year }}</div>
+                                            <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                                <span class="px-2 py-0.5 text-xs rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200">SALDO AWAL</span>
+                                                <span class="text-sm italic text-gray-500">Saldo awal tahun {{ $year }}</span>
+                                            </div>
                                         </td>
-                                        <td class="px-3 py-2 italic text-gray-500">Saldo awal tahun {{ $year }}</td>
                                         <td class="ds-td-meta text-right">-</td>
                                         <td class="ds-td-meta text-right">-</td>
                                         <td class="ds-td-strong ds-td-token text-right">{{ number_format($this->saldo['awal']) }}</td>
@@ -658,7 +662,7 @@ new class extends Component {
                                         cancelText="Batal"
                                         :disabled="!$isCurrentYear || $editSaldo !== '1' || $stockFisik === null"
                                         class="w-full justify-center">
-                                        Simpan Opname
+                                        <x-ikon nama="simpan" /> Simpan Opname
                                     </x-confirm-button>
                                 </div>
                             </div>

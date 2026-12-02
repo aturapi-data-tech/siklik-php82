@@ -245,7 +245,8 @@ final class JurnalCabang
                 'where'     => 'RCV_status in (\'H\',\'L\') and nvl(totalppn,0)>0',
             ],
             [
-                'label'     => '\'CASH OUT\'',
+                // Keterangan petugas ikut dalam kurung (pola BAYAR RJ): rekap per jenis tetap 'CASH OUT' (2 kata pertama).
+                'label'     => '\'CASH OUT (\'||a.co_desc||\')\'',
                 'akun'      => 'b.acc_id',
                 'akunLawan' => '(select y.acc_id from SKTXN_TUCASHOUTS x,SKACC_CARABAYARS y where x.CB_ID=y.CB_ID and CO_STATUS=\'L\' and CO_NO=a.co_no)',
                 'tanggal'   => 'co_date',
@@ -255,7 +256,8 @@ final class JurnalCabang
                 'where'     => 'a.TUCICO_ID=b.TUCICO_ID and CO_STATUS=\'L\'',
             ],
             [
-                'label'     => '\'CASH OUT\'',
+                // Keterangan petugas ikut dalam kurung (pola BAYAR RJ): rekap per jenis tetap 'CASH OUT' (2 kata pertama).
+                'label'     => '\'CASH OUT (\'||a.co_desc||\')\'',
                 'akun'      => 'b.acc_id',
                 'akunLawan' => '(select y.acc_id from SKTXN_TUCASHOUTS x,SKACC_TUCICOS y where x.TUCICO_ID=y.TUCICO_ID and CO_STATUS=\'L\' and CO_NO=a.co_no)',
                 'tanggal'   => 'co_date',
@@ -265,7 +267,8 @@ final class JurnalCabang
                 'where'     => 'a.CB_ID=b.CB_ID and CO_STATUS=\'L\'',
             ],
             [
-                'label'     => '\'CASH IN\'',
+                // Keterangan petugas ikut dalam kurung (pola BAYAR RJ): rekap per jenis tetap 'CASH IN' (2 kata pertama).
+                'label'     => '\'CASH IN (\'||a.ci_desc||\')\'',
                 'akun'      => 'b.acc_id',
                 'akunLawan' => '(select y.acc_id from SKTXN_TUCASHINS x,SKACC_CARABAYARS y where x.CB_ID=y.CB_ID and CI_STATUS=\'L\' and CI_NO=a.ci_no)',
                 'tanggal'   => 'ci_date',
@@ -275,7 +278,8 @@ final class JurnalCabang
                 'where'     => 'a.TUCIco_ID=b.TUCIco_ID and ci_STATUS=\'L\'',
             ],
             [
-                'label'     => '\'CASH IN\'',
+                // Keterangan petugas ikut dalam kurung (pola BAYAR RJ): rekap per jenis tetap 'CASH IN' (2 kata pertama).
+                'label'     => '\'CASH IN (\'||a.ci_desc||\')\'',
                 'akun'      => 'b.acc_id',
                 'akunLawan' => '(select y.acc_id from SKTXN_TUCASHINS x,SKACC_TUCICOS y where x.TUCICO_ID=y.TUCICO_ID and CI_STATUS=\'L\' and CI_NO=a.ci_no)',
                 'tanggal'   => 'ci_date',

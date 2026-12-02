@@ -736,29 +736,19 @@ new class extends Component {
 
                 <details class="mt-2 text-sm border rounded-lg bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                     <summary class="px-3 py-2 font-semibold text-gray-700 cursor-pointer dark:text-gray-200">
-                        Cara pakai &amp; sumber data
+                        Cara pakai
                     </summary>
+                    {{-- Untuk petugas keuangan — rincian teknis (sisi D/K 6i, sumber jurnal) ada di
+                         App\Support\Keuangan\SaldoKas & docs/, bukan di layar. --}}
                     <div class="px-3 pb-3 space-y-1.5 text-xs text-gray-600 dark:text-gray-300">
-                        <p>
-                            Baris di sini dirakit <span class="font-mono">App\Support\Keuangan\SaldoKas::query()</span> di atas
-                            <span class="font-mono">App\Support\Keuangan\Jurnal</span> — jurnal dibaca LANGSUNG dari tabel
-                            transaksi, <b>bukan</b> view <span class="font-mono">SKVIEW_ACCOUNTS</span>.
-                        </p>
-                        <p>
-                            Sisi 6i: akun <b>D</b> memakai baris <span class="font-mono">txn_acc</span> (DEBIT = <span class="font-mono">txn_d</span>,
-                            KREDIT = <span class="font-mono">txn_k</span>); akun <b>K</b> memakai baris <span class="font-mono">txn_acc_k</span>
-                            (DEBIT = <span class="font-mono">txn_k</span>, KREDIT = <span class="font-mono">txn_d</span>). Kolom akun satunya
-                            ditampilkan sebagai LAWAN AKUN.
-                        </p>
-                        <p>
-                            Saldo awal periode = <span class="font-mono">saldo awal tahun (SKTXN_SALDOAWALAKUNS) + arus 1 Januari s/d hari sebelum periode</span>;
-                            kolom SALDO adalah saldo berjalan (saldo awal + akumulasi DEBIT − KREDIT).
-                        </p>
-                        <p>
-                            <b>Shift:</b> siklik tidak mencatat shift di jurnal dan <span class="font-mono">SKTXN_SHIFTCTLS</span> kosong,
-                            jadi tab “Per Shift” disembunyikan. Tombol <b>Cetak Rekap</b> menghasilkan PDF A4 dengan kop klinik
-                            (<span class="font-mono">SKMST_IDENTITASES</span>).
-                        </p>
+                        <p><b>Harian</b> = transaksi satu hari, <b>Bulanan</b> = satu bulan; tombol ◀ ▶ pindah ke hari/bulan
+                            sebelumnya/berikutnya.</p>
+                        <p>Baris pertama <b>Saldo Awal</b> = isi kas di akhir hari/bulan sebelumnya. <b>Debit</b> = uang masuk ke
+                            kas, <b>Kredit</b> = uang keluar; kolom <b>Saldo</b> = isi kas setelah transaksi di baris itu.</p>
+                        <p><b>Lawan Akun</b> menunjukkan asal/tujuan uang, mis. 1131 Piutang (pembayaran pasien), 5220 Biaya Perlengkapan Kantor,
+                            1111 Kas Besar (setoran antar-kas). Keterangan dari Penerimaan/Pengeluaran Kas TU ikut dalam kurung.</p>
+                        <p><b>Rekap per jenis</b> menjumlahkan per jenis transaksi. <b>Unduh Excel</b> untuk diolah,
+                            <b>Cetak Rekap</b> / <b>Cetak per Jenis</b> untuk laporan PDF ber-kop klinik.</p>
                     </div>
                 </details>
             </div>
@@ -929,7 +919,7 @@ new class extends Component {
                     </x-info-button>
                     <x-cetak-button wire:click="cetakPerJenis" :disabled="$this->rows->count() === 0" label="Cetak per Jenis" />
                     <x-cetak-button wire:click="cetakRekap" :disabled="$this->rows->count() === 0" label="Cetak Rekap" />
-                    <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
+                    <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Tutup</x-secondary-button>
                 </div>
             </div>
         </div>

@@ -23,6 +23,8 @@ new class extends Component {
     public string $target = 'default';
 
     public string $label = 'Cara Bayar';
+    /** Tanda * di label (isian wajib di form pemanggil). */
+    public bool $required = false;
     public string $placeholder = 'Ketik kode/nama cara bayar...';
 
     public string $search = '';
@@ -210,7 +212,7 @@ new class extends Component {
 ?>
 
 <x-lov.dropdown :id="$this->getId()" :isOpen="$isOpen" :selectedIndex="$selectedIndex" close="close">
-    <x-input-label :value="$label" />
+    <x-input-label :value="$label" :required="$required" />
 
     <div class="relative mt-1">
         @if ($selected === null)
