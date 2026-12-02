@@ -256,6 +256,16 @@ new class extends Component {
             }
         }
 
+        // Teks hasil yang sama di dua baris → hasil berpindah baris tiap kali form hasil disimpan ulang.
+        if ($valid && ($ganda = KategoriNilaiRujukanLab::teksGanda($this->kategoriList)) !== null) {
+            $this->addError(
+                "kategoriList.{$ganda['barisKedua']}.nilaiTeks",
+                "Teks \"{$ganda['teks']}\" sudah dipakai di baris " . ($ganda['barisPertama'] + 1)
+                    . '. Satu teks hasil hanya boleh di satu baris (huruf besar/kecil, spasi & kurung dianggap sama).'
+            );
+            $valid = false;
+        }
+
         if ($valid && mb_strlen($this->teksRujukanUntukSimpan($kategoriSimpan)) > 100) {
             $this->addError('teksRujukanKategori', 'Nilai rujukan di cetakan maksimal 100 karakter. Persingkat teksnya.');
             $valid = false;

@@ -228,6 +228,7 @@ new class extends Component {
                             <option value="P">Terdaftar</option>
                             <option value="C">Proses</option>
                             <option value="H">Selesai</option>
+                            <option value="F">Dibatalkan</option>
                         </x-select-input>
                     </div>
 
@@ -287,6 +288,7 @@ new class extends Component {
                                     $isSelesai = $statusCode === 'H';
                                     $isProses = $statusCode === 'C';
                                     $isTerdaftar = $statusCode === 'P';
+                                    $isBatal = $statusCode === 'F';
 
                                     $statusText = $isSelesai
                                         ? 'Selesai'
@@ -294,12 +296,12 @@ new class extends Component {
                                             ? 'Proses'
                                             : ($isTerdaftar
                                                 ? 'Terdaftar'
-                                                : '-'));
+                                                : ($isBatal ? 'Dibatalkan' : '-')));
                                     $statusVariant = $isSelesai
                                         ? 'success'
                                         : ($isProses
                                             ? 'warning'
-                                            : 'gray');
+                                            : ($isBatal ? 'danger' : 'gray'));
 
                                     $layanan = strtoupper($row->checkup_rjri ?? '');
                                     $layananColor = match($layanan) {
