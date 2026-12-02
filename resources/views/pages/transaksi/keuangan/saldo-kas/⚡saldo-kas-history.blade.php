@@ -629,25 +629,11 @@ new class extends Component {
         <div class="flex flex-col min-h-[calc(100vh-8rem)]"
              wire:key="{{ $this->renderKey('modal', [$cbId, $mode, $periode, $tanggalHarian]) }}">
 
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                            Riwayat Transaksi — {{ $cbDesc }}
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            <span class="font-mono">{{ $cbId }}</span> ·
-                            Akun <span class="font-mono">{{ $accId }}</span>
-                            @if (!empty($accDesc)) — {{ $accDesc }} @endif
-                        </p>
-                    </div>
-                    <x-icon-button color="gray" type="button" wire:click="closeModal">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                        </svg>
-                    </x-icon-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header :judul="'Riwayat Transaksi — ' . $cbDesc" ikon="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                <span class="font-mono">{{ $cbId }}</span> ·
+                Akun <span class="font-mono">{{ $accId }}</span>
+                @if (!empty($accDesc)) — {{ $accDesc }} @endif
+            </x-modul-dokumen.header>
 
             <div class="px-4 py-3 bg-white border-b border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

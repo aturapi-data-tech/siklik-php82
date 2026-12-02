@@ -8,6 +8,7 @@ namespace App\Support\Keuangan;
  * Diturunkan 2026-09-11 secara mekanis dari DDL view SKVIEW_ACCOUNTS (46 cabang = 23 pasang cermin), lalu dirawat DI SINI.
  * 2026-12-01: +2 cabang sumber WEB (BAYAR NON MEDIS, tidak ada di view) → 48 cabang = 24 pasang. Cabang baru
  * SELALU ditambahkan di AKHIR daftar: API SIKEU memakai nomor urut cabang.
+ * 2026-12-02: +8 cabang WEB uang muka (DP) supplier PBF & non-medis → 56 cabang = 28 pasang.
  * View SKVIEW_ACCOUNTS / _LABARUGI / _NERACA kini hanya untuk form Oracle 6i; halaman web (Buku Besar,
  * Cek Saldo Kas, Laba Rugi, Neraca) membaca tabel transaksi langsung lewat App\Support\Keuangan\Jurnal.
  *
@@ -35,6 +36,9 @@ final class JurnalCabang
      * config('keuangan.akun_hutang_non_medis') → akun conf 8 (HUTANG, sama dengan hutang PBF).
      */
     public const CONF_HUTANG_NON_MEDIS = 'HUTANG_NON_MEDIS';
+
+    /** conf_id akun UANG MUKA PEMBELIAN (DP supplier PBF & non-medis) — baris dibuat DDL 2026_12_02_dp_supplier.sql (akun 1153). */
+    public const CONF_UANG_MUKA = '14';
 
     /**
      * 'sumber' (opsional, hanya cabang 'WEB') = cabang tanpa padanan di view 6i; siklik:verif-jurnal mengecualikannya.
@@ -132,7 +136,8 @@ final class JurnalCabang
                 'debit'     => '0',
                 'kredit'    => 'cashout_value',
                 'from'      => 'SKTXN_CASHOUTHDRS a, SKACC_CARABAYARS b',
-                'where'     => 'a.cb_id=b.cb_id',
+                // Bayar dari saldo DP (cashout_value NULL + topup) bukan kas keluar → dikecualikan; data lama tak berubah.
+                'where'     => 'a.cb_id=b.cb_id and (cashout_value is not null or cashout_value_topup is null)',
             ],
             [
                 'label'     => '\'BAYAR HUTANG RCV\'',
@@ -142,7 +147,8 @@ final class JurnalCabang
                 'debit'     => 'cashout_value',
                 'kredit'    => '0',
                 'from'      => 'SKTXN_CASHOUTHDRS a, SKACC_CARABAYARS b',
-                'where'     => 'a.cb_id=b.cb_id',
+                // Bayar dari saldo DP (cashout_value NULL + topup) bukan kas keluar → dikecualikan; data lama tak berubah.
+                'where'     => 'a.cb_id=b.cb_id and (cashout_value is not null or cashout_value_topup is null)',
             ],
             [
                 'label'     => '\'RCV TRANSAKSI\'',
@@ -520,7 +526,7 @@ final class JurnalCabang
             // (baris skacc_confacctxns conf_id itu bila ada → config keuangan.akun_hutang_non_medis → akun conf 8 HUTANG).
             // Penerimaan non-medis (SKTXN_RCVHDRNONS) BELUM dijurnal (siklik tak punya akun persediaan non-medis) —
             // hutang di Neraca berkurang oleh bayar non-medis tanpa pasangan kreditnya; lihat docs/jurnal-keuangan.md.
-            // Siklik tak punya tabel DP/topup supplier → tidak ada cabang TOPUP/DIMUKA seperti sirus.
+            // Cabang DP/topup (BAYAR … TOPUP / DIMUKA) ada di akhir daftar (2026-12-02).
             [
                 'sumber'    => 'WEB',
                 'label'     => '\'BAYAR NON MEDIS / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
@@ -542,6 +548,100 @@ final class JurnalCabang
                 'kredit'    => '0',
                 'from'      => 'SKTXN_CASHOUTHDRNONS a, SKACC_CARABAYARS b',
                 'where'     => 'a.cb_id=b.cb_id and nvl(cashout_value,0)>0',
+            ],
+
+            // ── UANG MUKA (DP) SUPPLIER — sumber WEB, port sirus 2026-12-02 (DDL 2026_12_02_dp_supplier.sql) ──
+            //   BAYAR PBF TOPUP        : uang muka (conf 14 → 1153) K ↔ hutang (conf 8) D — kas TIDAK berubah
+            //   BAYAR DIMUKA PBF       : kas (cara bayar b.acc_id) K ↔ uang muka D
+            //   BAYAR NON MEDIS TOPUP  : uang muka K ↔ hutang non-medis D
+            //   BAYAR DIMUKA NON MEDIS : kas K ↔ uang muka D (akun uang muka dipakai bersama PBF)
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR PBF TOPUP / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_UANG_MUKA,
+                'akunLawan' => 'conf:8',
+                'tanggal'   => 'cashout_date',
+                'debit'     => '0',
+                'kredit'    => 'cashout_value_topup',
+                'from'      => 'SKTXN_CASHOUTHDRS a',
+                'where'     => 'nvl(cashout_value_topup,0)>0',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR PBF TOPUP / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:8',
+                'akunLawan' => 'conf:'.self::CONF_UANG_MUKA,
+                'tanggal'   => 'cashout_date',
+                'debit'     => 'cashout_value_topup',
+                'kredit'    => '0',
+                'from'      => 'SKTXN_CASHOUTHDRS a',
+                'where'     => 'nvl(cashout_value_topup,0)>0',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR DIMUKA PBF / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'b.acc_id',
+                'akunLawan' => 'conf:'.self::CONF_UANG_MUKA,
+                'tanggal'   => 'cashout_date',
+                'debit'     => '0',
+                'kredit'    => 'cashout_value',
+                'from'      => 'SKTXN_CASHOUTHDRTOPUPS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR DIMUKA PBF / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_UANG_MUKA,
+                'akunLawan' => 'b.acc_id',
+                'tanggal'   => 'cashout_date',
+                'debit'     => 'cashout_value',
+                'kredit'    => '0',
+                'from'      => 'SKTXN_CASHOUTHDRTOPUPS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR NON MEDIS TOPUP / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_UANG_MUKA,
+                'akunLawan' => 'conf:'.self::CONF_HUTANG_NON_MEDIS,
+                'tanggal'   => 'cashout_date',
+                'debit'     => '0',
+                'kredit'    => 'cashout_value_topup',
+                'from'      => 'SKTXN_CASHOUTHDRNONS a',
+                'where'     => 'nvl(cashout_value_topup,0)>0',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR NON MEDIS TOPUP / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_HUTANG_NON_MEDIS,
+                'akunLawan' => 'conf:'.self::CONF_UANG_MUKA,
+                'tanggal'   => 'cashout_date',
+                'debit'     => 'cashout_value_topup',
+                'kredit'    => '0',
+                'from'      => 'SKTXN_CASHOUTHDRNONS a',
+                'where'     => 'nvl(cashout_value_topup,0)>0',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR DIMUKA NON MEDIS / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'b.acc_id',
+                'akunLawan' => 'conf:'.self::CONF_UANG_MUKA,
+                'tanggal'   => 'cashout_date',
+                'debit'     => '0',
+                'kredit'    => 'cashout_value',
+                'from'      => 'SKTXN_CASHOUTHDRTOPUPNONS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id',
+            ],
+            [
+                'sumber'    => 'WEB',
+                'label'     => '\'BAYAR DIMUKA NON MEDIS / \'||(select supp_name from skmst_suppliers x where x.supp_id=a.supp_id)',
+                'akun'      => 'conf:'.self::CONF_UANG_MUKA,
+                'akunLawan' => 'b.acc_id',
+                'tanggal'   => 'cashout_date',
+                'debit'     => 'cashout_value',
+                'kredit'    => '0',
+                'from'      => 'SKTXN_CASHOUTHDRTOPUPNONS a, SKACC_CARABAYARS b',
+                'where'     => 'a.cb_id=b.cb_id',
             ],
         ];
     }

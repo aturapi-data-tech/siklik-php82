@@ -74,3 +74,7 @@ Di bawah saldo ada **Stock Opname** untuk menyamakan stok di siklik dengan hasil
 1. **Gudang → Kartu Stock** (atau Non Medis) → pilih tahun → cari barang → klik
 2. Tengah: mutasi masuk/keluar dengan saldo berjalan; kanan: saldo akhir & peringatan stok minimum
 3. Stok fisik beda → **Stock Opname**: buka kunci → isi hasil hitung → simpan (selisih tercatat SO)
+
+---
+
+Berikutnya: [Bagian 18 — Penerimaan Barang dari Supplier](18-penerimaan-barang.md).

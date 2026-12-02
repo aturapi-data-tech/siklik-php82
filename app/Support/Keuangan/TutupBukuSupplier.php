@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\DB;
  *
  *   supplier yang ikut : semua supplier master (Forms: tkmst_suppliers)
  *   SAH_VALUE (T+1)    = SAH_VALUE (T) + Σ TOTALALL nota tahun T (SKVIEW_RCVHDRS, rcv_status bukan A/F)
- *                        − Σ cashout_value tahun T (SKTXN_CASHOUTHDRS yang punya rincian ke nota bukan A/F)
+ *                        − Σ (cashout_value + cashout_value_topup) tahun T (SKTXN_CASHOUTHDRS yang punya rincian
+ *                          ke nota bukan A/F; bagian _topup = dibayar dari saldo DP, sejak 2026-12-02)
  *
  * Ditulis sebagai dua query terpisah (padanan dua cabang SKVIEW_IOHUTANGS) lalu dijumlah di PHP.
- * siklik TIDAK punya uang muka/DP supplier (sah_value_top) maupun saldo awal hutang non-medis
+ * Saldo DP supplier TIDAK ditutup buku (tanpa sah_value_top — App\Support\Keuangan\SaldoDpSupplier menjumlah semua
+ * transaksi DP). siklik juga tak punya saldo awal hutang non-medis
  * (tak ada SKTXN_SALDOAWALHUTANGSNON) → hanya PBF. Piutang (PROSES_PIUTANG Forms) belum di-port.
  */
 final class TutupBukuSupplier
@@ -35,7 +37,7 @@ final class TutupBukuSupplier
               GROUP BY supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
 
         $bayar = collect(DB::select(
-            "SELECT a.supp_id, SUM(NVL(a.cashout_value,0)) AS nilai FROM sktxn_cashouthdrs a
+            "SELECT a.supp_id, SUM(NVL(a.cashout_value,0) + NVL(a.cashout_value_topup,0)) AS nilai FROM sktxn_cashouthdrs a
               WHERE a.cashout_date >= TO_DATE(?,'YYYY-MM-DD') AND a.cashout_date < TO_DATE(?,'YYYY-MM-DD')
                 AND EXISTS (SELECT 1 FROM sktxn_cashoutdtls b, sktxn_rcvhdrs r
                              WHERE b.cashout_no = a.cashout_no AND r.rcv_no = b.rcv_no AND r.rcv_status NOT IN ('A','F'))

@@ -786,66 +786,40 @@ new class extends Component {
             wire:key="{{ $this->renderKey('modal', [$formMode, $rjNo ?? 'new']) }}">
 
             {{-- HEADER --}}
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                    style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;">
-                </div>
-                <div class="relative flex items-start justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                                <img src="{{ asset('images/Logogram black solid.png') }}" alt="RSI Madinah"
-                                    class="block w-6 h-6 dark:hidden" />
-                                <img src="{{ asset('images/Logogram white solid.png') }}" alt="RSI Madinah"
-                                    class="hidden w-6 h-6 dark:block" />
-                            </div>
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ $formMode === 'edit' ? 'Ubah Data Rawat Jalan' : 'Tambah Data Rawat Jalan' }}
-                                </h2>
-                                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Kelola data pendaftaran dan
-                                    pelayanan pasien rawat jalan.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 mt-3">
-                            <x-badge
-                                :variant="$formMode === 'edit' ? 'warning' : 'success'">{{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}</x-badge>
-                            @if ($isFormLocked)
-                                <x-badge variant="danger">Read Only</x-badge>
-                            @endif
-                        </div>
+            <x-modul-dokumen.header :judul="$formMode === 'edit' ? 'Ubah Data Rawat Jalan' : 'Tambah Data Rawat Jalan'"
+                ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                jalur="RJ" :readOnly="$isFormLocked">
+                Kelola data pendaftaran dan pelayanan pasien rawat jalan.
+                <x-slot:badge>
+                    <x-badge
+                        :variant="$formMode === 'edit' ? 'warning' : 'success'">{{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}</x-badge>
+                </x-slot:badge>
+            </x-modul-dokumen.header>
+
+            {{-- Tanggal & Shift (dulu di header) --}}
+            <div class="flex flex-wrap items-center gap-2 px-6 py-2 border-b border-hairline dark:border-gray-700">
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <x-input-label value="Tanggal RJ" />
+                        <x-text-input wire:model.live="dataDaftarPoliRJ.rjDate" class="block w-full"
+                            :error="$errors->has('dataDaftarPoliRJ.rjDate')" :disabled="$isFormLocked" />
+                        <x-input-error :messages="$errors->get('dataDaftarPoliRJ.rjDate')" class="mt-1" />
                     </div>
-                    <div class="flex gap-4">
-                        <div class="flex-1">
-                            <x-input-label value="Tanggal RJ" />
-                            <x-text-input wire:model.live="dataDaftarPoliRJ.rjDate" class="block w-full"
-                                :error="$errors->has('dataDaftarPoliRJ.rjDate')" :disabled="$isFormLocked" />
-                            <x-input-error :messages="$errors->get('dataDaftarPoliRJ.rjDate')" class="mt-1" />
-                        </div>
-                        <div class="w-36">
-                            <x-input-label value="Shift" />
-                            <x-select-input wire:model.live="dataDaftarPoliRJ.shift" class="w-full mt-1 sm:w-36"
-                                :error="$errors->has('dataDaftarPoliRJ.shift')" :disabled="$isFormLocked">
-                                <option value="">-- Pilih Shift --</option>
-                                <option value="1">Shift 1</option>
-                                <option value="2">Shift 2</option>
-                                <option value="3">Shift 3</option>
-                            </x-select-input>
-                            <x-input-error :messages="$errors->get('dataDaftarPoliRJ.shift')" class="mt-1" />
-                            @if ($shiftMsg = $this->shiftMismatchMessage())
-                                <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{{ $shiftMsg }}
-                                </p>
-                            @endif
-                        </div>
+                    <div class="w-36">
+                        <x-input-label value="Shift" />
+                        <x-select-input wire:model.live="dataDaftarPoliRJ.shift" class="w-full mt-1 sm:w-36"
+                            :error="$errors->has('dataDaftarPoliRJ.shift')" :disabled="$isFormLocked">
+                            <option value="">-- Pilih Shift --</option>
+                            <option value="1">Shift 1</option>
+                            <option value="2">Shift 2</option>
+                            <option value="3">Shift 3</option>
+                        </x-select-input>
+                        <x-input-error :messages="$errors->get('dataDaftarPoliRJ.shift')" class="mt-1" />
+                        @if ($shiftMsg = $this->shiftMismatchMessage())
+                            <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{{ $shiftMsg }}
+                            </p>
+                        @endif
                     </div>
-                    <x-icon-button color="gray" type="button" wire:click="closeModal">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-icon-button>
                 </div>
             </div>
 
@@ -955,7 +929,7 @@ new class extends Component {
                     </a>
                     <div class="flex justify-between gap-3">
                         <x-secondary-button wire:click="closeModal">
-                            Batal
+                            <x-ikon nama="batal" /> Batal
                         </x-secondary-button>
                         <x-primary-button x-ref="btnSimpan" wire:click.prevent="save()" class="min-w-[120px]"
                             wire:loading.attr="disabled" :disabled="$isFormLocked">
@@ -989,23 +963,10 @@ new class extends Component {
         @if ($showRiwayatBpjs)
         <div class="flex flex-col">
             {{-- HEADER --}}
-            <div class="flex items-start justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                        Riwayat Kunjungan BPJS
-                    </h2>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ $riwayatBpjsTitle ?: 'Detail kunjungan dari BPJS PCare' }}
-                    </p>
-                </div>
-                <x-icon-button color="gray" type="button" wire:click="closeRiwayatBpjs">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd"
-                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                            clip-rule="evenodd" />
-                    </svg>
-                </x-icon-button>
-            </div>
+            <x-modul-dokumen.header judul="Riwayat Kunjungan BPJS" tutup="closeRiwayatBpjs"
+                ikon="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z">
+                {{ $riwayatBpjsTitle ?: 'Detail kunjungan dari BPJS PCare' }}
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
             <div class="px-6 py-4 max-h-[70vh] overflow-y-auto">
@@ -1065,7 +1026,7 @@ new class extends Component {
 
             {{-- FOOTER --}}
             <div class="flex justify-end px-6 py-3 border-t border-gray-200 dark:border-gray-700">
-                <x-secondary-button type="button" wire:click="closeRiwayatBpjs">Tutup</x-secondary-button>
+                <x-secondary-button type="button" wire:click="closeRiwayatBpjs"><x-ikon nama="batal" /> Tutup</x-secondary-button>
             </div>
         </div>
         @endif

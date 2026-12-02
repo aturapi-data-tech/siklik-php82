@@ -152,38 +152,16 @@ new class extends Component {
             label="Pekerjaan"
             :wireKey="$this->renderKey('modal', [$formMode, $originalId])">
 
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                     style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;"></div>
-                <div class="relative flex items-start justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-3">
-                            <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                                <img src="{{ asset('images/Logogram black solid.png') }}" alt="Logo" class="block w-6 h-6 dark:hidden" />
-                                <img src="{{ asset('images/Logogram white solid.png') }}" alt="Logo" class="hidden w-6 h-6 dark:block" />
-                            </div>
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ $formMode === 'edit' ? 'Ubah Data Pekerjaan' : 'Tambah Data Pekerjaan' }}
-                                </h2>
-                                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                    Lengkapi informasi pekerjaan pasien.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="mt-3">
-                            <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
-                                {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
-                            </x-badge>
-                        </div>
-                    </div>
-                    <x-icon-button color="gray" type="button" x-on:click="tryClose()">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                        </svg>
-                    </x-icon-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header :judul="$formMode === 'edit' ? 'Ubah Data Pekerjaan' : 'Tambah Data Pekerjaan'"
+                ikon="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                tutupAlpine="tryClose()">
+                Lengkapi informasi pekerjaan pasien.
+                <x-slot:badge>
+                    <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
+                        {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
+                    </x-badge>
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20"
                  x-data
@@ -224,9 +202,9 @@ new class extends Component {
                         <span class="mx-0.5">di field terakhir untuk simpan</span>
                     </div>
                     <div class="flex justify-end gap-2">
-                        <x-secondary-button type="button" x-on:click="tryClose()">Batal</x-secondary-button>
+                        <x-secondary-button type="button" x-on:click="tryClose()"><x-ikon nama="batal" /> Batal</x-secondary-button>
                         <x-primary-button type="button" wire:click="save" wire:loading.attr="disabled">
-                            <span wire:loading.remove>Simpan</span>
+                            <span wire:loading.remove class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> Simpan</span>
                             <span wire:loading>Saving...</span>
                         </x-primary-button>
                     </div>

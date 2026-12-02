@@ -325,24 +325,13 @@ new class extends Component {
         <div wire:key="{{ $this->renderKey('modal-telaah-apotek', [$rjNo ?? 'new']) }}">
 
             {{-- HEADER --}}
-            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-                        Telaah Resep &amp; Obat
-                    </h3>
-                    @if (isset($dataDaftarPoliRJ['regName']))
-                        <p class="text-sm text-gray-500 dark:text-gray-400">
-                            {{ $dataDaftarPoliRJ['regName'] ?? '' }}
-                            &bull; No RJ: {{ $rjNo }}
-                        </p>
-                    @endif
-                </div>
-                <x-icon-button color="gray" type="button" wire:click="closeTelaah" class="shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </x-icon-button>
-            </div>
+            <x-modul-dokumen.header judul="Telaah Resep & Obat" tutup="closeTelaah" jalur="RJ"
+                ikon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                @if (isset($dataDaftarPoliRJ['regName']))
+                    {{ $dataDaftarPoliRJ['regName'] ?? '' }}
+                    &bull; No RJ: {{ $rjNo }}
+                @endif
+            </x-modul-dokumen.header>
 
             {{-- GRID: TELAAH RESEP (KIRI, 2 unit) | TELAAH OBAT (KANAN, 1 unit) --}}
             <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700">
@@ -494,7 +483,7 @@ new class extends Component {
                 {{-- FOOTER --}}
                 <div
                     class="flex items-center justify-between gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl dark:border-gray-700 dark:bg-gray-900">
-                    <x-secondary-button wire:click="closeTelaah">Tutup</x-secondary-button>
+                    <x-secondary-button wire:click="closeTelaah"><x-ikon nama="batal" /> Tutup</x-secondary-button>
 
                     <div class="flex gap-2">
                         @if (!isset($dataDaftarPoliRJ['telaahResep']['penanggungJawab']))
@@ -699,7 +688,7 @@ new class extends Component {
                 {{-- FOOTER --}}
                 <div
                     class="flex items-center justify-between gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl dark:border-gray-700 dark:bg-gray-900">
-                    <x-secondary-button wire:click="closeTelaah">Tutup</x-secondary-button>
+                    <x-secondary-button wire:click="closeTelaah"><x-ikon nama="batal" /> Tutup</x-secondary-button>
 
                     <div class="flex gap-2">
                         @if (!isset($dataDaftarPoliRJ['telaahObat']['penanggungJawab']))

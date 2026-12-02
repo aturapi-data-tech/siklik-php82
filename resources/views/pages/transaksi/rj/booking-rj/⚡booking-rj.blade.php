@@ -781,7 +781,7 @@ new class extends Component {
 
             <div class="flex justify-end gap-2">
                 <x-secondary-button wire:click="$dispatch('close-modal', { name: 'batal-booking' })">
-                    Batal
+                    <x-ikon nama="batal" /> Batal
                 </x-secondary-button>
                 <button type="button" wire:click="konfirmasiBatal" wire:loading.attr="disabled"
                     wire:target="konfirmasiBatal"

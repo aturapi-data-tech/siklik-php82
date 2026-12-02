@@ -858,71 +858,41 @@ new class extends Component {
             wire:key="{{ $this->renderKey('modal', [$formMode, $rcvNo]) }}">
 
             {{-- HEADER --}}
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                    style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;">
-                </div>
-                <div class="relative flex items-start justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                                <img src="{{ asset('images/Logogram black solid.png') }}" alt="RSI Madinah"
-                                    class="block w-6 h-6 dark:hidden" />
-                                <img src="{{ asset('images/Logogram white solid.png') }}" alt="RSI Madinah"
-                                    class="hidden w-6 h-6 dark:block" />
-                            </div>
-                            @php
-                                [$modalTitle, $modalSubtitle, $modeBadgeLabel, $modeBadgeVariant] = match (true) {
-                                    $formMode === 'create' => [
-                                        'Tambah Barang Non-Medis',
-                                        'Catat penerimaan barang non-medis (ATK/RT) baru dari Supplier.',
-                                        'Tambah Baru',
-                                        'success',
-                                    ],
-                                    in_array($rcvStatus, ['H', 'L'], true) => [
-                                        "Lihat Barang Non-Medis #{$rcvNo}",
-                                        'Transaksi sudah diposting — data hanya bisa dilihat. Gunakan "Batalkan Transaksi" kalau perlu revisi.',
-                                        'Lihat (Final)',
-                                        'alternative',
-                                    ],
-                                    $rcvStatus === 'F' => [
-                                        "Lihat Barang Non-Medis #{$rcvNo}",
-                                        'Transaksi sudah dibatalkan — hanya untuk riwayat.',
-                                        'Batal',
-                                        'danger',
-                                    ],
-                                    default => [
-                                        "Edit Barang Non-Medis #{$rcvNo}",
-                                        'Ubah data penerimaan barang non-medis (Daftar Tunggu).',
-                                        'Edit',
-                                        'warning',
-                                    ],
-                                };
-                            @endphp
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ $modalTitle }}
-                                </h2>
-                                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $modalSubtitle }}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="mt-3">
-                            <x-badge :variant="$modeBadgeVariant">{{ $modeBadgeLabel }}</x-badge>
-                        </div>
-                    </div>
-                    <x-secondary-button type="button" wire:click="closeModal" class="!p-2">
-                        <span class="sr-only">Close</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-secondary-button>
-                </div>
-            </div>
+            @php
+                [$modalTitle, $modalSubtitle, $modeBadgeLabel, $modeBadgeVariant] = match (true) {
+                    $formMode === 'create' => [
+                        'Tambah Barang Non-Medis',
+                        'Catat penerimaan barang non-medis (ATK/RT) baru dari Supplier.',
+                        'Tambah Baru',
+                        'success',
+                    ],
+                    in_array($rcvStatus, ['H', 'L'], true) => [
+                        "Lihat Barang Non-Medis #{$rcvNo}",
+                        'Transaksi sudah diposting — data hanya bisa dilihat. Gunakan "Batalkan Transaksi" kalau perlu revisi.',
+                        'Lihat (Final)',
+                        'alternative',
+                    ],
+                    $rcvStatus === 'F' => [
+                        "Lihat Barang Non-Medis #{$rcvNo}",
+                        'Transaksi sudah dibatalkan — hanya untuk riwayat.',
+                        'Batal',
+                        'danger',
+                    ],
+                    default => [
+                        "Edit Barang Non-Medis #{$rcvNo}",
+                        'Ubah data penerimaan barang non-medis (Daftar Tunggu).',
+                        'Edit',
+                        'warning',
+                    ],
+                };
+            @endphp
+            <x-modul-dokumen.header :judul="$modalTitle"
+                ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                {{ $modalSubtitle }}
+                <x-slot:badge>
+                    <x-badge :variant="$modeBadgeVariant">{{ $modeBadgeLabel }}</x-badge>
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
             <div class="flex-1 px-4 py-4 space-y-4 overflow-y-auto bg-gray-50/70 dark:bg-gray-950/20" x-data
@@ -1135,7 +1105,7 @@ new class extends Component {
                                                             message="Hapus {{ $dtl['product_name'] ?? '' }} dari keranjang?"
                                                             confirmText="Ya" cancelText="Batal"
                                                             class="!py-1 !px-2 text-xs">
-                                                            X
+                                                            <x-ikon nama="hapus" />
                                                         </x-confirm-button>
                                                     </td>
                                                 @endif
@@ -1251,7 +1221,7 @@ new class extends Component {
                                 @endphp
                                 <x-confirm-button variant="danger" action="batalCurrentRcv()" title="Batalkan Transaksi"
                                     :message="$batalMsg" confirmText="Ya, batalkan" cancelText="Tidak">
-                                    Batalkan Transaksi
+                                    <x-ikon nama="batalkan" /> Batalkan Transaksi
                                 </x-confirm-button>
                             @endif
                         @endcan
@@ -1264,7 +1234,7 @@ new class extends Component {
 
                     {{-- KANAN: Tutup + Bayar --}}
                     <div class="flex flex-wrap justify-end gap-2">
-                        <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
+                        <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Tutup</x-secondary-button>
                         @can($formMode === 'create' ? 'gudang.penerimaan-non-medis.tambah' : 'gudang.penerimaan-non-medis.ubah')
                         <x-primary-button type="button" wire:click="openBayar" :disabled="count($details) === 0 || ($formMode === 'edit' && $rcvStatus !== 'A')">
                             <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -1287,35 +1257,10 @@ new class extends Component {
     <x-modal name="penerimaan-non-medis-bayar" size="2xl" focusable>
         <div class="flex flex-col" wire:key="{{ $this->renderKey('bayar', [$rcvNo]) }}">
             {{-- Header --}}
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand/10 dark:bg-brand-lime/15">
-                            <svg class="w-5 h-5 text-brand dark:text-brand-lime" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M3 10h18M5 10V6a2 2 0 012-2h10a2 2 0 012 2v4M5 10v10a2 2 0 002 2h10a2 2 0 002-2V10" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Pembayaran</h2>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                Isi diskon, PPN, materai, dan nilai bayar sebelum posting.
-                            </p>
-                        </div>
-                    </div>
-                    <x-secondary-button type="button" wire:click="closeBayar" class="!p-2">
-                        <span class="sr-only">Close</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20"
-                            fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-secondary-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header judul="Pembayaran" tutup="closeBayar"
+                ikon="M3 10h18M5 10V6a2 2 0 012-2h10a2 2 0 012 2v4M5 10v10a2 2 0 002 2h10a2 2 0 002-2V10">
+                Isi diskon, PPN, materai, dan nilai bayar sebelum posting.
+            </x-modul-dokumen.header>
 
             {{-- Body --}}
             <div class="px-6 py-5">
@@ -1402,10 +1347,11 @@ new class extends Component {
                             <span class="font-mono">Rp {{ number_format($bayar ?? 0) }}</span>
                         </div>
                         <div class="flex justify-between font-semibold">
-                            <span>Sisa</span>
+                            {{-- sisa = bayar − grand total; negatif = kurang bayar = jadi hutang ke supplier --}}
+                            <span>{{ $sisa < 0 ? 'Sisa (jadi hutang)' : 'Lunas' }}</span>
                             <span
-                                class="font-mono {{ $sisa >= 0 ? 'text-brand dark:text-brand-lime' : 'text-rose-600 dark:text-rose-400' }}">Rp
-                                {{ number_format($sisa) }}</span>
+                                class="font-mono {{ $sisa < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-brand dark:text-brand-lime' }}">Rp
+                                {{ number_format(abs($sisa)) }}</span>
                         </div>
                     </div>
                 </div>
@@ -1415,11 +1361,11 @@ new class extends Component {
             <div
                 class="flex justify-end gap-2 px-6 py-4 bg-gray-50 border-t border-gray-200 dark:bg-gray-800/50 dark:border-gray-700">
                 <x-secondary-button type="button" wire:click="closeBayar">
-                    Batal
+                    <x-ikon nama="batal" /> Batal
                 </x-secondary-button>
                 <x-primary-button type="button" wire:click="simpan" wire:loading.attr="disabled"
                     x-ref="btnSaveRcv">
-                    <span wire:loading.remove>Simpan &amp; Posting</span>
+                    <span wire:loading.remove class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> Simpan &amp; Posting</span>
                     <span wire:loading><x-loading /> Menyimpan...</span>
                 </x-primary-button>
             </div>

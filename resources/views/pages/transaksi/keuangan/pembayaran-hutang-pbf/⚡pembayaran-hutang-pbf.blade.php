@@ -21,6 +21,7 @@ use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
+use App\Support\Keuangan\SaldoDpSupplier;
 
 new class extends Component {
     public ?string $suppId = null;
@@ -259,6 +260,8 @@ new class extends Component {
             'tottitipan'     => (float) $list->sum('titipan'),
             'totsisa'        => (float) $list->sum('sisa'),
             'sisa_checked'   => (float) $checked->sum('sisa'),
+            // Uang muka yang sudah disetor & belum terpakai (menu Topup Supplier) — bisa dipakai bayar.
+            'saldo_dp'       => $this->suppId ? SaldoDpSupplier::saldo(SaldoDpSupplier::JENIS_PBF, (string) $this->suppId) : 0,
         ];
     }
 
@@ -352,6 +355,10 @@ new class extends Component {
                                     <span class="text-muted dark:text-gray-400">Sudah dibayar (titipan)</span>
                                     <span class="font-medium text-emerald-700 dark:text-emerald-400">Rp {{ number_format($this->summary['tottitipan'], 0, ',', '.') }}</span>
                                 </div>
+                                <div class="flex justify-between gap-3">
+                                    <span class="text-muted dark:text-gray-400">Saldo DP (uang muka)</span>
+                                    <span class="font-medium text-brand-green dark:text-brand-lime">Rp {{ number_format($this->summary['saldo_dp'], 0, ',', '.') }}</span>
+                                </div>
                                 <div class="flex justify-between gap-3 pt-1.5 border-t border-hairline dark:border-gray-700">
                                     <span class="font-semibold text-rose-700 dark:text-rose-300">Sisa hutang</span>
                                     <span class="font-bold text-rose-700 dark:text-rose-300">Rp {{ number_format($this->summary['totsisa'], 0, ',', '.') }}</span>
@@ -376,6 +383,7 @@ new class extends Component {
                         <p class="text-xs text-muted dark:text-gray-400">
                             <strong>Urutan klik = urutan bayar</strong> — angka di samping saklar menunjukkan nota mana yang dilunasi lebih dulu.
                             Riwayat &amp; hapus salah bayar ada di jendela Proses Pembayaran (klik nota).
+                            Ada <strong>Saldo DP</strong>? Pilih sumber dana <strong>Saldo DP</strong> di jendela itu — uang muka diisi lewat menu Topup Supplier PBF.
                         </p>
                     </div>
                 </div>

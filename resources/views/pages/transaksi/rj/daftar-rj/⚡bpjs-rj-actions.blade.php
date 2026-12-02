@@ -179,23 +179,16 @@ new class extends Component {
             @endphp
             <div class="flex flex-col min-h-0">
                 {{-- HEADER --}}
-                <div class="flex items-start justify-between gap-4 px-6 py-5 border-b border-hairline dark:border-gray-700">
-                    <div>
-                        <h2 class="text-xl font-semibold text-ink dark:text-gray-100">Kirim BPJS</h2>
-                        <p class="mt-0.5 text-sm text-muted dark:text-gray-400">
-                            <span class="font-semibold">{{ $dataDaftarPoliRJ['regName'] ?? '-' }}</span>
-                            &mdash; RM: {{ $dataDaftarPoliRJ['regNo'] ?? '-' }} &mdash; RJ: {{ $rjNo }}
-                            @if ($ringkas['mobileJkn'])
-                                <x-badge variant="info" class="ml-1">Mobile JKN</x-badge>
-                            @endif
-                        </p>
-                    </div>
-                    <x-icon-button color="gray" type="button" wire:click="closeModal">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </x-icon-button>
-                </div>
+                <x-modul-dokumen.header judul="Kirim BPJS" jalur="RJ"
+                    ikon="M12 19l9 2-9-18-9 18 9-2zm0 0v-8">
+                    <span class="font-semibold">{{ $dataDaftarPoliRJ['regName'] ?? '-' }}</span>
+                    &mdash; RM: {{ $dataDaftarPoliRJ['regNo'] ?? '-' }} &mdash; RJ: {{ $rjNo }}
+                    <x-slot:badge>
+                        @if ($ringkas['mobileJkn'])
+                            <x-badge variant="info">Mobile JKN</x-badge>
+                        @endif
+                    </x-slot:badge>
+                </x-modul-dokumen.header>
 
                 <div class="flex-1 px-6 py-6 overflow-y-auto text-base bg-surface-soft/70 dark:bg-gray-950/20">
                     @unless ($ringkas['bpjs'])

@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\QueryException;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
+use App\Support\Keuangan\SaldoDpSupplier;
 
 new class extends Component {
     use WithRenderVersioningTrait;
@@ -58,6 +59,14 @@ new class extends Component {
     public ?string $cbId        = null;
     public ?string $keterangan  = null;
     public ?int    $bayar       = null;
+    /**
+     * 'kas' | 'dp' — sumber dana (port sirus fc1db3308). KAS → cashout_value; SALDO DP → cashout_value NULL
+     * + cashout_value_topup (jurnal "TOPUP": uang muka 1153 → hutang, kas tak berubah). Tidak dicampur dalam
+     * satu kas keluar. cb_id NOT NULL → untuk DP diisi cara bayar setoran DP terakhir supplier.
+     */
+    public string  $sumberDana  = 'kas';
+    /** Saldo DP supplier saat modal dibuka — tampilan; dihitung ulang saat menulis. */
+    public int     $saldoDp     = 0;
     /** Pratinjau alokasi untuk dialog konfirmasi — kosong = dialog tertutup. Hanya tampilan. */
     public array   $pratinjau   = [];
 
@@ -89,7 +98,10 @@ new class extends Component {
         }
 
         $this->tanggal    = Carbon::now()->format('d/m/Y H:i:s');
-        $this->bayar      = $this->sisaChecked; // default: lunasi semua yg dicentang
+        $this->saldoDp    = $this->hitungSaldoDp();
+        // Saldo DP ada → dipakai dulu (sampai habis / sampai sisa hutang); sisanya bayar kas berikutnya.
+        $this->sumberDana = $this->saldoDp > 0 ? 'dp' : 'kas';
+        $this->bayar      = $this->nominalDefault();
         $this->keterangan = '';
         $this->incrementVersion('modal');
         $this->dispatch('open-modal', name: 'pembayaran-hutang-pbf-actions');
@@ -108,6 +120,24 @@ new class extends Component {
 
         $this->notaDipilih = $rcvNo;
         $this->riwayatBayar = $this->ambilRiwayatBayar($rcvNo);
+    }
+
+    protected function nominalDefault(): int
+    {
+        return $this->sumberDana === 'dp' ? min($this->saldoDp, $this->sisaChecked) : $this->sisaChecked;
+    }
+
+    public function updatedSumberDana(): void
+    {
+        $this->sumberDana = $this->sumberDana === 'dp' && $this->saldoDp > 0 ? 'dp' : 'kas';
+        $this->bayar = $this->nominalDefault();
+        $this->resetErrorBag(['bayar', 'cbId']);
+    }
+
+    /** Saldo DP supplier — satu rumus di SaldoDpSupplier (setor − terpakai + opname). */
+    protected function hitungSaldoDp(): int
+    {
+        return $this->suppId ? SaldoDpSupplier::saldo(SaldoDpSupplier::JENIS_PBF, $this->suppId) : 0;
     }
 
     /* ── LOV Listener ── */
@@ -129,6 +159,8 @@ new class extends Component {
         $this->resetErrorBag('bayar');
         if ((int) $this->bayar > $this->sisaChecked) {
             $this->addError('bayar', 'Melebihi total sisa hutang Rp ' . number_format($this->sisaChecked, 0, ',', '.') . '.');
+        } elseif ($this->sumberDana === 'dp' && (int) $this->bayar > $this->saldoDp) {
+            $this->addError('bayar', 'Melebihi saldo DP Rp ' . number_format($this->saldoDp, 0, ',', '.') . '.');
         }
     }
 
@@ -137,8 +169,9 @@ new class extends Component {
         return [
             'suppId'  => 'required|string',
             'tanggal' => 'required|date_format:d/m/Y H:i:s',
-            'cbId'    => 'required|string|exists:skacc_carabayars,cb_id',
+            'cbId'    => $this->sumberDana === 'dp' ? 'nullable' : 'required|string|exists:skacc_carabayars,cb_id',
             'bayar'   => 'required|integer|min:1',
+            'sumberDana' => 'required|in:kas,dp',
         ];
     }
 
@@ -178,6 +211,14 @@ new class extends Component {
             return;
         }
 
+        if ($this->sumberDana === 'dp') {
+            $this->saldoDp = $this->hitungSaldoDp();
+            if ($bayar > $this->saldoDp) {
+                $this->addError('bayar', 'Melebihi saldo DP Rp ' . number_format($this->saldoDp, 0, ',', '.') . '.');
+                return;
+            }
+        }
+
         $sisaBayar = $bayar;
         $alokasi = [];
         foreach ($nota as $row) {
@@ -197,7 +238,9 @@ new class extends Component {
         $this->pratinjau = [
             'bayar'     => $bayar,
             'totalSisa' => $totalKini,
-            'cbDesc'    => DB::table('skacc_carabayars')->where('cb_id', $this->cbId)->value('cb_desc') ?? $this->cbId,
+            'cbDesc'    => $this->sumberDana === 'dp'
+                ? 'Saldo DP (sisa Rp ' . number_format($this->saldoDp - $bayar, 0, ',', '.') . ')'
+                : (DB::table('skacc_carabayars')->where('cb_id', $this->cbId)->value('cb_desc') ?? $this->cbId),
             'alokasi'   => $alokasi,
         ];
     }
@@ -254,17 +297,36 @@ new class extends Component {
                         . ') melebihi total sisa hutang nota terpilih (Rp ' . number_format($totalKini) . ').');
                 }
 
+                $pakaiDp = $this->sumberDana === 'dp';
+                $cbId = $this->cbId;
+                if ($pakaiDp) {
+                    // Kunci supplier: dua petugas tak bisa memakai saldo DP yang sama bersamaan.
+                    DB::table('skmst_suppliers')->where('supp_id', $this->suppId)->lockForUpdate()->first(['supp_id']);
+                    $saldo = $this->hitungSaldoDp();
+                    if ($bayar > $saldo) {
+                        throw new \RuntimeException('Saldo DP tinggal Rp ' . number_format($saldo) . ' — kurang dari nominal bayar.');
+                    }
+                    // cb_id NOT NULL: cara bayar setoran DP terakhir supplier (jurnal kas mengabaikannya).
+                    $cbId = DB::table('sktxn_cashouthdrtopups')->where('supp_id', $this->suppId)
+                        ->orderByDesc('cashout_date')->value('cb_id');
+                    if (!$cbId) {
+                        throw new \RuntimeException('Supplier ini belum pernah setor DP.');
+                    }
+                }
+
                 // Insert master cashout (1x)
                 $cashoutNo = (int) DB::selectOne('SELECT cashout_seq.nextval AS val FROM dual')->val;
                 $desc = 'Angsuran Atas Nama "' . $this->suppName . '"'
+                    . ($pakaiDp ? ' (DP)' : '')
                     . (!empty($this->keterangan) ? ' - ' . $this->keterangan : '');
 
                 DB::table('sktxn_cashouthdrs')->insert([
-                    'cb_id'         => $this->cbId,
+                    'cb_id'         => $cbId,
                     'cashout_no'    => $cashoutNo,
                     'cashout_date'  => DB::raw($tanggalDb),
                     'cashout_desc'  => mb_substr($desc, 0, 100),
-                    'cashout_value' => $bayar,
+                    'cashout_value' => $pakaiDp ? null : $bayar,
+                    'cashout_value_topup' => $pakaiDp ? $bayar : null,
                     'kasir_id'      => $kasirId,
                     'supp_id'       => $this->suppId,
                 ]);
@@ -326,7 +388,7 @@ new class extends Component {
                     ]);
             });
 
-            $msg = "Pembayaran Rp " . number_format($totalDibayarkan) . " berhasil. ";
+            $msg = "Pembayaran Rp " . number_format($totalDibayarkan) . ($this->sumberDana === 'dp' ? ' dari saldo DP' : '') . " berhasil. ";
             $msg .= "{$notaLunas} nota lunas";
             if ($notaCicilan > 0) $msg .= ", {$notaCicilan} nota cicilan";
             $msg .= '.';
@@ -353,7 +415,7 @@ new class extends Component {
     protected function resetFormFields(): void
     {
         $this->reset(['suppId', 'suppName', 'sisaChecked', 'jumlah', 'baris', 'notaDipilih', 'riwayatBayar',
-            'tanggal', 'cbId', 'keterangan', 'bayar', 'pratinjau']);
+            'tanggal', 'cbId', 'keterangan', 'bayar', 'pratinjau', 'sumberDana', 'saldoDp']);
         $this->resetValidation();
     }
 
@@ -476,6 +538,7 @@ new class extends Component {
             ->select([
                 DB::raw("to_char(h.cashout_date,'dd/mm/yyyy hh24:mi:ss') as tgl"),
                 'h.cashout_no', 'h.cb_id', 'cb.cb_desc', 'h.cashout_desc', 'h.kasir_id', 'k.kasir_name',
+                DB::raw('NVL(h.cashout_value_topup,0) as nilai_dp'),
             ])
             ->where('d.rcv_no', $rcvNo)
             ->get()
@@ -498,8 +561,8 @@ new class extends Component {
                 'nominal'      => (int) round((float) $row->rcvp_value),
                 'petugas'      => (string) ($pasangan->kasir_name ?? ($pasangan->kasir_id ?? '')),
                 'cashoutNo'    => $cashoutNo,
-                'cbId'         => (string) ($pasangan->cb_id ?? ''),
-                'cbDesc'       => (string) ($pasangan->cb_desc ?? ''),
+                'cbId'         => (float) ($pasangan->nilai_dp ?? 0) > 0 ? '' : (string) ($pasangan->cb_id ?? ''),
+                'cbDesc'       => (float) ($pasangan->nilai_dp ?? 0) > 0 ? 'Saldo DP' : (string) ($pasangan->cb_desc ?? ''),
                 'notaSekas'    => $cashoutNo !== '' ? ($notaSekas[$cashoutNo] ?? []) : [],
                 'angsuranAwal' => str_starts_with((string) ($pasangan->cashout_desc ?? ''), 'Angsuran Awal'),
                 'bolehHapus'   => $cashoutNo !== ''
@@ -537,7 +600,8 @@ new class extends Component {
             $hasil = DB::transaction(function () use ($cashoutNo) {
                 $kas = DB::table('sktxn_cashouthdrs')->where('cashout_no', $cashoutNo)->lockForUpdate()->first([
                     'cashout_no', 'supp_id', 'cashout_desc', 'cb_id',
-                    DB::raw('NVL(cashout_value,0) as nilai'),
+                    DB::raw('NVL(cashout_value,0) + NVL(cashout_value_topup,0) as nilai'),
+                    DB::raw('NVL(cashout_value_topup,0) as nilai_dp'),
                     DB::raw("to_char(cashout_date,'dd/mm/yyyy hh24:mi:ss') as tgl"),
                 ]);
                 if (!$kas || (string) $kas->supp_id !== (string) $this->suppId) {
@@ -572,7 +636,7 @@ new class extends Component {
                 DB::table('sktxn_rcvhdrs')->whereIn('rcv_no', $notaList)->where('rcv_status', 'L')
                     ->update(['rcv_status' => 'H', 'pay_date' => null]);
 
-                return ['nilai' => (int) round((float) $kas->nilai), 'nota' => $notaList, 'kas' => $kas];
+                return ['nilai' => (int) round((float) $kas->nilai), 'dp' => (int) round((float) $kas->nilai_dp), 'nota' => $notaList, 'kas' => $kas];
             });
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
@@ -595,12 +659,14 @@ new class extends Component {
         // Nota yang dibuka kembali jadi H tapi belum tercentang → tak masuk daftar modal sampai dicentang.
         $nota = $this->ambilNotaTerpilih();
         $this->isiBaris($nota);
-        $this->bayar = $this->sisaChecked;
+        $this->saldoDp = $this->hitungSaldoDp();
+        $this->bayar = $this->nominalDefault();
         $this->resetErrorBag('bayar');
         $this->riwayatBayar = $this->notaDipilih ? $this->ambilRiwayatBayar($this->notaDipilih) : [];
         $this->dispatch('hutang-pbf.refresh');
         $this->dispatch('toast', type: 'success', message: 'Pembayaran Rp ' . number_format($hasil['nilai'])
-            . ' (' . count($hasil['nota']) . ' nota) dihapus. Saldo kas pada tanggal bayar tersebut ikut berubah.');
+            . ' (' . count($hasil['nota']) . ' nota) dihapus. '
+            . ($hasil['dp'] > 0 ? 'Saldo DP supplier kembali Rp ' . number_format($hasil['dp']) . '.' : 'Saldo kas pada tanggal bayar tersebut ikut berubah.'));
     }
 
     /**
@@ -695,12 +761,33 @@ new class extends Component {
                                 <x-input-error :messages="$errors->get('tanggal')" class="mt-1" />
                             </div>
 
+                            {{-- Sumber dana — kas ATAU saldo DP, tidak dicampur (pola sirus) --}}
+                            <div>
+                                <x-input-label value="Sumber Dana" :required="true" />
+                                <div class="grid grid-cols-2 gap-2 mt-1">
+                                    <label class="flex items-center gap-2 px-3 py-2 border cursor-pointer rounded-xl {{ $sumberDana === 'kas' ? 'border-brand-green bg-brand-green/5 dark:border-brand-lime dark:bg-brand-lime/10' : 'border-hairline dark:border-gray-700' }}">
+                                        <input type="radio" wire:model.live="sumberDana" value="kas" class="text-brand-green focus:ring-brand-green">
+                                        <span class="text-sm text-ink dark:text-gray-100">Kas / Transfer</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-3 py-2 border rounded-xl {{ $saldoDp > 0 ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed' }} {{ $sumberDana === 'dp' ? 'border-brand-green bg-brand-green/5 dark:border-brand-lime dark:bg-brand-lime/10' : 'border-hairline dark:border-gray-700' }}">
+                                        <input type="radio" wire:model.live="sumberDana" value="dp" @disabled($saldoDp <= 0) class="text-brand-green focus:ring-brand-green">
+                                        <span class="text-sm text-ink dark:text-gray-100">Saldo DP <span class="font-mono text-xs text-muted dark:text-gray-400">Rp {{ number_format($saldoDp, 0, ',', '.') }}</span></span>
+                                    </label>
+                                </div>
+                                <p class="mt-1 text-xs text-muted dark:text-gray-400">
+                                    {{ $sumberDana === 'dp'
+                                        ? 'Dibayar dari uang muka yang sudah disetor — kas tidak berkurang lagi.'
+                                        : 'Saldo DP diisi lewat menu Keuangan → Topup Supplier PBF.' }}
+                                </p>
+                            </div>
+
                             <div class="grid items-start grid-cols-1 gap-4 sm:grid-cols-12">
-                                {{-- Cara Bayar (sumber dana) --}}
-                                <div class="sm:col-span-7" x-ref="lovCbWrapper">
+                                {{-- Cara Bayar (hanya sumber Kas) --}}
+                                <div class="sm:col-span-7 {{ $sumberDana === 'dp' ? 'hidden' : '' }}" x-ref="lovCbWrapper">
                                     <livewire:lov.cara-bayar.lov-cara-bayar
                                         target="hutang-pbf-cb"
-                                        label="Cara Bayar (sumber dana)"
+                                        label="Cara Bayar"
+                                        :required="true"
                                         placeholder="Cari cara bayar..."
                                         :initialCbId="$cbId"
                                         wire:key="lov-cb-hutang-pbf-{{ $suppId ?? 'empty' }}-{{ $renderVersions['modal'] ?? 0 }}" />
@@ -712,12 +799,15 @@ new class extends Component {
                                     <x-input-label value="Nominal Bayar (Rp)" :required="true" />
                                     <div class="mt-1">
                                         <x-text-input-number wire:model="bayar" class="text-sm"
+                                            wire:key="nominal-bayar-{{ $renderVersions['modal'] ?? 0 }}-{{ $sumberDana }}"
                                             x-ref="inputBayar" :error="$errors->has('bayar')"
                                             x-on:keydown.enter.prevent="$el.blur(); $refs.inputKet?.focus()" />
                                     </div>
                                     <x-input-error :messages="$errors->get('bayar')" class="mt-1" />
                                     <p class="mt-1 text-xs text-muted dark:text-gray-400">
-                                        Default = total sisa nota terpilih. Boleh lebih kecil untuk angsuran.
+                                        {{ $sumberDana === 'dp'
+                                            ? 'Default = saldo DP atau sisa nota (yang lebih kecil).'
+                                            : 'Default = total sisa nota terpilih. Boleh lebih kecil untuk angsuran.' }}
                                     </p>
                                 </div>
 
@@ -834,7 +924,7 @@ new class extends Component {
                                                             @endphp
                                                             <x-hapus-button action="hapusPembayaran({{ (int) $row['cashoutNo'] }})"
                                                                 title="Hapus Pembayaran (salah bayar)"
-                                                                :message="'Hapus kas keluar No ' . $row['cashoutNo'] . ' tanggal ' . $row['tgl'] . ' (' . ($row['cbDesc'] ?: $row['cbId']) . ')?' . (count($notaLain) ? ' Kas keluar ini JUGA membayar nota ' . implode(', ', $notaLain) . ' — semuanya ikut kembali menjadi hutang.' : '') . ' PERHATIAN: saldo kas pada tanggal tersebut ikut BERUBAH MUNDUR. Pastikan uangnya memang tidak jadi dibayarkan ke supplier.'"
+                                                                :message="'Hapus kas keluar No ' . $row['cashoutNo'] . ' tanggal ' . $row['tgl'] . ' (' . ($row['cbDesc'] ?: $row['cbId']) . ')?' . (count($notaLain) ? ' Kas keluar ini JUGA membayar nota ' . implode(', ', $notaLain) . ' — semuanya ikut kembali menjadi hutang.' : '') . ($row['cbDesc'] === 'Saldo DP' ? ' Saldo DP supplier kembali sebesar nilainya.' : ' PERHATIAN: saldo kas pada tanggal tersebut ikut BERUBAH MUNDUR. Pastikan uangnya memang tidak jadi dibayarkan ke supplier.')"
                                                                 confirmText="Ya, hapus pembayaran" />
                                                         @endif
                                                     @endcan
@@ -878,12 +968,12 @@ new class extends Component {
                     </div>
 
                     <div class="flex justify-end gap-2">
-                        <x-secondary-button type="button" wire:click="closeModal">Batal</x-secondary-button>
+                        <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Batal</x-secondary-button>
                         @can('keuangan.pembayaran-hutang-pbf.tambah')
                         <x-primary-button type="button" wire:click="siapkanKonfirmasi" x-ref="btnProses"
                             :disabled="(int) $bayar > $sisaChecked"
                             wire:loading.attr="disabled" wire:target="siapkanKonfirmasi">
-                            <span wire:loading.remove wire:target="siapkanKonfirmasi">Proses Pembayaran</span>
+                            <span wire:loading.remove wire:target="siapkanKonfirmasi" class="inline-flex items-center gap-1.5"><x-ikon nama="pembayaran" /> Proses Pembayaran</span>
                             <span wire:loading wire:target="siapkanKonfirmasi"><x-loading /> Memeriksa...</span>
                         </x-primary-button>
                         @endcan
@@ -933,7 +1023,7 @@ new class extends Component {
                             </div>
 
                             <div class="text-sm text-muted dark:text-gray-400">
-                                Cara Bayar: <strong class="text-ink dark:text-gray-200">{{ $pratinjau['cbDesc'] }}</strong>
+                                {{ $sumberDana === 'dp' ? 'Sumber' : 'Cara Bayar' }}: <strong class="text-ink dark:text-gray-200">{{ $pratinjau['cbDesc'] }}</strong>
                                 · {{ $tanggal }}
                             </div>
 

@@ -39,7 +39,8 @@ default => 'text-left',
                     {{ $slot }}
                 </div>
             @else
-                <div class="ds-caption-up mb-4 {{ $alignClass }} {{ $titleClass }}">{{ $title }}</div>
+                {{-- padding p-0 (isi tabel menempel tepi): judul tetap diberi jarak supaya tak terpotong tepi kartu --}}
+                <div class="ds-caption-up mb-4 {{ $padding === 'p-0' ? 'px-4 pt-4' : '' }} {{ $alignClass }} {{ $titleClass }}">{{ $title }}</div>
                 {{ $slot }}
             @endif
         @else

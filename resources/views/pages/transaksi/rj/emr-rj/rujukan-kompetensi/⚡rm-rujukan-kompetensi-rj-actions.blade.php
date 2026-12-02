@@ -697,36 +697,15 @@ new class extends Component {
         <div class="flex flex-col min-h-full">
 
             {{-- HEADER --}}
-            <div class="px-6 py-5 border-b border-hairline dark:border-gray-700">
-                <div class="flex items-start justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/10">
-                            <svg class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-semibold text-ink dark:text-gray-100">Rujukan Berbasis Kompetensi</h2>
-                            <p class="mt-0.5 text-xs text-muted dark:text-gray-400">
-                                Rawat Jalan &rarr; faskes lanjutan &middot; lewat BPJS PCare yang meneruskan ke SATUSEHAT
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        @if ($sudahTerkirim)
-                            <x-badge variant="success">Terkirim</x-badge>
-                        @endif
-                        <x-icon-button color="gray" type="button" wire:click="closeModal" title="Tutup">
-                            <span class="sr-only">Tutup</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                    clip-rule="evenodd" />
-                            </svg>
-                        </x-icon-button>
-                    </div>
-                </div>
-            </div>
+            <x-modul-dokumen.header judul="Rujukan Berbasis Kompetensi"
+                ikon="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9">
+                Rawat Jalan &rarr; faskes lanjutan &middot; lewat BPJS PCare yang meneruskan ke SATUSEHAT
+                <x-slot:badge>
+                    @if ($sudahTerkirim)
+                        <x-badge variant="success">Terkirim</x-badge>
+                    @endif
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
             <div class="flex-1 px-4 py-4 overflow-y-auto bg-surface-soft dark:bg-gray-950/20">

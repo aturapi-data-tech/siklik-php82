@@ -67,6 +67,16 @@ Cara mengecek: buka **Master Dokter**, lihat kolom Kode BPJS / UUID yang masih k
       Akhir tahun, **Keuangan → Tutup Buku Tahunan** membawa saldo akun, stok, dan hutang PBF ke tahun berikutnya
 - [ ] Cek **Laporan Neraca**: Aktiva = Hutang + Ekuitas + Laba
 
+## 6b. Supplier, hutang & uang muka — [Bagian 18](18-penerimaan-barang.md) · [Bagian 19](19-hutang-dan-uang-muka.md)
+
+- [ ] **Master Supplier** lengkap (nama, telepon, alamat). Supplier yang tidak dipakai lagi → nonaktif
+- [ ] **Hutang lama** ke supplier sudah tercatat: sisa hutang di **Pembayaran Hutang** per supplier sama dengan
+      tagihan/kartu hutang dari supplier
+- [ ] **Uang muka (DP)** yang sudah disetor sebelum memakai siklik dicatat lewat **Kartu DP Supplier → Opname**
+      (Admin), supaya saldo DP sama dengan catatan supplier. Jangan lewat Topup, karena Topup mengurangi kas sekarang
+- [ ] **Konf. Akun Trx** punya **UANG MUKA PEMBELIAN → 1153** (dibuat skrip DDL DP supplier)
+- [ ] Setiap faktur obat diisi **Batch & ED** sesuai kemasan
+
 ## 7. Pasien — [Bagian 5](05-dokter-poli-pasien.md)
 
 Pasien lama tidak perlu dilengkapi sekaligus. Lengkapi **saat pasien datang berkunjung**:

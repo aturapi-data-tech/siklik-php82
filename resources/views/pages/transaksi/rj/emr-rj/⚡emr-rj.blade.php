@@ -192,81 +192,31 @@ new class extends Component {
             ]" :wireKey="$this->renderKey('modal-emr-rj', [$rjNo ?? 'new'])">
 
             {{-- HEADER --}}
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                {{-- Background pattern --}}
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                    style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;">
-                </div>
-
-                <div class="relative flex items-start justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-3">
-                            {{-- Icon --}}
-                            <div
-                                class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                                <img src="{{ asset('images/Logogram black solid.png') }}" alt="RSI Madinah"
-                                    class="block w-6 h-6 dark:hidden" />
-                                <img src="{{ asset('images/Logogram white solid.png') }}" alt="RSI Madinah"
-                                    class="hidden w-6 h-6 dark:block" />
-                            </div>
-
-                            {{-- Title & subtitle --}}
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                                    Rekam Medis Perawat
-                                </h2>
-                                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                    Pengkajian awal dan asuhan keperawatan
-                                </p>
-                            </div>
-                        </div>
-
-                        {{-- Info kunjungan --}}
-                        <div class="flex flex-wrap gap-4 mt-3">
-                            {{-- <x-badge variant="info">
-                                No. RJ: {{ $rjNo ?? '-' }}
-                            </x-badge> --}}
-
-                            @if ($isFormLocked)
-                                <x-badge variant="danger">
-                                    Read Only
-                                </x-badge>
-                            @endif
-
-                            @can('emr.icare')
-                                @if (!empty($dataDaftarPoliRJ['sep']['noSep']))
-                                    <x-secondary-button type="button"
-                                        wire:click="myiCare('{{ $dataDaftarPoliRJ['sep']['noSep'] }}')"
-                                        wire:loading.attr="disabled" wire:target="myiCare">
-                                        <span wire:loading.remove wire:target="myiCare" class="flex items-center gap-1">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                            </svg>
-                                            i-Care
-                                        </span>
-                                        <span wire:loading wire:target="myiCare" class="flex items-center gap-1">
-                                            <x-loading /> Memuat...
-                                        </span>
-                                    </x-secondary-button>
-                                @endif
-                            @endcan
-
-                        </div>
-
-                    </div>
-
-                    {{-- Close button --}}
-                    <x-icon-button color="gray" type="button" x-on:click="tryClose()" class="shrink-0">
-                        <span class="sr-only">Close</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-icon-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header judul="Rekam Medis Perawat"
+                ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                jalur="RJ" :readOnly="$isFormLocked" tutupAlpine="tryClose()">
+                Pengkajian awal dan asuhan keperawatan
+                <x-slot:badge>
+                    @can('emr.icare')
+                        @if (!empty($dataDaftarPoliRJ['sep']['noSep']))
+                            <x-secondary-button type="button"
+                                wire:click="myiCare('{{ $dataDaftarPoliRJ['sep']['noSep'] }}')"
+                                wire:loading.attr="disabled" wire:target="myiCare">
+                                <span wire:loading.remove wire:target="myiCare" class="flex items-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    i-Care
+                                </span>
+                                <span wire:loading wire:target="myiCare" class="flex items-center gap-1">
+                                    <x-loading /> Memuat...
+                                </span>
+                            </x-secondary-button>
+                        @endif
+                    @endcan
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             {{-- BODY --}}
             <div class="flex-1 px-4 py-4 text-base bg-gray-50/70 dark:bg-gray-950/20">
@@ -425,7 +375,7 @@ new class extends Component {
                         @endcan
 
                         <x-secondary-button x-on:click="tryClose()">
-                            Tutup
+                            <x-ikon nama="batal" /> Tutup
                         </x-secondary-button>
 
                         @if (!$isFormLocked)
@@ -458,17 +408,8 @@ new class extends Component {
         <div class="flex flex-col h-full">
 
             {{-- Header --}}
-            <div
-                class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 shrink-0">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">i-Care BPJS</h3>
-                <x-icon-button color="gray" type="button" wire:click="closeModalicare">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd"
-                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                            clip-rule="evenodd" />
-                    </svg>
-                </x-icon-button>
-            </div>
+            <x-modul-dokumen.header judul="i-Care BPJS" tutup="closeModalicare"
+                ikon="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
 
             {{-- Content --}}
             <div class="flex-1 min-h-0">
@@ -482,7 +423,7 @@ new class extends Component {
             {{-- Footer --}}
             <div class="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700 shrink-0">
                 <x-secondary-button type="button" wire:click="closeModalicare">
-                    Tutup
+                    <x-ikon nama="batal" /> Tutup
                 </x-secondary-button>
             </div>
 

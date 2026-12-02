@@ -165,28 +165,16 @@ new class extends Component {
             label="Group Akun"
             :wireKey="$this->renderKey('modal', [$formMode, $originalId])">
 
-            <div class="px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                            {{ $formMode === 'edit' ? 'Ubah Group Akun' : 'Tambah Group Akun' }}
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            Pengelompokan akun (mis. AKTIVA-LANCAR, KAS-BANK, PENDAPATAN-KLINIK).
-                        </p>
-                        <div class="mt-3">
-                            <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
-                                {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
-                            </x-badge>
-                        </div>
-                    </div>
-                    <x-icon-button color="gray" type="button" x-on:click="tryClose()">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                        </svg>
-                    </x-icon-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header :judul="$formMode === 'edit' ? 'Ubah Group Akun' : 'Tambah Group Akun'"
+                ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                tutupAlpine="tryClose()">
+                Pengelompokan akun (mis. AKTIVA-LANCAR, KAS-BANK, PENDAPATAN-KLINIK).
+                <x-slot:badge>
+                    <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
+                        {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
+                    </x-badge>
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
                 <x-border-form title="Data Group Akun">
@@ -240,9 +228,9 @@ new class extends Component {
 
             <div class="sticky bottom-0 z-10 px-6 py-4 mt-auto bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex justify-end gap-2">
-                    <x-secondary-button type="button" x-on:click="tryClose()">Batal</x-secondary-button>
+                    <x-secondary-button type="button" x-on:click="tryClose()"><x-ikon nama="batal" /> Batal</x-secondary-button>
                     <x-primary-button type="button" wire:click="save" wire:loading.attr="disabled">
-                        <span wire:loading.remove>Simpan</span>
+                        <span wire:loading.remove class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> Simpan</span>
                         <span wire:loading>Saving...</span>
                     </x-primary-button>
                 </div>

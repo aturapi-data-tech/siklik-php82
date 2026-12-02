@@ -295,46 +295,16 @@ new class extends Component {
             wire:key="{{ $this->renderKey('modal', [$formMode, $userId ?? 'new']) }}">
 
             {{-- ── HEADER ── --}}
-            <div class="relative px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-                <div class="absolute inset-0 opacity-[0.06] dark:opacity-[0.10]"
-                    style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 14px 14px;">
-                </div>
-                <div class="relative flex items-start justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-brand-lime/15">
-                                <img src="{{ asset('images/Logogram black solid.png') }}"
-                                    class="block w-6 h-6 dark:hidden" alt="RSI Madinah" />
-                                <img src="{{ asset('images/Logogram white solid.png') }}"
-                                    class="hidden w-6 h-6 dark:block" alt="RSI Madinah" />
-                            </div>
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ $formMode === 'edit' ? 'Ubah User' : 'Tambah User Baru' }}
-                                </h2>
-                                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                    Kelola data pengguna dan hak akses sistem.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 mt-3">
-                            <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
-                                {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
-                            </x-badge>
-                            @if ($isFormLocked)
-                                <x-badge variant="danger">Read Only</x-badge>
-                            @endif
-                        </div>
-                    </div>
-                    <x-secondary-button type="button" wire:click="closeModal" class="!p-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </x-secondary-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header :judul="$formMode === 'edit' ? 'Ubah User' : 'Tambah User Baru'"
+                :readOnly="$isFormLocked"
+                ikon="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z">
+                Kelola data pengguna dan hak akses sistem.
+                <x-slot:badge>
+                    <x-badge :variant="$formMode === 'edit' ? 'warning' : 'success'">
+                        {{ $formMode === 'edit' ? 'Mode: Edit' : 'Mode: Tambah' }}
+                    </x-badge>
+                </x-slot:badge>
+            </x-modul-dokumen.header>
 
             {{-- ── BODY ── --}}
             <div class="flex-1 px-4 py-4 overflow-y-auto bg-gray-50/70 dark:bg-gray-950/20" x-data
@@ -474,16 +444,16 @@ new class extends Component {
                             <x-confirm-button variant="danger" action="hapus()" title="Hapus User"
                                 message="Yakin ingin menghapus user ini? Semua data terkait termasuk akses kas akan dihapus."
                                 confirmText="Ya, hapus" cancelText="Batal">
-                                Hapus User
+                                <x-ikon nama="hapus" /> Hapus User
                             </x-confirm-button>
                         @endif
                     </div>
                     <div class="flex gap-3">
-                        <x-secondary-button wire:click="closeModal">Batal</x-secondary-button>
+                        <x-secondary-button wire:click="closeModal"><x-ikon nama="batal" /> Batal</x-secondary-button>
                         @if (!$isFormLocked && auth()->user()?->can($formMode === 'create' ? 'database-monitor.user-control.tambah' : 'database-monitor.user-control.ubah'))
                             <x-primary-button wire:click.prevent="save" wire:loading.attr="disabled"
                                 wire:target="save" class="min-w-[100px]">
-                                <span wire:loading.remove>{{ $formMode === 'edit' ? 'Perbarui' : 'Simpan' }}</span>
+                                <span wire:loading.remove class="inline-flex items-center gap-1.5"><x-ikon nama="simpan" /> {{ $formMode === 'edit' ? 'Perbarui' : 'Simpan' }}</span>
                                 <span wire:loading><x-loading /> Menyimpan...</span>
                             </x-primary-button>
                         @endif

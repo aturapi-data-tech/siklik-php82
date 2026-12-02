@@ -156,27 +156,12 @@ new class extends Component {
         <div class="flex flex-col min-h-[calc(100vh-8rem)]">
 
             {{-- ══════════ HEADER ══════════ --}}
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                            Rincian Rujukan Keluar
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            No. RJ <span class="font-mono">{{ $rjNo }}</span> &middot;
-                            {{ strtoupper($dataRJ['regName'] ?? '-') }} (RM {{ $dataRJ['regNo'] ?? '-' }}) &middot;
-                            {{ $dataRJ['poliDesc'] ?? '-' }} &middot; {{ $dataRJ['rjDate'] ?? '-' }}
-                        </p>
-                    </div>
-                    <x-icon-button color="gray" type="button" wire:click="closeModal" title="Tutup">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </x-icon-button>
-                </div>
-            </div>
+            <x-modul-dokumen.header judul="Rincian Rujukan Keluar" jalur="RJ"
+                ikon="M13 7l5 5m0 0l-5 5m5-5H6">
+                No. RJ <span class="font-mono">{{ $rjNo }}</span> &middot;
+                {{ strtoupper($dataRJ['regName'] ?? '-') }} (RM {{ $dataRJ['regNo'] ?? '-' }}) &middot;
+                {{ $dataRJ['poliDesc'] ?? '-' }} &middot; {{ $dataRJ['rjDate'] ?? '-' }}
+            </x-modul-dokumen.header>
 
             {{-- ══════════ ISI ══════════ --}}
             <div class="flex-1 min-h-0 px-6 py-4 overflow-y-auto">
@@ -356,7 +341,7 @@ new class extends Component {
                 @if ($this->sudahTerbit)
                     <x-cetak-button wire:click="cetakSurat" label="Cetak Surat Rujukan" />
                 @endif
-                <x-secondary-button type="button" wire:click="closeModal">Tutup</x-secondary-button>
+                <x-secondary-button type="button" wire:click="closeModal"><x-ikon nama="batal" /> Tutup</x-secondary-button>
             </div>
         </div>
     </x-modal>
