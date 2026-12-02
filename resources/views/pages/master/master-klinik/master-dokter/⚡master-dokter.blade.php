@@ -331,10 +331,10 @@ new class extends Component {
                                         {{-- Gaji & Administrasi RS --}}
                                         <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                                             <span class="text-gray-600 dark:text-gray-300 text-left">Gaji Pokok</span>
-                                            <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->basic_salary) }}</span>
+                                            <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->basic_salary, 0, ',', '.') }}</span>
 
                                             <span class="text-gray-600 dark:text-gray-300 text-left">Admin RS</span>
-                                            <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->rs_admin) }}</span>
+                                            <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->rs_admin, 0, ',', '.') }}</span>
                                         </div>
 
                                         {{-- Tarif Umum (Pasien Umum / Bayar Sendiri) --}}
@@ -342,10 +342,10 @@ new class extends Component {
                                             <div class="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 text-left mb-0.5">Tarif Umum</div>
                                             <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                                                 <span class="text-gray-600 dark:text-gray-300 text-left">Tarif Poli</span>
-                                                <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->poli_price) }}</span>
+                                                <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->poli_price, 0, ',', '.') }}</span>
 
                                                 <span class="text-gray-600 dark:text-gray-300 text-left">Tarif UGD</span>
-                                                <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->ugd_price) }}</span>
+                                                <span class="font-mono text-gray-900 dark:text-gray-100">Rp {{ number_format((float) $row->ugd_price, 0, ',', '.') }}</span>
                                             </div>
                                         </div>
 

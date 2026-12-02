@@ -243,8 +243,8 @@ new class extends Component {
                             <td class="ds-td-meta">{{ $ob['product_id'] ?? '-' }}</td>
                             <td>{{ $ob['product_name'] ?? '-' }}</td>
                             <td class="text-right">{{ number_format($ob['qty'] ?? 0, 2) }}</td>
-                            <td class="text-right">{{ number_format($ob['price'] ?? 0) }}</td>
-                            <td class="ds-td-strong text-right">{{ number_format($subtotal) }}</td>
+                            <td class="text-right">{{ number_format($ob['price'] ?? 0, 0, ',', '.') }}</td>
+                            <td class="ds-td-strong text-right">{{ number_format($subtotal, 0, ',', '.') }}</td>
                             <td class="ds-c">
                                 @if ($labStatus === 'P' && $bolehUbah)
                                     <x-hapus-button :action="'deleteObatRow(' . $ob['id'] . ')'" title="Hapus Obat"
@@ -267,7 +267,7 @@ new class extends Component {
                                 class="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Total:</td>
                             <td class="ds-td-strong text-right text-brand">
-                                {{ number_format($totalObat) }}</td>
+                                {{ number_format($totalObat, 0, ',', '.') }}</td>
                             <td></td>
                         </tr>
                     </tfoot>

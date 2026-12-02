@@ -107,7 +107,7 @@ new class extends Component {
                     'rad_desc' => (string) ($row->rad_desc ?? ''),
                     'rad_price' => (int) ($row->rad_price ?? 0),
                     'label' => $row->rad_desc ?: '-',
-                    'hint' => 'Kode: ' . $row->rad_id . ' • Rp ' . number_format($row->rad_price ?? 0),
+                    'hint' => 'Kode: ' . $row->rad_id . ' • Rp ' . number_format($row->rad_price ?? 0, 0, ',', '.'),
                 ],
             )
             ->toArray();

@@ -126,7 +126,7 @@ new class extends Component {
                             <td class="whitespace-nowrap"><x-badge :variant="$statusVarian">{{ $statusLabel }}</x-badge></td>
                             <td class="whitespace-nowrap">
                                 <span class="block font-semibold text-right text-gray-800 dark:text-gray-200">
-                                    Rp {{ number_format($item['labPrice']) }}
+                                    Rp {{ number_format($item['labPrice'], 0, ',', '.') }}
                                 </span>
                             </td>
                         </tr>
@@ -144,7 +144,7 @@ new class extends Component {
                         <tr>
                             <td colspan="3" class="ds-td-strong text-muted dark:text-gray-400">Total</td>
                             <td class="text-right ds-td-strong">
-                                Rp {{ number_format(collect($rjLab)->sum('labPrice')) }}
+                                Rp {{ number_format(collect($rjLab)->sum('labPrice'), 0, ',', '.') }}
                             </td>
                         </tr>
                     </tfoot>

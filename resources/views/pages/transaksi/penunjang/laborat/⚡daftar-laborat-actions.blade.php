@@ -617,7 +617,7 @@ new class extends Component {
                                         <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
                                             {{ $item['label'] }}</p>
                                         <p class="text-sm font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
-                                            Rp {{ number_format($item['value']) }}
+                                            Rp {{ number_format($item['value'], 0, ',', '.') }}
                                         </p>
                                     </div>
                                 @endforeach
@@ -632,7 +632,7 @@ new class extends Component {
                                 </p>
                                 <p
                                     class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
-                                    Rp {{ number_format($sumTotal) }}
+                                    Rp {{ number_format($sumTotal, 0, ',', '.') }}
                                 </p>
                             </div>
                         </div>

@@ -101,7 +101,7 @@ new class extends Component {
                     'acte_desc' => (string) ($row->acte_desc ?? ''),
                     'acte_price' => (int) ($row->acte_price ?? 0),
                     'label' => $row->acte_desc ?: '-',
-                    'hint' => 'Kode: ' . $row->acte_id . ' • Rp ' . number_format($row->acte_price ?? 0),
+                    'hint' => 'Kode: ' . $row->acte_id . ' • Rp ' . number_format($row->acte_price ?? 0, 0, ',', '.'),
                 ],
             )
             ->toArray();
