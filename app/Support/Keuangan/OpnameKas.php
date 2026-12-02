@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  *   fisik < sistem → SKTXN_TUCASHOUTS kategori OPNK (SKACC_TUCICOS → 6102 BIAYA LAIN-LAIN)
  *
  * Karena lewat Kas TU (status 'L'), selisih otomatis masuk jurnal (JurnalCabang cabang TU CASH IN/OUT): Saldo Kas,
- * Buku Besar, Laba Rugi & Neraca ikut seimbang. Kategori dibuat database/sql/2026_12_02_opname_kas.sql.
+ * Buku Besar, Laba Rugi & Neraca ikut seimbang. Kategori dibuat database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4g).
  */
 final class OpnameKas
 {

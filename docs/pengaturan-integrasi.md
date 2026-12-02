@@ -16,7 +16,7 @@ awal hanya Admin). Koneksi ke aplikasi luar diatur dari layar, bukan dengan meny
 
 ## Cara kerja
 
-- Tabel `SKMST_INTEGRASIS` (`database/sql/2026_12_01_create_skmst_integrasis.sql`): satu baris = satu kunci `config()`.
+- Tabel `SKMST_INTEGRASIS` (`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4b)`): satu baris = satu kunci `config()`.
 - `App\Support\Integrasi\PengaturanIntegrasi::terapkan()` di awal `AppServiceProvider::boot()` menimpa `config()` —
   semua kode PCare/SATUSEHAT/Mindray/SIKEU tetap membaca `config()`, tidak ada yang diubah. Rute API SIKEU dimuat
   sesudahnya (booted), jadi ikut nilai DB.
@@ -29,8 +29,8 @@ awal hanya Admin). Koneksi ke aplikasi luar diatur dari layar, bukan dengan meny
 ## Pindah dari .env (sekali)
 
 ```bash
-php artisan integrasi:impor-env --kering   # pratinjau (rahasia tak dicetak)
-php artisan integrasi:impor-env            # salin variabel .env yang terisi ke tabel (rahasia dienkripsi)
+php artisan siklik:upgrade-data --langkah=integrasi   # pratinjau (rahasia tak dicetak)
+php artisan siklik:upgrade-data --langkah=integrasi --jalankan            # salin variabel .env yang terisi ke tabel (rahasia dienkripsi)
 ```
 
 Sesudahnya hapus variabel itu dari `.env` (perintah mencetak daftarnya). Dev lokal sudah dipindah 1 Des 2026:

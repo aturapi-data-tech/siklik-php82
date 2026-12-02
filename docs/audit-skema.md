@@ -1,6 +1,6 @@
 # Audit Skema Oracle siklik — Tahap 3
 
-Dibuat otomatis `php artisan siklik:audit-skema` pada 11/09/2026 08:42 dari DB yang terhubung. DDL: `database/sql/skema-tahap3/`.
+Dibuat otomatis `php artisan siklik:audit-skema` pada 11/09/2026 08:42 dari DB yang terhubung. DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 3)`.
 
 > **Status eksekusi (Oracle dev 127.0.0.1/orcl, 11 Sep 2026):** `01_fk_implisit.sql` ✅ (39 FK: 36 VALIDATE + 3 NOVALIDATE, 42 index),
 > `02_drop_objek_invalid.sql` ✅ (27 objek PL/SQL warisan bridging RS/APEX di-drop; backup DDL di `_backup_objek_invalid.sql`;
@@ -82,8 +82,8 @@ Dibuat otomatis `php artisan siklik:audit-skema` pada 11/09/2026 08:42 dari DB y
 ## 3. Tabel tanpa primary key (laporan saja)
 
 > **Selesai 3 Des 2026 (dev)**: ke-12 tabel di bawah diberi PK oleh
-> `database/sql/2026_12_03_primary_key_tabel_sisa.sql` (kunci per tabel tertulis di kepala skrip;
-> PASIEN dapat kolom `ID` + `PASIEN_SEQ` + trigger, SKTXN_RJOBATRACIKANS sementara `RJ_NO, RJOBAT_DTL`, lalu `RJOBAT_DTL` saja setelah nomor lama diunikkan — `2026_12_03_racikan_dtl_unik.sql`).
+> `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 5)` (kunci per tabel tertulis di kepala skrip;
+> PASIEN dapat kolom `ID` + `PASIEN_SEQ` + trigger, SKTXN_RJOBATRACIKANS sementara `RJ_NO, RJOBAT_DTL`, lalu `RJOBAT_DTL` saja setelah nomor lama diunikkan — `upgrade_siklik_php82.sql bagian 6`).
 > Daftar ini adalah keadaan saat audit dibuat; generate ulang `siklik:audit-skema` akan mengosongkannya.
 
 - `INSTALL_TOKOKU` — Lain-lain

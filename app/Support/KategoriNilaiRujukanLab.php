@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Kode yang belum mengenal 'K' (termasuk siklik-lite) membacanya sebagai teks dan menampilkan
  * normal_m/normal_f, yang diisi otomatis dari kategori (teksNormal) saat master disimpan.
  *
- * Tabel SKMST_CLABITEM_KATEGORIS (database/sql/2026_12_01_lab_kategori_nilai_rujukan.sql), satu baris per kategori,
+ * Tabel SKMST_CLABITEM_KATEGORIS (database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4d)), satu baris per kategori,
  * berupa SALAH SATU dari:
  *   - rentang angka: NILAI_MIN / NILAI_MAX inklusif, kosong = tak terbatas (angka diambil dari teks hasil);
  *   - teks hasil: NILAI_TEKS, alternatif dipisah "|", "*" = wildcard (mis. "NEGATIF|NEG", "+1|+2|+3", "*").

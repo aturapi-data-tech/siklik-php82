@@ -38,7 +38,7 @@ new class extends Component {
     {
         Gate::authorize('kas.opname');
         if (!OpnameKas::siap()) {
-            $this->dispatch('toast', type: 'error', message: 'Kategori opname kas belum ada — jalankan database/sql/2026_12_02_opname_kas.sql.');
+            $this->dispatch('toast', type: 'error', message: 'Kategori opname kas belum ada — jalankan database/sql/upgrade-produksi/upgrade_siklik_php82.sql.');
             return;
         }
         $kas = OpnameKas::kas($cbId);

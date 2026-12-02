@@ -7,7 +7,7 @@
 //  - users siklik PUNYA myuser_code / myuser_name; TIDAK punya myuser_profesi / emp_id
 //    (emp_id sudah di-rename jadi kasir_id). Profesi diganti ROLE pertama user (spatie).
 //  - Role gate ganti ke 'admin' (role siklik lowercase).
-//  - Kolom last_seen_at / last_seen_route baru aktif setelah alter_users_add_last_seen.sql
+//  - Kolom last_seen_at / last_seen_route baru aktif setelah upgrade_siklik_php82.sql bagian 2
 //    dideploy — kalau semua NULL, UI kasih baris info.
 
 use Livewire\Component;
@@ -185,7 +185,7 @@ new class extends Component {
             @if ($featureDormant)
                 <div class="mt-3 px-4 py-3 text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-900/50 dark:text-amber-300">
                     <b>Belum ada data aktivitas.</b> Kolom <code>last_seen_at</code> belum terisi untuk user manapun.
-                    Pastikan SQL <code>alter_users_add_last_seen.sql</code> sudah dideploy dan middleware
+                    Pastikan SQL <code>database/sql/upgrade-produksi/upgrade_siklik_php82.sql</code> sudah dijalankan dan middleware
                     <code>TrackUserActivity</code> aktif — data akan muncul setelah user melakukan request berikutnya.
                 </div>
             @endif

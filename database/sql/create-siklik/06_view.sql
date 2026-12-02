@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 6 — View (urut ketergantungan)
--- Dibuat  : php artisan siklik:ddl-create  (2026-09-12 10:09)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- CREATE OR REPLACE FORCE VIEW supaya view yang INVALID di sumber tidak menghentikan instalasi.
 -- ============================================================
@@ -2057,23 +2057,7 @@ and sls_no in (select sls_no from sktxn_slshdrs where sls_status not in ('A','F'
 /
 
 CREATE OR REPLACE FORCE VIEW SKVIEW_IOSTOCKWHSNON ("PRODUCT_ID", "TXN_DATE", "TXN_NO", "TXN_STATUS", "QTY_D", "QTY_K") AS
-SELECT d.product_id,
-       h.rcv_date     AS txn_date,
-       h.rcv_no       AS txn_no,
-       'RCV'          AS txn_status,
-       d.qty          AS qty_d,
-       0              AS qty_k
-  FROM sktxn_rcvdtlnons d
-  JOIN sktxn_rcvhdrnons h ON h.rcv_no = d.rcv_no
- WHERE h.rcv_status NOT IN ('A','F')  -- hanya nota sudah diposting (H/L), seragam dgn medis (2026-12-02)
-UNION ALL
-SELECT s.product_id,
-       s.so_date      AS txn_date,
-       s.so_no        AS txn_no,
-       'SO'           AS txn_status,
-       s.so_d         AS qty_d,
-       s.so_k         AS qty_k
-  FROM sktxn_sowhsnon s
+SELECT d.product_id, h.rcv_date AS txn_date, h.rcv_no AS txn_no, 'RCV' AS txn_status, d.qty AS qty_d, 0 AS qty_k FROM sktxn_rcvdtlnons d JOIN sktxn_rcvhdrnons h ON h.rcv_no = d.rcv_no WHERE h.rcv_status NOT IN ('A','F') UNION ALL SELECT s.product_id, s.so_date, s.so_no, 'SO', s.so_d, s.so_k FROM sktxn_sowhsnon s
 /
 
 CREATE OR REPLACE FORCE VIEW SKVIEW_LASTRCV ("RCV_DATE", "RCV_NO", "PRODUCT_ID") AS

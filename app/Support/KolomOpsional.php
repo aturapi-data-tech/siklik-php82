@@ -27,7 +27,7 @@ class KolomOpsional
     /**
      * Diagnosis/Keterangan Klinis order penunjang.
      * Header order lab = SKTXN_CHECKUPHDRS, order radiologi RJ = SKTXN_RJRADS.
-     * SQL: database/sql/2026_09_11_alter_penunjang_add_klinis_desc.sql
+     * SQL: database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)
      */
     public const KLINIS_DESC = 'klinis_desc';
 

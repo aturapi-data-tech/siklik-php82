@@ -20,7 +20,7 @@ Huruf modul lama `DI IM LB RS SC TK` dilebur menjadi prefix program `SK`; jenis 
 
 Tidak di-rename: tabel sistem Laravel/Spatie, `PASIEN`, `REF_BPJS_TABLE`, `REFERENSI_MOBILEJKN_BPJS`, `WEB_LOG_STATUS`, `INSTALL_TOKOKU`, semua sequence & trigger.
 Nama lama tetap bisa dipakai lewat synonym (untuk siklik-lite legacy); kode siklik-php82 wajib memakai nama baru.
-Skrip & urutan eksekusi: `database/sql/rename-siklik/README.md`.
+Skrip & urutan eksekusi: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 1)`.
 
 ## 2. Peta rename
 

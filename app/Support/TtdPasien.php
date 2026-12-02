@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *   - Warisan: data-URL utuh ("data:image/png;base64,...") tersimpan inline.
  *     Tidak dimigrasi; dipakai apa adanya.
  *   - Baru: REFERENSI "TTD:<TTD_NO>" ke tabel SKTXN_TTDS
- *     (database/sql/2026_09_21_create_sktxn_ttds.sql).
+ *     (database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)).
  *
  * Kenapa dipindah: satu TTD ±27.000 karakter. Disimpan inline, ia membengkakkan
  * CLOB kunjungan (dibaca SEMUA komponen EMR lewat findDataRJ) dan ikut snapshot

@@ -36,7 +36,7 @@ new class extends Component {
 
     protected function loadSignaCatatanOptions(): void
     {
-        // Guard: tabel baru (database/sql/create_tkmst_signa_catatans.sql) —
+        // Guard: tabel baru (database/sql/upgrade-produksi/upgrade_siklik_php82.sql bagian 2) —
         // jangan fatal bila belum di-deploy; combobox degrade jadi input bebas.
         try {
             $this->signaCatatanOptions = DB::table('skmst_signa_catatans')

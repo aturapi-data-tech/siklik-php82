@@ -9,7 +9,7 @@ use Livewire\Livewire;
 
 /**
  * Jejak cetak: SATU baris SKTXN_LOG_CETAKS per PDF yang dibuat server (port sirus 2 Des 2026; keputusan user
- * 30/11/2026 — mencegah & menelusuri kebocoran data). DDL: database/sql/2026_12_02_log_cetak.sql.
+ * 30/11/2026 — mencegah & menelusuri kebocoran data). DDL: database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4i).
  *
  * Alur (tanpa mengubah berkas cetak satu per satu):
  *   1. App\Support\PdfTercatat::loadView() memanggil mulaiCetak() sebelum view dirender.

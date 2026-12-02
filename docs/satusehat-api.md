@@ -205,7 +205,7 @@ tanpa memecah logikanya ke berkas lain.
 `kfaCode`, jadi selama kolom itu belum dibuat & diisi **tidak ada satu obat pun yang bisa
 dikirim** — non-racikan maupun racikan. Kartu melaporkannya apa adanya ("0 obat ber-KFA" +
 sebabnya), bukan pura-pura siap; begitu kolomnya ada, kartu langsung jalan tanpa perubahan
-kode. SQL-nya: `database/sql/2026_09_11_alter_skmst_products_add_satusehat.sql`.
+kode. SQL-nya: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`.
 
 ### 5.4 Kartu potongan C-a — kunci node, sumber data, jebakan
 
@@ -660,7 +660,7 @@ bisa di-finish. Keduanya ditulis
    yang dikirim ikut tercatat, lalu lengkapi `logSatuSehat()`.
 3. **Kolom KFA di `skmst_products` belum dibuat** (§5.3, §5.5) — penghalang tunggal
    MedicationRequest & MedicationDispense, non-racikan maupun racikan. Jalankan
-   `database/sql/2026_09_11_alter_skmst_products_add_satusehat.sql`, lalu isi kodenya
+   `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`, lalu isi kodenya
    lewat Master Produk Apotek. Sesudah kolomnya ada, pemetaan bahan racikan lewat NAMA
    (§5.5) perlu **diverifikasi ulang ke data nyata**: probe 11/09/2026 menemukan keempat
    nama bahan RJ 23977 cocok tepat satu produk, tapi itu baru satu kunjungan.

@@ -573,7 +573,7 @@ new class extends Component {
                             'dtl_diskon' => $dtl['dtl_diskon'] ?? 0,
                             'dtl_persen1' => $dtl['dtl_persen1'] ?? 0,
                             'dtl_diskon1' => $dtl['dtl_diskon1'] ?? 0,
-                            // Batch & ED (kolom DDL 2026_12_02_rcvdtls_batch_ed.sql; sebelumnya dibuang diam-diam)
+                            // Batch & ED (kolom DDL upgrade_siklik_php82.sql bagian 4e; sebelumnya dibuang diam-diam)
                             'rcv_bath' => mb_substr((string) ($dtl['rcv_bath'] ?? ''), 0, 25) ?: null,
                             'rcv_ed' => $dtl['rcv_ed'] ?? null,
                         ]);
@@ -612,7 +612,7 @@ new class extends Component {
                             'dtl_diskon' => $dtl['dtl_diskon'] ?? 0,
                             'dtl_persen1' => $dtl['dtl_persen1'] ?? 0,
                             'dtl_diskon1' => $dtl['dtl_diskon1'] ?? 0,
-                            // Batch & ED (kolom DDL 2026_12_02_rcvdtls_batch_ed.sql; sebelumnya dibuang diam-diam)
+                            // Batch & ED (kolom DDL upgrade_siklik_php82.sql bagian 4e; sebelumnya dibuang diam-diam)
                             'rcv_bath' => mb_substr((string) ($dtl['rcv_bath'] ?? ''), 0, 25) ?: null,
                             'rcv_ed' => $dtl['rcv_ed'] ?? null,
                         ]);

@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Konversi node `penilaian` EMR RJ dari bentuk LEGACY siklik-lite (objek assoc per skala) ke bentuk
  * BARU form siklik-php82 (list entri ber-tanggal). Satu sumber untuk:
- *   - php artisan siklik:migrasi-json-emr  (migrasi massal CLOB, dengan salinan legacy untuk rollback)
+ *   - php artisan siklik:upgrade-data --langkah=json-emr  (migrasi massal CLOB, dengan salinan legacy untuk rollback)
  *   - ⚡rm-penilaian-rj-actions::rendering() (record lama yang dibuka sebelum migrasi tidak boleh
  *     menulis balik bentuk legacy)
  *

@@ -223,7 +223,7 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/keuangan/pembayaran-hutang-non-medis', 'pages::transaksi.keuangan.pembayaran-hutang-non-medis.pembayaran-hutang-non-medis')
         ->name('keuangan.pembayaran-hutang-non-medis');
 
-    // Uang muka (DP) supplier — setor DP & kartu DP (database/sql/2026_12_02_dp_supplier.sql)
+    // Uang muka (DP) supplier — setor DP & kartu DP (database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h))
     Route::livewire('/keuangan/topup-supplier-pbf', 'pages::transaksi.keuangan.topup-supplier-pbf.topup-supplier-pbf')
         ->name('keuangan.topup-supplier-pbf');
 

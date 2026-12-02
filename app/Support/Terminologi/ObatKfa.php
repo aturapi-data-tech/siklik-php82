@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * Urutan keluarannya PENTING: dipakai membangun ulang pasangan resep→penyerahan untuk
  * kunjungan yang dikirim sebelum peta item dicatat (lihat [[MedicationRequestItem]]).
  *
- * Kolom KFA ditambahkan lewat SQL manual (`database/sql/2026_09_11_alter_skmst_products_add_satusehat.sql`),
+ * Kolom KFA ditambahkan lewat SQL manual (`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`),
  * jadi bisa saja belum ada saat kode ini berjalan — dijaga [[KolomSatuSehat]], dan
  * seluruh item dilaporkan sebagai "tanpa KFA", bukan melempar ORA-00904.
  *

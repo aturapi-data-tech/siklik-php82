@@ -108,7 +108,8 @@ class SiklikDdlCreate extends Command
     {
         $urutModul = array_flip(array_keys(ModulTabel::daftar()));
         $tabelList = [];
-        foreach (DB::select("select table_name from user_tables where temporary = 'N' and nested = 'NO' order by 1") as $r) {
+        // BAK_* = salinan cadangan sebelum migrasi data (mis. BAK_RJOBATRACIKANS_1203) — bukan bagian skema program.
+        foreach (DB::select("select table_name from user_tables where temporary = 'N' and nested = 'NO' and table_name not like 'BAK\\_%' escape '\\' order by 1") as $r) {
             $modul = ModulTabel::dari($r->table_name);
             if ($this->option('tanpa-sistem') && $modul === 'Sistem Laravel') {
                 continue;
@@ -736,14 +737,13 @@ class SiklikDdlCreate extends Command
            yang sudah terbuka). Bisa juga berurutan `@01_tabel.sql` … `@06_view.sql` bila ingin berhenti per tahap.
         3. Muat data (`imp`/`impdp` dengan `IGNORE=Y`/`TABLE_EXISTS_ACTION=APPEND`, atau INSERT dari CSV),
            lalu setel ulang sequence bila nilai `START WITH` sudah terlampaui data.
-        4. Lanjutkan `install_bundle*.sql` di folder induk hanya bila schema sumber belum memuat objek
-           fitur lanjutan (generator sudah menyalin apa pun yang ada di DB sumber).
+        4. TIDAK perlu skrip lain: generator menyalin semua objek DB sumber. Untuk schema produksi LAMA
+           (bukan schema kosong) pakai `../upgrade-produksi/upgrade_siklik_php82.sql`, bukan berkas ini.
 
         ## Catatan
 
         - Nama objek sudah berprefix `SKMST_ / SKTXN_ / SKACC_ / SKVIEW_` (rename 11 Sep 2026).
-          Synonym nama lama (`rename-siklik/02_synonym_kompat_legacy.sql`) TIDAK dibuat di sini —
-          jalankan itu hanya jika siklik-lite legacy masih dipakai.
+          Synonym nama lama TIDAK dibuat (siklik-lite pensiun 3 Des 2026).
         - `NOT NULL` ditulis di kolom; constraint CHECK bawaan `SYS_C…` untuk NOT NULL tidak ditulis ulang.
         - PK yang di DB sumber ditopang index bernama lain (mis. `RJDTLS_PK` ↔ `RJDTLS_RJDTL_DTL_IX`)
           di sini dibuat dengan index bernama sama dengan constraint-nya; hanya nama index yang berbeda.

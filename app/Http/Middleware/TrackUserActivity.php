@@ -27,7 +27,7 @@ class TrackUserActivity
             $cacheKey = "user_activity:{$userId}";
             if (!Cache::has($cacheKey)) {
                 $routeName = $this->resolveCurrentRouteName($request);
-                // Guard: kolom baru (database/sql/alter_users_add_last_seen.sql) —
+                // Guard: kolom baru (database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)) —
                 // jangan tumbangkan request bila alter belum di-deploy ke Oracle.
                 try {
                     DB::table('users')->where('id', $userId)->update([

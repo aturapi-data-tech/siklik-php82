@@ -30,7 +30,7 @@ bersufiks `NONS` (`sktxn_rcvhdrnons`, `sktxn_cashouthdrnons`, `sktxn_cashouthdrt
 | `sktxn_cashouthdrtopups` / `…topupnons` | setoran DP, tidak terikat nota |
 | `sktxn_sodpsupps` / `sktxn_sodpsuppnons` | opname saldo DP (koreksi bertanggal, TIDAK dijurnal) |
 
-DDL: `database/sql/2026_12_02_dp_supplier.sql` (juga akun **1153 UANG MUKA PEMBELIAN** + `skacc_confacctxns` conf 14).
+DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h)` (juga akun **1153 UANG MUKA PEMBELIAN** + `skacc_confacctxns` conf 14).
 
 **Saldo DP** — SATU rumus `App\Support\Keuangan\SaldoDpSupplier` (`saldo`, `rincian`, `rekapTahun`, `kartu`):
 Σ setor − Σ `cashout_value_topup` + Σ opname. Jangan menulis ulang rumusnya di view.

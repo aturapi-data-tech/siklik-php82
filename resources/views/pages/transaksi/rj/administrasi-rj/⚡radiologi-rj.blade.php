@@ -63,7 +63,7 @@ new class extends Component {
     private function findData(int $rjNo): void
     {
         // Diagnosis/Keterangan Klinis ditulis dokter di form order EMR. Kolomnya datang dari
-        // database/sql/2026_09_11_alter_penunjang_add_klinis_desc.sql — selama belum dijalankan
+        // database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2) — selama belum dijalankan
         // kolom ini tidak ikut di-SELECT (cegah ORA-00904) dan barisnya menampilkan "-".
         $punyaKlinisDesc = KolomOpsional::radiologiRjPunyaKlinisDesc();
 

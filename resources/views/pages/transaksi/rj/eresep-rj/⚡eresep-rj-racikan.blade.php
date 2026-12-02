@@ -279,7 +279,7 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 // 2. Update tabel transaksi
-                // rj_no tetap ikut sebagai pengaman: nomor racikan unik sejak siklik:unikkan-nomor-racikan (PK RJOBAT_DTL), dulu per kunjungan (siklik-lite)
+                // rj_no tetap ikut sebagai pengaman: nomor racikan unik sejak siklik:upgrade-data --langkah=racikan (PK RJOBAT_DTL), dulu per kunjungan (siklik-lite)
                 DB::table('sktxn_rjobatracikans')
                     ->where('rj_no', $this->rjNo)
                     ->where('rjobat_dtl', $rjobatDtl)

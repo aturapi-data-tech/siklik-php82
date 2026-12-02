@@ -24,7 +24,7 @@ new class extends Component {
     /**
      * Kolom pemetaan KFA sudah ada di skmst_products?
      *
-     * Kolomnya datang dari SQL manual (database/sql/2026_09_11_alter_skmst_products_add_satusehat.sql),
+     * Kolomnya datang dari SQL manual (database/sql/upgrade-produksi/upgrade_siklik_php82.sql bagian 2),
      * bukan migration — jadi ada jendela waktu ketika halaman ini sudah terpasang tapi
      * kolomnya belum dibuat. Tanpa penjaga ini SELECT/UPDATE-nya ORA-00904 dan seluruh
      * modal mati; dengan penjaga, bagian KFA sekadar disembunyikan sampai SQL-nya jalan.

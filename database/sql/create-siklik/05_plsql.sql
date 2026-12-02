@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 5 — Type / function / procedure / package PL/SQL
--- Dibuat  : php artisan siklik:ddl-create  (2026-09-12 10:09)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Dibutuhkan view tertentu (mis. STRING_AGG). "created with compilation errors" tidak menghentikan skrip — periksa SHOW ERRORS.
 -- ============================================================
@@ -527,20 +527,17 @@ end;
 SHOW ERRORS
 
 -- PROCEDURE TK_BACKUP_DB
-CREATE OR REPLACE procedure         tk_backup_db is
-vbackup_db varchar2(4000);
- begin
- --oracle 10g base on UBUNTU
- select tk_decrypt(backup_db) into vbackup_db from dimst_identitases;
-    dbms_scheduler.create_job (job_name    => 'myjob',
-                               job_type    => 'executable',
-                               job_action  => '/bin/sh',
-                               number_of_arguments => 2,
-                               auto_drop   => true);
-    dbms_scheduler.set_job_argument_value ('myjob', 1,'-c');
-    dbms_scheduler.set_job_argument_value ('myjob', 2,vbackup_db);
-    dbms_scheduler.run_job ('myjob');
- end;
+CREATE OR REPLACE PROCEDURE tk_backup_db IS
+  vbackup_db VARCHAR2(4000);
+BEGIN
+  -- oracle 10g base on UBUNTU
+  SELECT tk_decrypt(backup_db) INTO vbackup_db FROM skmst_identitases;
+  dbms_scheduler.create_job(job_name => 'myjob', job_type => 'executable', job_action => '/bin/sh',
+                            number_of_arguments => 2, auto_drop => TRUE);
+  dbms_scheduler.set_job_argument_value('myjob', 1, '-c');
+  dbms_scheduler.set_job_argument_value('myjob', 2, vbackup_db);
+  dbms_scheduler.run_job('myjob');
+END;
 /
 SHOW ERRORS
 

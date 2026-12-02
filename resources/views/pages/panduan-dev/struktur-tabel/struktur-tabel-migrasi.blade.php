@@ -4,7 +4,7 @@
 <p class="max-w-3xl mb-4 text-sm">
     Sumber: <code>docs/migrasi-skema-data.md</code> di repo. Tabel di bawah menyebut skrip yang harus dijalankan di
     server lain dan status per lingkungan; log eksekusi migrasi data ditulis otomatis oleh
-    <code>php artisan siklik:migrasi-json-emr</code>.
+    <code>php artisan siklik:upgrade-data --langkah=json-emr</code>.
 </p>
 
 <div class="md-doc">

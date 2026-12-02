@@ -3,7 +3,7 @@
 /**
  * Topup Supplier PBF (obat) — setor uang muka (DP) ke supplier.
  *
- * Port sirus-php82 keuangan/topup-supplier-pbf ke skema siklik (DDL database/sql/2026_12_02_dp_supplier.sql):
+ * Port sirus-php82 keuangan/topup-supplier-pbf ke skema siklik (DDL database/sql/upgrade-produksi/upgrade_siklik_php82.sql bagian 4h):
  *   - INSERT 1x SKTXN_CASHOUTHDRTOPUPS (saldo titipan, tidak terikat nota), nomor dari CASHOUT_SEQ
  *   - Jurnal "BAYAR DIMUKA PBF" (JurnalCabang): kas cara bayar berkurang, uang muka (1153) bertambah
  *
