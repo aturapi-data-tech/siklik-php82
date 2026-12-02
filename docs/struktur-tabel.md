@@ -1,11 +1,11 @@
 # Struktur Tabel siklik
 
-Dibuat otomatis oleh `php artisan siklik:dok-tabel` pada 21/09/2026 12:47 dari data dictionary Oracle. Jangan edit manual.
+Dibuat otomatis oleh `php artisan siklik:dok-tabel` pada 03/12/2026 05:31 dari data dictionary Oracle. Jangan edit manual.
 Versi interaktif (selalu terbaru): menu **Sistem → Struktur Tabel** (`/panduan-dev/struktur-tabel`).
 
 | Tabel | View | Relasi FK | Relasi implisit | Objek di-rename |
 |---|---|---|---|---|
-| 123 | 41 | 147 | 4 | 133 |
+| 133 | 41 | 156 | 21 | 133 |
 
 ## 1. Aturan nama (sejak 11 Sep 2026)
 
@@ -166,7 +166,7 @@ Panah `→` = FK terdeklarasi (dijaga Oracle). Panah `⇢` = relasi implisit: ko
 
 ### Rawat Jalan
 
-_Kunjungan rawat jalan: header (CLOB EMR), rincian tindakan/obat/lab/rad, kasir, upload BPJS_
+_Kunjungan rawat jalan: header (CLOB EMR), rincian tindakan/obat/lab/rad, kasir, upload BPJS, gambar TTD pasien_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
@@ -183,6 +183,7 @@ _Kunjungan rawat jalan: header (CLOB EMR), rincian tindakan/obat/lab/rad, kasir,
 | `SKTXN_RJRADS` | TABLE | 12 |
 | `SKTXN_RJUPLOADBPJSES` | TABLE | 4 |
 | `SKTXN_SHIFTCTLS` | TABLE | 7 |
+| `SKTXN_TTDS` | TABLE | 4 |
 | `SKVIEW_CHECKUPS` | VIEW | 9 |
 | `SKVIEW_DASHBOARD10RJS` | VIEW | 5 |
 | `SKVIEW_DASHBOARDKUNJ_C_LAB` | VIEW | 4 |
@@ -228,7 +229,6 @@ _Kunjungan rawat jalan: header (CLOB EMR), rincian tindakan/obat/lab/rad, kasir,
 | `SKTXN_RJOBATRACIKANS.ACTE_DTL` | → | `SKTXN_RJACTEMPS.ACTE_DTL` | `RJOBATRACIKANS_ACTE_DTL_FK` |
 | `SKTXN_RJOBATRACIKANS.PACT_DTL` | → | `SKTXN_RJACTPARAMS.PACT_DTL` | `RJOBATRACIKANS_PACT_DTL_FK` |
 | `SKTXN_RJOBATRACIKANS.RJHN_DTL` | → | `SKTXN_RJACCDOCS.RJHN_DTL` | `RJOBATRACIKANS_RJHN_DTL_FK` |
-| `SKTXN_RJOBATRACIKANS.RJOBAT_DTL` | → | `SKTXN_RJOBATS.RJOBAT_DTL` | `RJOBATRACIKANS_RJOBAT_DTL_FK` |
 | `SKTXN_RJOBATRACIKANS.RJ_NO` | → | `SKTXN_RJHDRS.RJ_NO` | `RJOBATRACIKANS_RJ_NO_FK` |
 | `SKTXN_RJOBATS.ACTE_DTL` | → | `SKTXN_RJACTEMPS.ACTE_DTL` | `RJOBATS_ACTE_DTL_FK` |
 | `SKTXN_RJOBATS.PACT_DTL` | → | `SKTXN_RJACTPARAMS.PACT_DTL` | `RJOBATS_PACT_DTL_FK` |
@@ -243,7 +243,11 @@ _Kunjungan rawat jalan: header (CLOB EMR), rincian tindakan/obat/lab/rad, kasir,
 | `SKTXN_RJRADS.RAD_ID` | → | `SKMST_RADIOLOGIS.RAD_ID` | `RJRADS_RAD_FK` |
 | `SKTXN_RJRADS.RJ_NO` | → | `SKTXN_RJHDRS.RJ_NO` | `RJRADS_RJ_NO_FK` |
 | `SKTXN_RJUPLOADBPJSES.RJ_NO` | → | `SKTXN_RJHDRS.RJ_NO` | `RJUPLOADBPJSES_RJ_NO_FK` |
+| `SKTXN_RJCASHINS.SHIFT` | ⇢ | `SKTXN_SHIFTCTLS` | implisit |
+| `SKTXN_RJHDRS.NOBOOKING` | ⇢ | `REFERENSI_MOBILEJKN_BPJS` | implisit |
+| `SKTXN_RJHDRS.SHIFT` | ⇢ | `SKTXN_SHIFTCTLS` | implisit |
 | `SKTXN_RJOBATRACIKANS.CATATAN` | ⇢ | `SKMST_SIGNA_CATATANS` | implisit |
+| `SKTXN_TTDS.REG_NO` | ⇢ | `SKMST_PASIENS` | implisit |
 
 ```mermaid
 erDiagram
@@ -270,7 +274,6 @@ erDiagram
     SKTXN_RJACTEMPS ||--o{ SKTXN_RJOBATRACIKANS : "ACTE_DTL"
     SKTXN_RJACTPARAMS ||--o{ SKTXN_RJOBATRACIKANS : "PACT_DTL"
     SKTXN_RJACCDOCS ||--o{ SKTXN_RJOBATRACIKANS : "RJHN_DTL"
-    SKTXN_RJOBATS ||--o{ SKTXN_RJOBATRACIKANS : "RJOBAT_DTL"
     SKTXN_RJHDRS ||--o{ SKTXN_RJOBATRACIKANS : "RJ_NO"
     SKTXN_RJACTEMPS ||--o{ SKTXN_RJOBATS : "ACTE_DTL"
     SKTXN_RJACTPARAMS ||--o{ SKTXN_RJOBATS : "PACT_DTL"
@@ -293,10 +296,11 @@ _Master item lab & transaksi pemeriksaan lab (rawat jalan maupun langsung)_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
-| `SKMST_CLABITEMS` | TABLE | 25 |
+| `SKMST_CLABITEMS` | TABLE | 26 |
+| `SKMST_CLABITEM_KATEGORIS` | TABLE | 8 |
 | `SKMST_CLABS` | TABLE | 3 |
 | `SKTXN_CHECKUPDTLS` | TABLE | 7 |
-| `SKTXN_CHECKUPHDRS` | TABLE | 12 |
+| `SKTXN_CHECKUPHDRS` | TABLE | 13 |
 | `SKTXN_CHECKUPOBATS` | TABLE | 5 |
 | `SKTXN_CHECKUPOUTDTLS` | TABLE | 6 |
 
@@ -304,6 +308,7 @@ _Master item lab & transaksi pemeriksaan lab (rawat jalan maupun langsung)_
 |---|---|---|---|
 | `SKMST_CLABITEMS.CLAB_ID` | → | `SKMST_CLABS.CLAB_ID` | `CLABITEMS_CLAB_FK` |
 | `SKMST_CLABITEMS.LOINC_CODE` | → | `SKMST_LOINC_CODES.LOINC_CODE` | `CLABITEMS_LOINC_CODE_FK` |
+| `SKMST_CLABITEM_KATEGORIS.CLABITEM_ID` | → | `SKMST_CLABITEMS.CLABITEM_ID` | `CLABITEM_KATEGORIS_CLABITEM_FK` |
 | `SKTXN_CHECKUPDTLS.CHECKUP_NO` | → | `SKTXN_CHECKUPHDRS.CHECKUP_NO` | `CHECKUPDTLS_CHECKUP_NO_FK` |
 | `SKTXN_CHECKUPDTLS.CLABITEM_ID` | → | `SKMST_CLABITEMS.CLABITEM_ID` | `CHECKUPDTLS_CLABITEM_FK` |
 | `SKTXN_CHECKUPHDRS.DR_ID` | → | `SKMST_DOCTORS.DR_ID` | `CHECKUPHDRS_DR_FK` |
@@ -317,6 +322,7 @@ _Master item lab & transaksi pemeriksaan lab (rawat jalan maupun langsung)_
 erDiagram
     SKMST_CLABS ||--o{ SKMST_CLABITEMS : "CLAB_ID"
     SKMST_LOINC_CODES ||--o{ SKMST_CLABITEMS : "LOINC_CODE"
+    SKMST_CLABITEMS ||--o{ SKMST_CLABITEM_KATEGORIS : "CLABITEM_ID"
     SKTXN_CHECKUPHDRS ||--o{ SKTXN_CHECKUPDTLS : "CHECKUP_NO"
     SKMST_CLABITEMS ||--o{ SKTXN_CHECKUPDTLS : "CLABITEM_ID"
     SKMST_DOCTORS ||--o{ SKTXN_CHECKUPHDRS : "DR_ID"
@@ -365,6 +371,7 @@ _Master pasien, dokter, poli, referensi kunjungan (cara masuk/keluar, klaim), IC
 | `SKMST_SCPOLIS.DAY_ID` | → | `SKMST_SCDAYS.DAY_ID` | `SCPOLIS_DAY_FK` |
 | `SKMST_SCPOLIS.DR_ID` | → | `SKMST_DOCTORS.DR_ID` | `SCPOLIS_DR_FK` |
 | `SKMST_SCPOLIS.POLI_ID` | → | `SKMST_POLIS.POLI_ID` | `SCPOLIS_POLI_FK` |
+| `SKMST_SCPOLIS.SHIFT` | ⇢ | `SKTXN_SHIFTCTLS` | implisit |
 
 ```mermaid
 erDiagram
@@ -499,7 +506,7 @@ erDiagram
 
 ### Kas & Hutang-Piutang
 
-_Penerimaan/pengeluaran kas, kas TU, saldo awal akun/hutang/piutang_
+_Penerimaan/pengeluaran kas, kas TU, saldo awal akun/hutang/piutang, saldo uang muka (DP) supplier_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
@@ -507,11 +514,15 @@ _Penerimaan/pengeluaran kas, kas TU, saldo awal akun/hutang/piutang_
 | `SKTXN_CASHINHDRS` | TABLE | 7 |
 | `SKTXN_CASHOUTDTLNONS` | TABLE | 3 |
 | `SKTXN_CASHOUTDTLS` | TABLE | 3 |
-| `SKTXN_CASHOUTHDRNONS` | TABLE | 7 |
-| `SKTXN_CASHOUTHDRS` | TABLE | 7 |
+| `SKTXN_CASHOUTHDRNONS` | TABLE | 8 |
+| `SKTXN_CASHOUTHDRS` | TABLE | 8 |
+| `SKTXN_CASHOUTHDRTOPUPNONS` | TABLE | 7 |
+| `SKTXN_CASHOUTHDRTOPUPS` | TABLE | 7 |
 | `SKTXN_SALDOAWALAKUNS` | TABLE | 4 |
-| `SKTXN_SALDOAWALHUTANGS` | TABLE | 3 |
+| `SKTXN_SALDOAWALHUTANGS` | TABLE | 4 |
 | `SKTXN_SALDOAWALPIUTANGS` | TABLE | 3 |
+| `SKTXN_SODPSUPPNONS` | TABLE | 9 |
+| `SKTXN_SODPSUPPS` | TABLE | 9 |
 | `SKTXN_TUCASHINS` | TABLE | 8 |
 | `SKTXN_TUCASHOUTS` | TABLE | 8 |
 | `SKVIEW_IOHUTANGS` | VIEW | 7 |
@@ -536,15 +547,25 @@ _Penerimaan/pengeluaran kas, kas TU, saldo awal akun/hutang/piutang_
 | `SKTXN_CASHOUTHDRS.CB_ID` | → | `SKACC_CARABAYARS.CB_ID` | `CASHOUTHDRS_CB_FK` |
 | `SKTXN_CASHOUTHDRS.KASIR_ID` | → | `SKMST_KASIRS.KASIR_ID` | `CASHOUTHDRS_KASIR_FK` |
 | `SKTXN_CASHOUTHDRS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `CASHOUTHDRS_SUPP_FK` |
+| `SKTXN_CASHOUTHDRTOPUPNONS.CB_ID` | → | `SKACC_CARABAYARS.CB_ID` | `FK_SKTXN_COTOPUPNONS_CB` |
+| `SKTXN_CASHOUTHDRTOPUPNONS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `FK_SKTXN_COTOPUPNONS_SUPP` |
+| `SKTXN_CASHOUTHDRTOPUPS.CB_ID` | → | `SKACC_CARABAYARS.CB_ID` | `FK_SKTXN_COTOPUPS_CB` |
+| `SKTXN_CASHOUTHDRTOPUPS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `FK_SKTXN_COTOPUPS_SUPP` |
 | `SKTXN_SALDOAWALAKUNS.ACC_ID` | → | `SKACC_ACCOUNTSES.ACC_ID` | `SALDOAWALAKUNS_ACC_FK` |
 | `SKTXN_SALDOAWALHUTANGS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `SALDOAWALHUTANGS_SUPP_FK` |
 | `SKTXN_SALDOAWALPIUTANGS.CM_ID` | → | `SKMST_CUSTOMERS.CM_ID` | `SALDOAWALPIUTANGS_CM_FK` |
+| `SKTXN_SODPSUPPNONS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `FK_SKTXN_SODPSUPPNONS_SUPP` |
+| `SKTXN_SODPSUPPS.SUPP_ID` | → | `SKMST_SUPPLIERS.SUPP_ID` | `FK_SKTXN_SODPSUPPS_SUPP` |
 | `SKTXN_TUCASHINS.CB_ID` | → | `SKACC_CARABAYARS.CB_ID` | `TUCASHINS_CB_FK` |
 | `SKTXN_TUCASHINS.KASIR_ID` | → | `SKMST_KASIRS.KASIR_ID` | `TUCASHINS_KASIR_FK` |
 | `SKTXN_TUCASHINS.TUCICO_ID` | → | `SKACC_TUCICOS.TUCICO_ID` | `TUCASHINS_TUCICO_FK` |
 | `SKTXN_TUCASHOUTS.CB_ID` | → | `SKACC_CARABAYARS.CB_ID` | `TUCASHOUTS_CB_FK` |
 | `SKTXN_TUCASHOUTS.KASIR_ID` | → | `SKMST_KASIRS.KASIR_ID` | `TUCASHOUTS_KASIR_FK` |
 | `SKTXN_TUCASHOUTS.TUCICO_ID` | → | `SKACC_TUCICOS.TUCICO_ID` | `TUCASHOUTS_TUCICO_FK` |
+| `SKTXN_CASHOUTHDRTOPUPNONS.KASIR_ID` | ⇢ | `SKMST_KASIRS` | implisit |
+| `SKTXN_CASHOUTHDRTOPUPS.KASIR_ID` | ⇢ | `SKMST_KASIRS` | implisit |
+| `SKTXN_SODPSUPPNONS.USER_CODE` | ⇢ | `SKMST_USERS` | implisit |
+| `SKTXN_SODPSUPPS.USER_CODE` | ⇢ | `SKMST_USERS` | implisit |
 
 ```mermaid
 erDiagram
@@ -563,9 +584,15 @@ erDiagram
     SKACC_CARABAYARS ||--o{ SKTXN_CASHOUTHDRS : "CB_ID"
     SKMST_KASIRS ||--o{ SKTXN_CASHOUTHDRS : "KASIR_ID"
     SKMST_SUPPLIERS ||--o{ SKTXN_CASHOUTHDRS : "SUPP_ID"
+    SKACC_CARABAYARS ||--o{ SKTXN_CASHOUTHDRTOPUPNONS : "CB_ID"
+    SKMST_SUPPLIERS ||--o{ SKTXN_CASHOUTHDRTOPUPNONS : "SUPP_ID"
+    SKACC_CARABAYARS ||--o{ SKTXN_CASHOUTHDRTOPUPS : "CB_ID"
+    SKMST_SUPPLIERS ||--o{ SKTXN_CASHOUTHDRTOPUPS : "SUPP_ID"
     SKACC_ACCOUNTSES ||--o{ SKTXN_SALDOAWALAKUNS : "ACC_ID"
     SKMST_SUPPLIERS ||--o{ SKTXN_SALDOAWALHUTANGS : "SUPP_ID"
     SKMST_CUSTOMERS ||--o{ SKTXN_SALDOAWALPIUTANGS : "CM_ID"
+    SKMST_SUPPLIERS ||--o{ SKTXN_SODPSUPPNONS : "SUPP_ID"
+    SKMST_SUPPLIERS ||--o{ SKTXN_SODPSUPPS : "SUPP_ID"
     SKACC_CARABAYARS ||--o{ SKTXN_TUCASHINS : "CB_ID"
     SKMST_KASIRS ||--o{ SKTXN_TUCASHINS : "KASIR_ID"
     SKACC_TUCICOS ||--o{ SKTXN_TUCASHINS : "TUCICO_ID"
@@ -576,7 +603,7 @@ erDiagram
 
 ### Apotek & Gudang (master)
 
-_Master obat/barang (SKMST_PRODUCTS = master obat klinik), satuan, kategori, supplier, kasir, signa_
+_Master obat/barang (SKMST_PRODUCTS = master obat klinik), satuan, kategori, supplier, kasir, signa, ruangan_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
@@ -591,6 +618,7 @@ _Master obat/barang (SKMST_PRODUCTS = master obat klinik), satuan, kategori, sup
 | `SKMST_PRODUCTPAKETS` | TABLE | 4 |
 | `SKMST_PRODUCTS` | TABLE | 16 |
 | `SKMST_PROVS` | TABLE | 2 |
+| `SKMST_RUANGANS` | TABLE | 3 |
 | `SKMST_SIGNA_CATATANS` | TABLE | 2 |
 | `SKMST_SUPPLIERS` | TABLE | 7 |
 | `SKMST_UOMS` | TABLE | 3 |
@@ -626,13 +654,15 @@ erDiagram
 
 ### Apotek & Gudang (transaksi)
 
-_Penjualan bebas, penerimaan dari PBF/supplier, stock opname, kartu stok, HPP_
+_Penjualan bebas, penerimaan dari PBF/supplier, pengeluaran non-medis ke ruangan, stock opname, kartu stok, HPP_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
+| `SKTXN_KELUARDTLNONS` | TABLE | 4 |
+| `SKTXN_KELUARHDRNONS` | TABLE | 7 |
 | `SKTXN_RCVDTLNONS` | TABLE | 9 |
-| `SKTXN_RCVDTLS` | TABLE | 9 |
-| `SKTXN_RCVHDRNONS` | TABLE | 14 |
+| `SKTXN_RCVDTLS` | TABLE | 11 |
+| `SKTXN_RCVHDRNONS` | TABLE | 16 |
 | `SKTXN_RCVHDRS` | TABLE | 16 |
 | `SKTXN_RCVPAYMENTNONS` | TABLE | 4 |
 | `SKTXN_RCVPAYMENTS` | TABLE | 4 |
@@ -659,6 +689,9 @@ _Penjualan bebas, penerimaan dari PBF/supplier, stock opname, kartu stok, HPP_
 
 | Anak.kolom | | Induk.kolom | Constraint |
 |---|---|---|---|
+| `SKTXN_KELUARDTLNONS.KELUAR_NO` | → | `SKTXN_KELUARHDRNONS.KELUAR_NO` | `FK_KELUARDTLNONS_HDR` |
+| `SKTXN_KELUARDTLNONS.PRODUCT_ID` | → | `SKMST_PRODUCTNONS.PRODUCT_ID` | `FK_KELUARDTLNONS_PRD` |
+| `SKTXN_KELUARHDRNONS.RUANGAN_ID` | → | `SKMST_RUANGANS.RUANGAN_ID` | `FK_KELUARHDRNONS_RUANGAN` |
 | `SKTXN_RCVDTLNONS.RCV_NO` | → | `SKTXN_RCVHDRNONS.RCV_NO` | `FK_RCVDTLNONS_HDR` |
 | `SKTXN_RCVDTLNONS.PRODUCT_ID` | → | `SKMST_PRODUCTNONS.PRODUCT_ID` | `FK_RCVDTLNONS_PRD` |
 | `SKTXN_RCVDTLS.PRODUCT_ID` | → | `SKMST_PRODUCTS.PRODUCT_ID` | `RCVDTLS_PRODUCT_FK` |
@@ -686,9 +719,14 @@ _Penjualan bebas, penerimaan dari PBF/supplier, stock opname, kartu stok, HPP_
 | `SKTXN_SOWHS.PRODUCT_ID` | → | `SKMST_PRODUCTS.PRODUCT_ID` | `SOWHS_PRODUCT_FK` |
 | `SKTXN_SOWHSNON.PRODUCT_ID` | → | `SKMST_PRODUCTNONS.PRODUCT_ID` | `FK_SOWHSNON_PRD` |
 | `SKTXN_SOWHSNON.KASIR_ID` | → | `SKMST_KASIRS.KASIR_ID` | `SOWHSNON_KASIR_FK` |
+| `SKTXN_KELUARHDRNONS.KASIR_ID` | ⇢ | `SKMST_KASIRS` | implisit |
+| `SKTXN_KELUARHDRNONS.USER_CODE` | ⇢ | `SKMST_USERS` | implisit |
 
 ```mermaid
 erDiagram
+    SKTXN_KELUARHDRNONS ||--o{ SKTXN_KELUARDTLNONS : "KELUAR_NO"
+    SKMST_PRODUCTNONS ||--o{ SKTXN_KELUARDTLNONS : "PRODUCT_ID"
+    SKMST_RUANGANS ||--o{ SKTXN_KELUARHDRNONS : "RUANGAN_ID"
     SKTXN_RCVHDRNONS ||--o{ SKTXN_RCVDTLNONS : "RCV_NO"
     SKMST_PRODUCTNONS ||--o{ SKTXN_RCVDTLNONS : "PRODUCT_ID"
     SKMST_PRODUCTS ||--o{ SKTXN_RCVDTLS : "PRODUCT_ID"
@@ -720,21 +758,25 @@ erDiagram
 
 ### Aplikasi & Identitas
 
-_Identitas klinik (kop), parameter sistem, menu/user aplikasi warisan_
+_Identitas klinik (kop), parameter sistem, pengaturan integrasi (BPJS/SATUSEHAT/Mindray/SIKEU), log cetak, menu/user aplikasi warisan_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
+| `INSTALL_TOKOKU` | TABLE | 2 |
 | `SKMST_APPLICATIONS` | TABLE | 7 |
 | `SKMST_IDENTITASES` | TABLE | 26 |
+| `SKMST_INTEGRASIS` | TABLE | 5 |
 | `SKMST_PARAMETERS` | TABLE | 3 |
 | `SKMST_USERAPPLICATIONS` | TABLE | 2 |
 | `SKMST_USERS` | TABLE | 5 |
+| `SKTXN_LOG_CETAKS` | TABLE | 14 |
 | `SKVIEW_APPLICATIONS` | VIEW | 6 |
 
 | Anak.kolom | | Induk.kolom | Constraint |
 |---|---|---|---|
 | `SKMST_USERAPPLICATIONS.APP_CODE` | → | `SKMST_APPLICATIONS.APP_CODE` | `USERAPPLICATIONS_APP_CODE_FK` |
 | `SKMST_USERAPPLICATIONS.USER_CODE` | → | `SKMST_USERS.USER_CODE` | `USERAPPLICATIONS_USER_CODE_FK` |
+| `SKTXN_LOG_CETAKS.REG_NO` | ⇢ | `SKMST_PASIENS` | implisit |
 
 ```mermaid
 erDiagram
@@ -748,7 +790,7 @@ _Cache referensi PCare, antrean Mobile JKN, log pemanggilan API eksternal_
 
 | Objek | Jenis | Kolom |
 |---|---|---|
-| `PASIEN` | TABLE | 11 |
+| `PASIEN` | TABLE | 12 |
 | `REFERENSI_MOBILEJKN_BPJS` | TABLE | 26 |
 | `REF_BPJS_TABLE` | TABLE | 2 |
 | `WEB_LOG_STATUS` | TABLE | 6 |
@@ -789,20 +831,6 @@ erDiagram
     PERMISSIONS ||--o{ ROLE_HAS_PERMISSIONS : "PERMISSION_ID"
     ROLES ||--o{ ROLE_HAS_PERMISSIONS : "ROLE_ID"
 ```
-
-### Lain-lain
-
-_Tabel yang belum dipetakan ke modul mana pun_
-
-| Objek | Jenis | Kolom |
-|---|---|---|
-| `INSTALL_TOKOKU` | TABLE | 2 |
-| `SKTXN_TTDS` | TABLE | 4 |
-
-| Anak.kolom | | Induk.kolom | Constraint |
-|---|---|---|---|
-| `INSTALL_TOKOKU.ID_EX` | ⇢ | `SKMST_EX_IMS` | implisit |
-| `SKTXN_TTDS.REG_NO` | ⇢ | `SKMST_PASIENS` | implisit |
 
 ## 4. Konvensi tabel baru
 

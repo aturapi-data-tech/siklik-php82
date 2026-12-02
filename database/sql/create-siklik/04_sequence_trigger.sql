@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 4 — Sequence & trigger
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:25)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- START WITH mengikuti nilai terakhir di DB sumber saat generate; sesuaikan bila memuat data lama.
 -- ============================================================
