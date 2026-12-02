@@ -361,6 +361,15 @@ new class extends Component {
             return;
         }
 
+        // Batal Transaksi menghapus SEMUA baris kas nota ini. Bila sudah ada pelunasan dari menu Pembayaran
+        // Piutang (g_status 'G'), pembayaran itu harus dihapus dulu di sana (dari yang terbaru) — kalau tidak,
+        // uang piutang ikut terhapus diam-diam dan kwitansinya tak lagi punya baris kas.
+        $jumlahPiutang = DB::table('sktxn_rjcashins')->where('rj_no', $this->rjNo)->where('g_status', 'G')->count();
+        if ($jumlahPiutang > 0) {
+            $this->dispatch('toast', type: 'error', message: "Sudah ada {$jumlahPiutang} pembayaran dari menu Pembayaran Piutang. Hapus dulu di menu itu (mulai dari yang terbaru), baru Batal Transaksi di kasir.");
+            return;
+        }
+
         // Cek lab pending sebelum batal
         if ($this->checkLabPending($this->rjNo, 'RJ')) {
             $this->dispatch('toast', type: 'error', message: 'Hasil Lab belum selesai, transaksi tidak bisa dibatalkan.');

@@ -486,6 +486,12 @@ new class extends Component {
                 $nominal = (int) round((float) $bayar->nominal);
 
                 $this->lockRJRow($rjNo);
+
+                // Urut mundur: hanya pembayaran TERBARU nota ini yang boleh dihapus. Menghapus yang lebih lama
+                // membuat kwitansi sesudahnya mencetak sisa yang tak pernah terjadi.
+                if ($this->idBayarTerbaru($rjNo) !== $rjcDtl) {
+                    throw new \RuntimeException('Hapus dimulai dari pembayaran TERBARU nota RJ ' . $rjNo . '. Hapus dulu pembayaran sesudahnya.');
+                }
                 DB::table('sktxn_rjcashins')->where('rjc_dtl', $rjcDtl)->delete();
 
                 // Uang dicabut → nota tak mungkin lagi lunas penuh oleh baris ini: kembalikan ke piutang.
@@ -635,6 +641,12 @@ new class extends Component {
         $sqlDalam = $query->toSql();
         $rows = DB::select("select * from ({$sqlDalam}) where rownum <= " . self::BATAS_RIWAYAT, $query->getBindings());
 
+        // Baris diurut terbaru dulu, jadi kemunculan pertama per nota = pembayaran terbarunya (hanya itu yang boleh dihapus).
+        $terbaruPerNota = [];
+        foreach ($rows as $row) {
+            $terbaruPerNota[(string) $row->rj_no] ??= (int) $row->rjc_dtl;
+        }
+
         return collect($rows)->map(fn ($row) => [
             'id' => (int) $row->rjc_dtl,
             'rjNo' => (string) $row->rj_no,
@@ -644,8 +656,21 @@ new class extends Component {
             'kasir' => (string) ($row->kasir_name ?: ($row->kasir_id ?? '')),
             'nominal' => (int) round((float) $row->nominal),
             'label' => ((string) ($row->g_status ?? '')) === 'G' ? 'Piutang' : 'Kasir',
-            'bolehHapus' => $this->bolehHapusRiwayat((string) ($row->g_status ?? ''), (string) $row->tgl),
+            'bolehHapus' => $this->bolehHapusRiwayat((string) ($row->g_status ?? ''), (string) $row->tgl)
+                && $terbaruPerNota[(string) $row->rj_no] === (int) $row->rjc_dtl,
         ])->all();
+    }
+
+    /** rjc_dtl pembayaran terbaru satu nota (tanggal bayar, lalu nomor baris). */
+    protected function idBayarTerbaru(int $rjNo): ?int
+    {
+        $baris = DB::table('sktxn_rjcashins')
+            ->where('rj_no', $rjNo)
+            ->orderByDesc('rjc_date')
+            ->orderByDesc('rjc_dtl')
+            ->first(['rjc_dtl']);
+
+        return $baris ? (int) $baris->rjc_dtl : null;
     }
 
     /** Satu baris kas milik pasien yang sedang dibuka (null bila bukan miliknya / tak ada). */
@@ -855,7 +880,7 @@ new class extends Component {
                                 </table>
                             </div>
                             <p class="px-4 py-2 text-xs border-t text-muted border-hairline dark:text-gray-400 dark:border-gray-700">
-                                Hapus hanya untuk pembayaran dari menu ini (label Piutang) di tahun berjalan. Pembayaran kasir dibatalkan lewat Batal Transaksi di kasir RJ.
+                                Hapus hanya untuk pembayaran dari menu ini (label Piutang) di tahun berjalan, urut dari yang terbaru per nota. Pembayaran kasir dibatalkan lewat Batal Transaksi di kasir RJ — setelah semua pembayaran piutang nota itu dihapus.
                             </p>
                         </div>
                     </div>

@@ -128,8 +128,12 @@ new class extends Component {
 
         $this->dataDaftarPoliRJ = $dataDaftarPoliRJ;
 
-        // Initialize perencanaan data jika belum ada
-        $this->dataDaftarPoliRJ['perencanaan'] ??= $this->getDefaultPerencanaan();
+        // Lengkapi node perencanaan dengan bawaan sekarang (node bisa ada tapi sebagian; merge di rendering()
+        // baru terbaca render berikutnya).
+        $this->dataDaftarPoliRJ['perencanaan'] = array_replace_recursive(
+            $this->getDefaultPerencanaan(),
+            (array) ($this->dataDaftarPoliRJ['perencanaan'] ?? [])
+        );
 
         // Rencana kontrol — node AKAR 'kontrol' (dibaca Daftar/Pelayanan RJ "Tanggal Kontrol" & kartu SATUSEHAT
         // Rencana Tindak Lanjut). Tak ada di PCare FKTP.
