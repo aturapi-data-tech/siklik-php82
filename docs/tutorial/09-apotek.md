@@ -155,4 +155,4 @@ Waktu Apotek lengkap: Keluar Poli → Masuk Apotek → Keluar Apotek. Pasien lan
 
 ---
 
-Berikutnya: Bagian 10 — Kasir *(segera)*.
+Berikutnya: [Bagian 10 — Kasir & Pembayaran](10-kasir.md).

@@ -597,8 +597,10 @@ new class extends Component {
         </div>
     </div>
 
+    {{-- Kiri: form pembayaran · Kanan: riwayat pembayaran (2 Des 2026 — tanpa scroll) --}}
+    <div class="grid items-start grid-cols-1 gap-4 lg:grid-cols-5">
     {{-- FORM INPUT PEMBAYARAN --}}
-    <div class="p-4 border border-gray-200 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40" x-data
+    <div class="p-4 border border-gray-200 lg:col-span-3 rounded-2xl dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40" x-data
         x-on:focus-input-bayar.window="$nextTick(() => $refs.inputBayar?.focus())">
 
         @if ($isFormLocked)
@@ -611,7 +613,7 @@ new class extends Component {
                         <x-confirm-button variant="danger" :action="'batalTransaksi()'" title="Batal Transaksi"
                             message="Yakin ingin membatalkan transaksi? Semua data pembayaran akan dihapus."
                             confirmText="Ya, batalkan" cancelText="Batal">
-                            Batal Transaksi
+                            <x-ikon nama="batalkan" /> Batal Transaksi
                         </x-confirm-button>
                     </div>
                     @endcan
@@ -664,10 +666,10 @@ new class extends Component {
                 </div>
             @endif
 
-            <div class="flex items-end gap-3">
+            <div class="flex flex-wrap items-end gap-3">
 
                 {{-- LOV Akun Kas — tipe="rj" agar hanya tampil kas yang aktif untuk RJ --}}
-                <div class="w-80"
+                <div class="w-64"
                     x-on:focus-lov-cb-kasir-rj.window="$nextTick(() => $el.querySelector('input')?.focus())">
                     <livewire:lov.cara-bayar.lov-cara-bayar target="cb-kasir-rj" label="Cara Bayar" :initialCbId="$cbId"
                         wire:key="lov-cb-kasir-rj-{{ $rjNo }}-{{ $renderVersions['kasir-rj'] ?? 0 }}" />
@@ -676,7 +678,7 @@ new class extends Component {
 
                 {{-- Input Bayar — debounce 400ms supaya ngetik cepat nggak
                      kepotong AJAX roundtrip Livewire (issue: 25000 → 200). --}}
-                <div class="w-52">
+                <div class="w-40">
                     <x-input-label value="Nominal Bayar (Rp)" class="mb-1" />
                     <x-text-input type="number" wire:model.live.debounce.400ms="bayar"
                         placeholder="0"
@@ -688,14 +690,14 @@ new class extends Component {
                 {{-- Kembalian / Kurang Bayar --}}
                 @if ((int) ($bayar ?? 0) >= $rjSisa && $rjSisa > 0)
                     <div
-                        class="flex-1 px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/10">
+                        class="flex-1 min-w-[8rem] px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/10">
                         <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Kembalian</p>
                         <p class="text-lg font-bold text-emerald-700 dark:text-emerald-300">Rp
                             {{ number_format($kembalian) }}</p>
                     </div>
                 @elseif ((int) ($bayar ?? 0) > 0 && (int) ($bayar ?? 0) < $rjSisa)
                     <div
-                        class="flex-1 px-4 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-900/10">
+                        class="flex-1 min-w-[8rem] px-4 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-900/10">
                         <p class="text-xs font-medium text-amber-600 dark:text-amber-400">Kurang Bayar</p>
                         <p class="text-lg font-bold text-amber-700 dark:text-amber-300">Rp
                             {{ number_format($rjSisa - (int) ($bayar ?? 0)) }}</p>
@@ -709,7 +711,7 @@ new class extends Component {
                     @can('administrasi.posting')
                     <x-primary-button wire:click="postTransaksi" wire:loading.attr="disabled"
                         wire:target="postTransaksi">
-                        <span wire:loading.remove wire:target="postTransaksi">Post Transaksi</span>
+                        <span wire:loading.remove wire:target="postTransaksi" class="inline-flex items-center gap-2"><x-ikon nama="pembayaran" /> Post Transaksi</span>
                         <span wire:loading wire:target="postTransaksi"><x-loading /></span>
                     </x-primary-button>
                     @endcan
@@ -755,7 +757,7 @@ new class extends Component {
                             <x-confirm-button variant="danger" :action="'batalKunjungan()'" title="Batal Kunjungan"
                                 message="Batalkan kunjungan ini? Status menjadi BATAL. Hanya berhasil bila belum ada layanan apa pun."
                                 confirmText="Ya, batalkan" cancelText="Tidak">
-                                Batal Kunjungan
+                                <x-ikon nama="batalkan" /> Batal Kunjungan
                             </x-confirm-button>
                         </div>
                     </div>
@@ -765,71 +767,56 @@ new class extends Component {
 
     </div>
 
-    {{-- TABEL RIWAYAT PEMBAYARAN --}}
-    <div class="overflow-hidden bg-white border border-gray-200 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
-
+    {{-- RIWAYAT PEMBAYARAN — daftar ringkas di samping form --}}
+    <div class="overflow-hidden bg-white border border-gray-200 lg:col-span-2 rounded-2xl dark:border-gray-700 dark:bg-gray-900">
+        @php
+            // Akun kas = cara bayar (skacc_carabayars) → akun buku besar (skacc_accountses) tempat uang dijurnal.
+            $cashins = DB::table('sktxn_rjcashins as c')
+                ->leftJoin('skacc_carabayars as cb', 'cb.cb_id', '=', 'c.cb_id')
+                ->leftJoin('skacc_accountses as a', 'a.acc_id', '=', 'cb.acc_id')
+                ->leftJoin('skmst_kasirs as k', 'k.kasir_id', '=', 'c.kasir_id')
+                ->where('c.rj_no', $rjNo)->orderBy('c.rjc_date')
+                ->select('c.*', 'cb.cb_desc', 'cb.acc_id', 'a.acc_desc', 'k.kasir_name')->get();
+        @endphp
         <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
             <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Riwayat Pembayaran</h3>
-            @php $cashins = DB::table('sktxn_rjcashins')->where('rj_no', $rjNo)->orderBy('rjc_date')->get(); @endphp
             <x-badge variant="gray">{{ $cashins->count() }} transaksi</x-badge>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="ds-table">
-                <thead
-                    class="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50">
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>Akun Kas</th>
-                        <th>Keterangan</th>
-                        <th class="text-right">Nominal</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($cashins as $cash)
-                        <tr wire:key="cashin-rj-{{ $cash->rjc_dtl ?? $loop->index }}" class="transition hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                            <td class="text-muted dark:text-gray-400 whitespace-nowrap">
-                                {{ Carbon::parse($cash->rjc_date)->format('d/m/Y') }}
-                            </td>
-                            <td class="ds-td-meta whitespace-nowrap">
-                                {{ $cash->cb_id ?? '—' }}
-                            </td>
-                            <td>{{ $cash->rjc_desc }}</td>
-                            <td
-                                class="px-4 py-3 font-semibold text-right text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                                Rp {{ number_format($cash->rjc_nominal) }}
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4"
-                                class="px-4 py-10 text-sm text-center text-gray-400 dark:text-gray-600">
-                                <svg class="w-8 h-8 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                                Belum ada riwayat pembayaran
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
+        <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+            @forelse ($cashins as $cash)
+                <li wire:key="cashin-rj-{{ $cash->rjc_dtl ?? $loop->index }}" class="px-4 py-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                {{ $cash->cb_desc ?? ($cash->cb_id ?? '—') }}
+                            </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                Akun {{ $cash->acc_id ?? '-' }}{{ filled($cash->acc_desc) ? ' — ' . $cash->acc_desc : '' }}
+                            </p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                {{ Carbon::parse($cash->rjc_date)->format('d/m/Y H:i') }} · Shift {{ $cash->shift ?? '-' }}{{ filled($cash->kasir_name) ? ' · ' . $cash->kasir_name : '' }}
+                            </p>
+                            @if (filled($cash->rjc_desc))
+                                <p class="text-xs text-gray-400 dark:text-gray-500">Ket: {{ $cash->rjc_desc }}</p>
+                            @endif
+                        </div>
+                        <p class="text-sm font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
+                            Rp {{ number_format($cash->rjc_nominal) }}</p>
+                    </div>
+                </li>
+            @empty
+                <li class="px-4 py-8 text-sm text-center text-gray-400 dark:text-gray-600">Belum ada pembayaran</li>
+            @endforelse
+        </ul>
 
-                @if ($cashins->isNotEmpty())
-                    <tfoot class="border-t border-gray-200 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
-                        <tr>
-                            <td colspan="3"
-                                class="px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-400">
-                                Total Dibayar
-                            </td>
-                            <td class="ds-td-strong text-right text-brand-green dark:text-brand-lime">
-                                Rp {{ number_format($cashins->sum('rjc_nominal')) }}
-                            </td>
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
-        </div>
+        @if ($cashins->isNotEmpty())
+            <div class="flex items-center justify-between px-4 py-3 border-t border-gray-200 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
+                <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">Total Dibayar</span>
+                <span class="text-sm font-bold text-brand-green dark:text-brand-lime">Rp {{ number_format($cashins->sum('rjc_nominal')) }}</span>
+            </div>
+        @endif
+    </div>
     </div>
 
 </div>
