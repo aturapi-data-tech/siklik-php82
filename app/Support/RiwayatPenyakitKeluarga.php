@@ -21,9 +21,10 @@ final class RiwayatPenyakitKeluarga
         'FAMMEMB' => ['label' => 'Anggota Keluarga Lain', 'display' => 'family member'],
     ];
 
-    public static function barisBaru(string $hubungan, string $snomedCode, string $snomedDisplayEn, string $snomedDisplayId, string $keterangan): array
+    public static function barisBaru(string $hubungan, string $snomedCode, string $snomedDisplayEn, string $snomedDisplayId, string $keterangan, string $idEmr = ''): array
     {
         return [
+            'idEmr' => $idEmr,
             'hubungan' => $hubungan,
             'snomedCode' => trim($snomedCode),
             'snomedDisplayEn' => trim($snomedDisplayEn),
@@ -33,6 +34,38 @@ final class RiwayatPenyakitKeluarga
             'petugasCatat' => auth()->user()?->myuser_name ?? '',
             'petugasCatatCode' => auth()->user()?->myuser_code ?? '',
         ];
+    }
+
+    /**
+     * Baris ENTRY EMR (berstruktur seperti FamilyMemberHistory, penyakit masih teks) —
+     * anamnesa.riwayatPenyakitKeluarga.daftar[]. Layar Coding SATUSEHAT mengodenya (snomedList, `idEmr`).
+     */
+    public static function barisEmr(string $hubungan, string $penyakit, string $keterangan): array
+    {
+        return [
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'hubungan' => $hubungan,
+            'penyakit' => trim($penyakit),
+            'keterangan' => trim($keterangan),
+            'tglCatat' => Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s'),
+            'petugasCatat' => auth()->user()?->myuser_name ?? '',
+            'petugasCatatCode' => auth()->user()?->myuser_code ?? '',
+        ];
+    }
+
+    /** Teks ringkas daftar EMR: "Ayah: hipertensi; Ibu: diabetes (sejak 2010)". */
+    public static function teksDaftar(array $daftar): string
+    {
+        return collect($daftar)->map(fn($baris) => self::labelHubungan($baris['hubungan'] ?? null) . ': '
+            . trim((string) ($baris['penyakit'] ?? ''))
+            . (filled($baris['keterangan'] ?? null) ? ' (' . trim($baris['keterangan']) . ')' : ''))
+            ->implode('; ');
+    }
+
+    /** Baris kode yang mengode baris EMR $idEmr (null bila belum dikode). */
+    public static function kodeUntuk(array $snomedList, string $idEmr): ?array
+    {
+        return collect($snomedList)->first(fn($baris) => ($baris['idEmr'] ?? '') === $idEmr);
     }
 
     /** Satu baris unik per hubungan + penyakit (ibu & ayah boleh sama-sama DM). */

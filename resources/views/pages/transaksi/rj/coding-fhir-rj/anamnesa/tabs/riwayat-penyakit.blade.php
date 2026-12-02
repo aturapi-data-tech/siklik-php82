@@ -10,19 +10,24 @@
             :kode="$jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG && filled($koding[$jenis]['teks'] ?? null)
                 ? 'teks ini juga dikirim sebagai Riwayat Perjalanan Penyakit (bab 6) · ClinicalImpression SNOMED 312850006' : null" />
         <x-satu-sehat.kotak-coding :judul="$judulKoding">
+            @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.daftar-emr', ['jenisEmr' => $jenis, 'mengode' => $formRiwayat[$jenis]['penyakitEmr'] ?? ''])
             <div class="grid grid-cols-12 gap-2">
                 <div class="col-span-8">
                     <livewire:lov.snomed.lov-snomed :target="$targetLov"
                         label="Kode SNOMED Penyakit" valueSet="condition-code"
                         placeholder="Cari penyakit, mis. diabetes, hipertensi..."
+                        :search="$formRiwayat[$jenis]['penyakitEmr'] ?? ''"
                         wire:key="coding-lov-{{ $jenis }}-{{ $rjNo }}-{{ $renderVersions[$areaLov] ?? 0 }}" />
                     <x-input-error :messages="$errors->get('formRiwayat.' . $jenis . '.snomedCode')" class="mt-1" />
                 </div>
                 <div class="col-span-4">
                     @if ($jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG)
                         <x-input-label value="Mulai Diderita" :required="true" />
-                        <x-text-input wire:model="formRiwayat.{{ $jenis }}.tglMulai" placeholder="dd/mm/yyyy" maxlength="10"
-                            :error="$errors->has('formRiwayat.' . $jenis . '.tglMulai')" class="w-full mt-1" />
+                        <div class="flex gap-2 mt-1">
+                            <x-text-input wire:model="formRiwayat.{{ $jenis }}.tglMulai" placeholder="dd/mm/yyyy" maxlength="10"
+                                :error="$errors->has('formRiwayat.' . $jenis . '.tglMulai')" class="w-full" />
+                            <x-now-button wire:click.prevent="$set('formRiwayat.{{ $jenis }}.tglMulai', '{{ now()->format('d/m/Y') }}')" title="Isi tanggal hari ini" />
+                        </div>
                         <x-input-error :messages="$errors->get('formRiwayat.' . $jenis . '.tglMulai')" class="mt-1" />
                     @else
                         <x-input-label value="Usia Saat Menderita (tahun)" :required="true" />

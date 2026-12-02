@@ -74,8 +74,8 @@ new class extends Component {
     private function resetFormRiwayat(?string $jenis = null): void
     {
         $kosong = [
-            RiwayatPenyakitPribadi::JENIS_SEKARANG => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'tglMulai' => ''],
-            RiwayatPenyakitPribadi::JENIS_DAHULU => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'usiaTahun' => ''],
+            RiwayatPenyakitPribadi::JENIS_SEKARANG => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'tglMulai' => '', 'idEmr' => '', 'penyakitEmr' => ''],
+            RiwayatPenyakitPribadi::JENIS_DAHULU => ['snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'usiaTahun' => '', 'idEmr' => '', 'penyakitEmr' => ''],
         ];
         if ($jenis === null) {
             $this->formRiwayat = $kosong;
@@ -86,7 +86,7 @@ new class extends Component {
 
     private function resetFormKeluarga(): void
     {
-        $this->formKeluarga = ['hubungan' => '', 'snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'keterangan' => ''];
+        $this->formKeluarga = ['hubungan' => '', 'snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => '', 'keterangan' => '', 'idEmr' => '', 'penyakitEmr' => ''];
     }
 
     private function resetFormObat(): void
@@ -133,14 +133,17 @@ new class extends Component {
             RiwayatPenyakitPribadi::JENIS_SEKARANG => [
                 'teks' => (string) ($anamnesa['riwayatPenyakitSekarangUmum']['riwayatPenyakitSekarangUmum'] ?? ''),
                 'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitSekarangUmum']['snomedList'] ?? [])),
+                'daftarEmr' => array_values((array) ($anamnesa['riwayatPenyakitSekarangUmum']['daftar'] ?? [])),
             ],
             RiwayatPenyakitPribadi::JENIS_DAHULU => [
                 'teks' => (string) ($anamnesa['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] ?? ''),
                 'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitDahulu']['snomedList'] ?? [])),
+                'daftarEmr' => array_values((array) ($anamnesa['riwayatPenyakitDahulu']['daftar'] ?? [])),
             ],
             'keluarga' => [
                 'teks' => (string) ($anamnesa['riwayatPenyakitKeluarga']['riwayatPenyakitKeluarga'] ?? ''),
                 'snomedList' => array_values((array) ($anamnesa['riwayatPenyakitKeluarga']['snomedList'] ?? [])),
+                'daftarEmr' => array_values((array) ($anamnesa['riwayatPenyakitKeluarga']['daftar'] ?? [])),
             ],
             'pengobatan' => [
                 'teks' => (string) ($anamnesa['riwayatPengobatan']['riwayatPengobatan'] ?? ''),
@@ -240,10 +243,40 @@ new class extends Component {
         }
 
         $snomedList[] = RiwayatPenyakitPribadi::barisBaru($jenis, $form['snomedCode'], $form['snomedDisplayEn'], $form['snomedDisplayId'],
-            (string) ($sekarang ? $form['tglMulai'] : $form['usiaTahun']));
+            (string) ($sekarang ? $form['tglMulai'] : $form['usiaTahun']), (string) ($form['idEmr'] ?? ''));
         $this->koding[$jenis]['snomedList'] = $snomedList;
 
         $this->resetFormRiwayat($jenis);
+        $this->incrementVersion($sekarang ? 'lov-coding-riwayat-sekarang' : 'lov-coding-riwayat-dahulu');
+    }
+
+    /**
+     * Baris entry EMR (penyakit masih teks) → isi form kode: keterangan/hubungan dari EMR, LOV diprefill teks
+     * penyakitnya. Kode yang ditambah lalu menempel ke baris EMR lewat `idEmr`.
+     */
+    public function kodeBarisEmr(string $jenis, string $id): void
+    {
+        $baris = collect($this->koding[$jenis]['daftarEmr'] ?? [])->firstWhere('id', $id);
+        if (!$baris) {
+            return;
+        }
+        $penyakit = (string) ($baris['penyakit'] ?? '');
+        if ($jenis === 'keluarga') {
+            $this->resetFormKeluarga();
+            $this->formKeluarga = [...$this->formKeluarga, 'hubungan' => (string) ($baris['hubungan'] ?? ''),
+                'keterangan' => trim($penyakit . (filled($baris['keterangan'] ?? null) ? ', ' . $baris['keterangan'] : '')),
+                'idEmr' => $id, 'penyakitEmr' => $penyakit];
+            $this->incrementVersion('lov-coding-riwayat-keluarga');
+            return;
+        }
+        if (!array_key_exists($jenis, RiwayatPenyakitPribadi::NODE)) {
+            return;
+        }
+        $this->resetFormRiwayat($jenis);
+        $sekarang = $jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG;
+        $this->formRiwayat[$jenis] = [...$this->formRiwayat[$jenis],
+            ...($sekarang ? ['tglMulai' => (string) ($baris['tglMulai'] ?? '')] : ['usiaTahun' => (string) ($baris['usiaTahun'] ?? '')]),
+            'idEmr' => $id, 'penyakitEmr' => $penyakit];
         $this->incrementVersion($sekarang ? 'lov-coding-riwayat-sekarang' : 'lov-coding-riwayat-dahulu');
     }
 
@@ -289,7 +322,7 @@ new class extends Component {
             return;
         }
 
-        $snomedList[] = RiwayatPenyakitKeluarga::barisBaru($form['hubungan'], $form['snomedCode'], $form['snomedDisplayEn'], $form['snomedDisplayId'], (string) $form['keterangan']);
+        $snomedList[] = RiwayatPenyakitKeluarga::barisBaru($form['hubungan'], $form['snomedCode'], $form['snomedDisplayEn'], $form['snomedDisplayId'], (string) $form['keterangan'], (string) ($form['idEmr'] ?? ''));
         $this->koding['keluarga']['snomedList'] = $snomedList;
 
         $this->resetFormKeluarga();

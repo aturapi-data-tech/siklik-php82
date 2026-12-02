@@ -7,6 +7,7 @@
         <x-satu-sehat.baris-baca label="Riwayat Penyakit Keluarga" :isi="$koding['keluarga']['teks']" />
     @endif
     <x-satu-sehat.kotak-coding judul="Riwayat Penyakit Keluarga (3e, boleh lebih dari satu)">
+        @include('pages.transaksi.rj.coding-fhir-rj.anamnesa.tabs.daftar-emr', ['jenisEmr' => 'keluarga', 'mengode' => $formKeluarga['penyakitEmr'] ?? ''])
         <div class="grid grid-cols-12 gap-2">
             <div class="col-span-4">
                 <x-input-label value="Hubungan Keluarga" :required="true" />
@@ -22,6 +23,7 @@
                 <livewire:lov.snomed.lov-snomed target="codingRiwayatKeluargaSnomed"
                     label="Kode SNOMED Penyakit" valueSet="condition-code"
                     placeholder="Cari penyakit, mis. diabetes, hipertensi..."
+                    :search="$formKeluarga['penyakitEmr'] ?? ''"
                     wire:key="coding-lov-keluarga-{{ $rjNo }}-{{ $renderVersions['lov-coding-riwayat-keluarga'] ?? 0 }}" />
                 <x-input-error :messages="$errors->get('formKeluarga.snomedCode')" class="mt-1" />
             </div>

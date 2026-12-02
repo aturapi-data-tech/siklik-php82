@@ -1,18 +1,11 @@
 <x-border-form :title="__('Riwayat & Alergi')" :align="__('start')" :bgcolor="__('bg-gray-50')">
     <div class="mt-4 space-y-4">
 
-        {{-- Riwayat Penyakit Dahulu --}}
-        <div>
-            <x-input-label for="dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu"
-                value="Riwayat Penyakit Dahulu" :required="true" />
-
-            <x-textarea id="dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu"
-                wire:model.live="dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu"
-                placeholder="Riwayat Perjalanan Penyakit" :error="$errors->has('dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu')" :disabled="$isFormLocked" :rows="3"
-                class="w-full mt-1" />
-
-            <x-input-error :messages="$errors->get('dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu')" class="mt-1" />
-        </div>
+        {{-- Riwayat Penyakit Dahulu (penyakit + usia, bab 3d) & Keluarga (hubungan + penyakit, bab 3e) —
+             frame buka-tutup berstruktur; teksnya ringkasan otomatis saat Simpan. --}}
+        @include('pages.transaksi.rj.emr-rj.anamnesa.tabs.daftar-riwayat', ['jenis' => 'dahulu'])
+        <x-input-error :messages="$errors->get('dataDaftarPoliRJ.anamnesa.riwayatPenyakitDahulu.riwayatPenyakitDahulu')" class="-mt-2" />
+        @include('pages.transaksi.rj.emr-rj.anamnesa.tabs.daftar-riwayat', ['jenis' => 'keluarga'])
 
         {{-- Ada Alergi? — "punya alergi atau tidak?" dan "alergi terhadap apa?" itu DUA
              pertanyaan. Jawaban "Tidak" memasang SNOMED 716186003 di server (bukan lewat

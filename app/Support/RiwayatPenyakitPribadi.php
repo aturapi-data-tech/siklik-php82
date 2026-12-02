@@ -27,9 +27,10 @@ final class RiwayatPenyakitPribadi
     ];
 
     /** Baris BARU + stempel pencatat. $keterangan = tglMulai (sekarang) / usiaTahun (dahulu). */
-    public static function barisBaru(string $jenis, string $snomedCode, string $snomedDisplayEn, string $snomedDisplayId, string $keterangan): array
+    public static function barisBaru(string $jenis, string $snomedCode, string $snomedDisplayEn, string $snomedDisplayId, string $keterangan, string $idEmr = ''): array
     {
         $baris = [
+            'idEmr' => $idEmr,
             'snomedCode' => trim($snomedCode),
             'snomedDisplayEn' => trim($snomedDisplayEn),
             'snomedDisplayId' => trim($snomedDisplayId),
@@ -43,6 +44,39 @@ final class RiwayatPenyakitPribadi
             'petugasCatat' => auth()->user()?->myuser_name ?? '',
             'petugasCatatCode' => auth()->user()?->myuser_code ?? '',
         ];
+    }
+
+    /**
+     * Baris ENTRY EMR (teks klinis berstruktur, belum berkode) — anamnesa.<node>.daftar[]. Diisi dokter/perawat
+     * di EMR; layar Coding SATUSEHAT lalu mengodenya jadi baris snomedList ber-`idEmr` = id baris ini.
+     */
+    public static function barisEmr(string $jenis, string $penyakit, string $keterangan): array
+    {
+        $baris = ['id' => (string) \Illuminate\Support\Str::uuid(), 'penyakit' => trim($penyakit)];
+        $baris += $jenis === self::JENIS_SEKARANG
+            ? ['tglMulai' => trim($keterangan)]
+            : ['usiaTahun' => $keterangan === '' ? '' : (int) $keterangan];
+
+        return $baris + [
+            'tglCatat' => Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s'),
+            'petugasCatat' => auth()->user()?->myuser_name ?? '',
+            'petugasCatatCode' => auth()->user()?->myuser_code ?? '',
+        ];
+    }
+
+    /** Teks ringkas daftar EMR (untuk cetak / surat / master pasien): "TBC (usia 20 th); Hipertensi (mulai 01/02/2024)". */
+    public static function teksDaftar(array $daftar): string
+    {
+        return collect($daftar)->map(function ($baris) {
+            $ket = self::keteranganBaris($baris);
+            return trim((string) ($baris['penyakit'] ?? '')) . ($ket !== '-' ? ' (' . $ket . ')' : '');
+        })->filter()->implode('; ');
+    }
+
+    /** Baris kode yang mengode baris EMR $idEmr (null bila belum dikode). */
+    public static function kodeUntuk(array $snomedList, string $idEmr): ?array
+    {
+        return collect($snomedList)->first(fn($baris) => ($baris['idEmr'] ?? '') === $idEmr);
     }
 
     public static function sudahAda(array $snomedList, string $snomedCode): bool
@@ -62,6 +96,6 @@ final class RiwayatPenyakitPribadi
             return 'mulai ' . $baris['tglMulai'];
         }
 
-        return isset($baris['usiaTahun']) ? 'usia ' . $baris['usiaTahun'] . ' tahun' : '-';
+        return isset($baris['usiaTahun']) && $baris['usiaTahun'] !== '' ? 'usia ' . $baris['usiaTahun'] . ' tahun' : '-';
     }
 }

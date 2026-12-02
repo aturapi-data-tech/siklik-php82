@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Carbon\Carbon;
 use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
@@ -11,6 +12,8 @@ use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\BPJS\PcareTrait;
 use App\Support\Terminologi\AlergiSnomed;
 use App\Support\Terminologi\AlergiPcare;
+use App\Support\RiwayatPenyakitPribadi;
+use App\Support\RiwayatPenyakitKeluarga;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 
@@ -38,6 +41,17 @@ new class extends Component {
      | Rekonsiliasi Obat — input row buat add (cleared setelah submit)
      * ------------------------- */
     public array $rekonsiliasiObatInput = ['namaObat' => '', 'dosis' => '', 'rute' => ''];
+
+    /** Node anamnesa yang daftarnya terisi dari master pasien (kunjungan sebelumnya) — untuk catatan di form. */
+    public array $dariKunjunganSebelumnya = [];
+
+    /*
+     | Entry riwayat penyakit BERSTRUKTUR (model SATUSEHAT Playbook RJ bab 3d/3e), penyakit masih teks:
+     | anamnesa.riwayatPenyakitSekarangUmum.daftar[] {penyakit, tglMulai}, riwayatPenyakitDahulu.daftar[]
+     | {penyakit, usiaTahun}, riwayatPenyakitKeluarga.daftar[] {hubungan, penyakit, keterangan}.
+     | Kode SNOMED-nya diisi TERPISAH di layar Coding SATUSEHAT (snomedList, idEmr = id baris ini).
+     */
+    public array $riwayatInput = [];
 
     /* ===============================
      | OPEN REKAM MEDIS PERAWAT - ANAMNESA
@@ -88,8 +102,17 @@ new class extends Component {
             $this->dataDaftarPoliRJ['anamnesa']['alergi']['snomedDisplayId'] = $pasienData['pasien']['alergiSnomedDisplayId'] ?? '';
         }
 
-        // ✅ Isi riwayat penyakit dahulu jika ada
-        if (isset($pasienData['pasien']['riwayatPenyakitDahulu'])) {
+        // ✅ Riwayat penyakit dahulu & keluarga dari master pasien bila kunjungan ini belum punya daftar:
+        // daftar berstruktur (kunjungan sebelumnya) dulu; bila belum ada, teks lama (dahulu saja).
+        $this->dariKunjunganSebelumnya = [];
+        foreach (['riwayatPenyakitDahulu', 'riwayatPenyakitKeluarga'] as $node) {
+            $daftarMaster = array_values((array) ($pasienData['pasien'][$node . 'Daftar'] ?? []));
+            if ($daftarMaster !== [] && empty($this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'])) {
+                $this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] = $daftarMaster;
+                $this->dariKunjunganSebelumnya[] = $node;
+            }
+        }
+        if (empty($this->dataDaftarPoliRJ['anamnesa']['riwayatPenyakitDahulu']['daftar']) && isset($pasienData['pasien']['riwayatPenyakitDahulu'])) {
             $this->dataDaftarPoliRJ['anamnesa']['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] = $pasienData['pasien']['riwayatPenyakitDahulu'];
         }
 
@@ -175,11 +198,13 @@ new class extends Component {
             'riwayatPenyakitSekarangUmumTab' => 'Riwayat Penyakit Sekarang (Umum)',
             'riwayatPenyakitSekarangUmum' => [
                 'riwayatPenyakitSekarangUmum' => '',
+                'daftar' => [],
             ],
 
             'riwayatPenyakitDahuluTab' => 'Riwayat Penyakit (Dahulu)',
             'riwayatPenyakitDahulu' => [
                 'riwayatPenyakitDahulu' => '',
+                'daftar' => [],
             ],
 
             'rekonsiliasiObatTab' => 'Rekonsiliasi Obat',
@@ -199,6 +224,13 @@ new class extends Component {
                 'alergiUdaraDesc'  => 'Tidak Ada',
                 'alergiObat'       => '00',
                 'alergiObatDesc'   => 'Tidak Ada',
+            ],
+
+            // Riwayat penyakit keluarga (Playbook RJ bab 3e, FamilyMemberHistory): daftar[] berstruktur;
+            // teksnya ringkasan otomatis dari daftar. Kodenya diisi di layar Coding SATUSEHAT (snomedList).
+            'riwayatPenyakitKeluarga' => [
+                'riwayatPenyakitKeluarga' => '',
+                'daftar' => [],
             ],
 
             // 'rekonsiliasiObatTab' => 'Rekonsiliasi Obat',
@@ -428,7 +460,7 @@ new class extends Component {
                 // 7. Set hanya key 'anamnesa' — key lain tidak tersentuh.
                 //    Key legacy alergiMakanan (bila ada) dicerminkan dari alergiMakan (AlergiPcare).
                 //    Kode milik layar Coding SATUSEHAT diambil dari DB (bukan salinan form yang mungkin basi).
-                $data['anamnesa'] = $this->pertahankanKodeCoding($data['anamnesa'] ?? [], $this->dataDaftarPoliRJ['anamnesa'] ?? []);
+                $data['anamnesa'] = $this->pertahankanKodeCoding($data['anamnesa'] ?? [], self::ringkasDaftarRiwayat($this->dataDaftarPoliRJ['anamnesa'] ?? []));
                 if (isset($data['anamnesa']['alergi']) && is_array($data['anamnesa']['alergi'])) {
                     $data['anamnesa']['alergi'] = AlergiPcare::cerminLegacy(self::alergiBpjsTidakAda($data['anamnesa']['alergi']));
                 }
@@ -480,6 +512,16 @@ new class extends Component {
         if (!empty(($riwayat = $this->dataDaftarPoliRJ['anamnesa']['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] ?? ''))) {
             $pasienData['pasien']['riwayatPenyakitDahulu'] = $riwayat;
             $updated = true;
+        }
+
+        // ✅ Daftar riwayat penyakit dahulu & keluarga — dipakai ulang kunjungan berikutnya (riwayat sekarang tidak).
+        foreach (['riwayatPenyakitDahulu', 'riwayatPenyakitKeluarga'] as $node) {
+            $daftar = array_values((array) ($this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] ?? []));
+            if ($daftar !== []) {
+                $pasienData['pasien'][$node . 'Daftar'] = $daftar;
+                $pasienData['pasien'][$node] = (string) ($this->dataDaftarPoliRJ['anamnesa'][$node][$node] ?? '');
+                $updated = true;
+            }
         }
 
         // ✅ Update jika ada perubahan
@@ -764,8 +806,106 @@ new class extends Component {
         $this->dispatch('toast', type: 'success', message: "Obat '{$namaObat}' dihapus.");
     }
 
+    /* ===============================
+     | RIWAYAT PENYAKIT BERSTRUKTUR (sekarang / dahulu / keluarga) — pola Rekonsiliasi Obat:
+     | baris ditambah ke form, tersimpan bersama tombol Simpan.
+     =============================== */
+    private const NODE_RIWAYAT = [
+        'sekarang' => 'riwayatPenyakitSekarangUmum',
+        'dahulu' => 'riwayatPenyakitDahulu',
+        'keluarga' => 'riwayatPenyakitKeluarga',
+    ];
+
+    private function resetRiwayatInput(?string $jenis = null): void
+    {
+        $kosong = [
+            'sekarang' => ['penyakit' => '', 'tglMulai' => ''],
+            'dahulu' => ['penyakit' => '', 'usiaTahun' => ''],
+            'keluarga' => ['hubungan' => '', 'penyakit' => '', 'keterangan' => ''],
+        ];
+        if ($jenis === null) {
+            $this->riwayatInput = $kosong;
+            return;
+        }
+        $this->riwayatInput[$jenis] = $kosong[$jenis];
+    }
+
+    public function tambahRiwayat(string $jenis): void
+    {
+        if ($this->isFormLocked || !isset(self::NODE_RIWAYAT[$jenis])) {
+            return;
+        }
+
+        $aturan = ["riwayatInput.{$jenis}.penyakit" => ['required', 'string', 'max:200']];
+        $aturan += match ($jenis) {
+            'sekarang' => ['riwayatInput.sekarang.tglMulai' => ['nullable', 'date_format:d/m/Y', 'before_or_equal:today']],
+            'dahulu' => ['riwayatInput.dahulu.usiaTahun' => ['nullable', 'integer', 'min:0', 'max:120']],
+            'keluarga' => [
+                'riwayatInput.keluarga.hubungan' => ['required', 'in:' . implode(',', array_keys(RiwayatPenyakitKeluarga::HUBUNGAN))],
+                'riwayatInput.keluarga.keterangan' => ['nullable', 'string', 'max:200'],
+            ],
+        };
+        $this->validateWithToast($aturan, [], [
+            "riwayatInput.{$jenis}.penyakit" => 'Penyakit',
+            'riwayatInput.sekarang.tglMulai' => 'Mulai Diderita',
+            'riwayatInput.dahulu.usiaTahun' => 'Usia Saat Menderita',
+            'riwayatInput.keluarga.hubungan' => 'Hubungan Keluarga',
+            'riwayatInput.keluarga.keterangan' => 'Keterangan',
+        ]);
+
+        $input = $this->riwayatInput[$jenis];
+        $node = self::NODE_RIWAYAT[$jenis];
+        $daftar = array_values((array) ($this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] ?? []));
+        $duplikat = collect($daftar)->contains(fn($baris) => mb_strtolower(trim($baris['penyakit'] ?? '')) === mb_strtolower(trim($input['penyakit']))
+            && ($jenis !== 'keluarga' || ($baris['hubungan'] ?? '') === $input['hubungan']));
+        if ($duplikat) {
+            $this->dispatch('toast', type: 'warning', message: "'{$input['penyakit']}' sudah ada di daftar.");
+            return;
+        }
+
+        $daftar[] = $jenis === 'keluarga'
+            ? RiwayatPenyakitKeluarga::barisEmr($input['hubungan'], $input['penyakit'], (string) $input['keterangan'])
+            : RiwayatPenyakitPribadi::barisEmr($jenis, $input['penyakit'], (string) ($jenis === 'sekarang' ? $input['tglMulai'] : $input['usiaTahun']));
+        $this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] = $daftar;
+        $this->resetRiwayatInput($jenis);
+    }
+
+    public function setTglMulaiSekarang(): void
+    {
+        if (!$this->isFormLocked) {
+            $this->riwayatInput['sekarang']['tglMulai'] = Carbon::now(config('app.timezone'))->format('d/m/Y');
+        }
+    }
+
+    public function hapusRiwayat(string $jenis, string $id): void
+    {
+        if ($this->isFormLocked || !isset(self::NODE_RIWAYAT[$jenis])) {
+            return;
+        }
+        $node = self::NODE_RIWAYAT[$jenis];
+        $this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] = collect($this->dataDaftarPoliRJ['anamnesa'][$node]['daftar'] ?? [])
+            ->reject(fn($baris) => ($baris['id'] ?? '') === $id)->values()->all();
+    }
+
+    /**
+     * Teks riwayat dahulu & keluarga = ringkasan daftar (dibaca cetak RM, surat rujukan, kelengkapan EMR,
+     * master pasien). Daftar kosong → teks dibiarkan (catatan bebas, mis. "Tidak ada", atau data lama).
+     */
+    private static function ringkasDaftarRiwayat(array $anamnesa): array
+    {
+        if (!empty($anamnesa['riwayatPenyakitDahulu']['daftar'])) {
+            $anamnesa['riwayatPenyakitDahulu']['riwayatPenyakitDahulu'] = RiwayatPenyakitPribadi::teksDaftar($anamnesa['riwayatPenyakitDahulu']['daftar']);
+        }
+        if (!empty($anamnesa['riwayatPenyakitKeluarga']['daftar'])) {
+            $anamnesa['riwayatPenyakitKeluarga']['riwayatPenyakitKeluarga'] = RiwayatPenyakitKeluarga::teksDaftar($anamnesa['riwayatPenyakitKeluarga']['daftar']);
+        }
+
+        return $anamnesa;
+    }
+
     protected function resetForm(): void
     {
+        $this->resetRiwayatInput();
         $this->resetVersion();
         $this->isFormLocked = false;
         $this->alergiMakananOptions = [];
@@ -777,6 +917,7 @@ new class extends Component {
     public function mount(?int $rjNo = null): void
     {
         $this->registerAreas(['modal-anamnesa-rj']);
+        $this->resetRiwayatInput();
         // Dimuat lazy oleh induk (@if($rjNo)): data dibaca dari prop, bukan menunggu event open-rm-*.
         if (filled($rjNo)) {
             $this->openAnamnesa($rjNo);
