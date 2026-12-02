@@ -10,6 +10,7 @@ return [
     'menu' => [
         ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 0, 'route' => 'master.identitas-klinik', 'title' => 'Identitas Klinik', 'desc' => 'Kop identitas klinik untuk header cetakan', 'roles' => ['admin'], 'badge' => 'Klinik'],
         ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 1, 'route' => 'master.poli', 'title' => 'Master Poli', 'desc' => 'Kelola data poli & ruangan klinik', 'roles' => ['admin'], 'badge' => 'Klinik'],
+        ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 1.5, 'route' => 'master.ruangan', 'title' => 'Master Ruangan', 'desc' => 'Ruangan tujuan pengeluaran barang non-medis (poli & non-poli: IPS, TU, Lab)', 'roles' => ['admin'], 'badge' => 'Klinik'],
         ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 2, 'route' => 'master.dokter', 'title' => 'Master Dokter', 'desc' => 'Kelola data dokter & spesialis', 'roles' => ['admin'], 'badge' => 'Klinik'],
         ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 3, 'route' => 'master.pasien', 'title' => 'Master Pasien', 'desc' => 'Kelola data pasien & rekam medis', 'roles' => ['admin', 'mr'], 'badge' => 'Klinik'],
         ['group' => 'Master Klinik', 'groupOrder' => 1, 'order' => 4, 'route' => 'master.diagnosa', 'title' => 'Master Diagnosa', 'desc' => 'Diagnosa ICD-10', 'roles' => ['admin'], 'badge' => 'Klinik'],

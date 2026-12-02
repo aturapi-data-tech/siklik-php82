@@ -68,9 +68,13 @@ menu Pembayaran Hutang. Hapus dulu pelunasan itu ([Bagian 19 §4](19-hutang-dan-
 
 ## 4. Barang non-medis (ATK, kebersihan)
 
-Klinik memakai **satu stok gudang yang langsung dipakai** — tidak ada transfer ke apotek/unit. Untuk barang non-medis
-artinya: stok **bertambah** lewat penerimaan dari supplier, dan **berkurang lewat stock opname** (hitung fisik), karena
-tidak ada form pemakaian. Lakukan opname rutin, misalnya tiap akhir bulan, supaya stok di sistem sesuai kenyataan.
+Klinik memakai **satu stok gudang yang langsung dipakai** — tidak ada transfer/stok per ruangan. Untuk barang non-medis:
+
+| Stok | Lewat |
+|---|---|
+| **bertambah** | penerimaan dari supplier (§4b) |
+| **berkurang** | **Pengeluaran Barang Non-Medis** — dicatat setiap kali barang diambil ruangan (§4c) |
+| **dikoreksi** | stock opname di Kartu Stock — Non-Medis, bila hitungan rak berbeda (§4d) |
 
 > Gambar bagian ini dibuat 2 Des 2026 dengan data contoh (HVS A4 × 10 dan sabun cuci tangan × 6 dari ANSEL);
 > semua datanya **dihapus lagi** sesudahnya.
@@ -78,7 +82,14 @@ tidak ada form pemakaian. Lakukan opname rutin, misalnya tiap akhir bulan, supay
 ### 4a. Daftarkan barangnya (sekali)
 
 **Master → Master Produk Non-Medis** → **+ Tambah Barang**: nama, satuan, harga beli, batas stok (untuk pengingat).
-Kolom **Stok** tidak diisi di sini — angkanya mengikuti penerimaan & opname.
+Kolom **Stok** tidak diisi di sini — angkanya mengikuti penerimaan, pengeluaran & opname.
+
+Daftarkan juga **ruangan** yang biasa mengambil barang di **Master → Master Ruangan** — poli maupun non-poli
+(IPS, TU, Lab, dll). Kode singkat + nama, Enter → Enter tersimpan.
+
+![Form ruangan](img/213-ruangan-form.jpg)
+
+![Master ruangan](img/214-ruangan-master.jpg)
 
 ![Master non-medis](img/205-non-medis-master.jpg)
 
@@ -94,8 +105,25 @@ jadikan hutang dengan jatuh tempo → **Simpan & Posting**. Stok langsung bertam
 
 ![Nota non-medis](img/208-non-medis-penerimaan-nota.jpg)
 
-### 4c. Catat pemakaian lewat stock opname
+### 4c. Catat barang yang diambil ruangan
 
+**Gudang → Pengeluaran Barang Non-Medis** → **+ Pengeluaran Barang**: tanggal (otomatis sekarang), **ruangan**,
+keterangan/penerima → cari barang → qty → Enter (masuk daftar; kolom *Stok sekarang* membantu) → **Simpan & Kurangi Stok**.
+Qty melebihi stok ditolak — catat penerimaannya dulu atau opname.
+
+![Form pengeluaran](img/215-pengeluaran-form.jpg)
+
+![Daftar pengeluaran](img/216-pengeluaran-daftar.jpg)
+
+Di Kartu Stock — Non-Medis barisnya tampil sebagai **Keluar ke Ruangan · PENGELUARAN #nomor**.
+
+![Kartu stock setelah pengeluaran](img/217-pengeluaran-kartu-stok.jpg)
+
+Salah catat → tombol **Batalkan** di daftar (tahun berjalan saja, hak *hapus*): status jadi *Dibatalkan* dan stok kembali.
+
+### 4d. Koreksi lewat stock opname
+
+Bila jumlah di rak berbeda dengan sistem (barang terambil tanpa dicatat, rusak, hilang):
 **Gudang → Kartu Stock — Non-Medis** → pilih barang → di panel **Stock Opname** nyalakan **Edit**, isi **Stock Fisik**
 hasil hitung di rak. Panel menampilkan selisihnya (mis. catatan 10, fisik 7 → keluar 3) sebelum disimpan.
 
@@ -108,7 +136,7 @@ menjadi sama dengan fisik.
 
 Opname hanya bisa untuk **tahun berjalan** dan oleh petugas yang diberi hak *Kartu Stock Non-Medis: simpan stock opname*.
 
-### 4d. Bayar hutangnya
+### 4e. Bayar hutangnya
 
 **Keuangan → Pembayaran Hutang Non-Medis** → cari supplier → nyalakan saklar nota yang dibayar → **Proses Pembayaran**
 → pilih **Cara Bayar** (kas) → nominal → **Proses Pembayaran** → **Ya, proses**. Nota yang tertutup penuh menjadi Lunas.
@@ -126,4 +154,4 @@ Rinciannya sama dengan hutang PBF di [Bagian 19](19-hutang-dan-uang-muka.md), te
 2. **Proses Pembayaran** → bayar sekarang atau jadikan hutang (isi jatuh tempo) → **Simpan & Posting**
 3. Stok bertambah; sisa yang belum dibayar menjadi hutang
 4. Salah input → **Batalkan Transaksi** → ubah → posting ulang
-5. Non-medis: pemakaian dicatat lewat **stock opname** di Kartu Stock — Non-Medis (rutin, mis. akhir bulan)
+5. Non-medis: barang diambil ruangan → **Pengeluaran Barang Non-Medis**; selisih rak → stock opname

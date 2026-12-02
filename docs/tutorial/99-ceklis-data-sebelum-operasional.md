@@ -81,7 +81,7 @@ Cara mengecek: buka **Master Dokter**, lihat kolom Kode BPJS / UUID yang masih k
 - [ ] Setiap faktur obat diisi **Batch & ED** sesuai kemasan
 - [ ] **Master Produk Non-Medis** berisi barang ATK & kebersihan yang dipakai, lalu stok awalnya dicatat lewat
       **Kartu Stock — Non-Medis → Stock Opname** (isi jumlah fisik di rak) — [Bagian 18 §4](18-penerimaan-barang.md#4-barang-non-medis-atk-kebersihan)
-- [ ] Ada petugas yang ditunjuk melakukan **opname non-medis rutin** (mis. akhir bulan) — itulah pencatatan pemakaiannya
+- [ ] **Master Ruangan** berisi ruangan yang mengambil barang (poli & non-poli: IPS, TU, Lab) — tujuan **Pengeluaran Barang Non-Medis**
 
 ## 7. Pasien — [Bagian 5](05-dokter-poli-pasien.md)
 
