@@ -37,6 +37,9 @@ new class extends Component {
     /** Tanggal kunjungan apa adanya dari basis data — kosong = Kirim akan ditolak. */
     public string $tanggalKunjungan = '';
 
+    /** IHS Number yang masih kosong (pasien/dokter/poli) — Encounter pasti ditolak sebelum diisi. */
+    public array $ihsKurang = [];
+
     /**
      * Kartu mana yang dirender: 'kirim' (langkah 1, paling atas), 'selesai'
      * (Selesaikan Encounter, dipasang paling bawah), atau 'semua' (keduanya —
@@ -120,6 +123,24 @@ new class extends Component {
         $this->tanggalKunjungan = trim((string) ($data['rjDate'] ?? ''));
         $this->statusRujukan = $this->statusRujukanDari($data);
         $this->noRujukanSatuSehat = trim((string) ($data['rujukanKompetensi']['hasil']['noRujukanSatuSehat'] ?? ''));
+
+        // IHS yang kosong diberitahukan DI MUKA — kirimInti() memeriksa hal yang sama, tapi baru
+        // setelah tombol ditekan (dan setelah mengambil token SATUSEHAT).
+        $this->ihsKurang = [];
+        if (empty($this->encounterId)) {
+            $regNo = (string) ($data['regNo'] ?? '');
+            $drId = (string) ($data['drId'] ?? '');
+            $poliId = (string) ($data['poliId'] ?? '');
+            if ($regNo === '' || blank(DB::table('skmst_pasiens')->where('reg_no', $regNo)->value('patient_uuid'))) {
+                $this->ihsKurang[] = 'pasien (Master Pasien → Update patientUuid)';
+            }
+            if ($drId === '' || blank(DB::table('skmst_doctors')->where('dr_id', $drId)->value('dr_uuid'))) {
+                $this->ihsKurang[] = 'dokter (Master Dokter)';
+            }
+            if ($poliId === '' || blank(DB::table('skmst_polis')->where('poli_id', $poliId)->value('poli_uuid'))) {
+                $this->ihsKurang[] = 'poli (Master Poli)';
+            }
+        }
     }
 
     private function statusRujukanDari(array $dataRJ): string
@@ -416,6 +437,11 @@ new class extends Component {
                     @else
                         <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                             Mulai (period.start): {{ $tanggalKunjungan }}
+                        </div>
+                    @endif
+                    @if (!empty($ihsKurang))
+                        <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                            IHS Number kosong: {{ implode(', ', $ihsKurang) }} — Kirim akan ditolak.
                         </div>
                     @endif
                     @if (!empty($encounterId))

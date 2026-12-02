@@ -99,4 +99,4 @@ Selesai mengisi → **Simpan Coding** → muncul *Coding SATUSEHAT tersimpan*.
 
 ---
 
-Berikutnya: Bagian 13 — Kirim SATUSEHAT *(segera)*.
+Berikutnya: [Bagian 13 — Kirim SATUSEHAT](13-kirim-satusehat.md).

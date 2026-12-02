@@ -92,7 +92,7 @@ final class IkonTombol
         'kirim' => [
             'tombol' => 'ke BPJS → x-info-button; ke SATUSEHAT → x-primary-button teal; lainnya → x-primary-button',
             'label' => 'Kirim ke BPJS/SATUSEHAT/SISRUTE/DINKESTA, Post, TaskId',
-            'paths' => ['M12 19l9 2-9-18-9 18 9-2zm0 0v-8'],
+            'paths' => ['M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5'],
         ],
         'unggah' => [
             'tombol' => 'x-primary-button (pendamping → x-secondary-button)',

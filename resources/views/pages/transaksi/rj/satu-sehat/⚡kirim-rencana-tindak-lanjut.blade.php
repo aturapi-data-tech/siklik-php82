@@ -130,7 +130,7 @@ new class extends Component {
 
             $kontrol = $dataRJ['kontrol'] ?? [];
             $tglKontrol = trim((string) ($kontrol['tglKontrol'] ?? ''));
-            if ($tglKontrol === '') { $this->dispatch('toast', type: 'info', message: 'Belum ada tanggal kontrol (SKDP) — rencana tindak lanjut dilewati (opsional).'); return; }
+            if ($tglKontrol === '') { $this->dispatch('toast', type: 'info', message: 'Belum ada Tanggal Kontrol di EMR — rencana tindak lanjut dilewati (opsional).'); return; }
             try {
                 $tglKontrolIso = Carbon::createFromFormat('d/m/Y', $tglKontrol)->format('Y-m-d');
             } catch (\Throwable) {
@@ -221,7 +221,7 @@ new class extends Component {
             @endunless
             <div>
                 <div class="{{ $hanyaPratinjau ? 'text-xs font-semibold tracking-wide uppercase text-brand-green dark:text-brand-lime' : 'font-semibold text-ink dark:text-gray-100' }}">Rencana Tindak Lanjut</div>
-                <div class="text-xs text-muted dark:text-gray-400">Kontrol kembali (ServiceRequest), dari SKDP — opsional.</div>
+                <div class="text-xs text-muted dark:text-gray-400">Kontrol kembali (ServiceRequest), dari Tanggal Kontrol EMR — opsional.</div>
                 @if ($count > 0)
                     <div class="mt-1 font-mono text-xs text-success dark:text-success">
                         {{ $count }}/{{ $jumlahTarget }} terkirim
@@ -245,5 +245,5 @@ new class extends Component {
 
     <x-satu-sehat.pratinjau :terbuka="$pratinjauTerbuka" :ringkas="$hanyaPratinjau"
         :baris="$pratinjauTerbuka ? $this->pratinjau : []"
-        kosong="Belum ada tanggal kontrol (SKDP) di EMR (opsional)." />
+        kosong="Belum ada Tanggal Kontrol di EMR Tindak Lanjut (opsional)." />
 </div>
