@@ -3,7 +3,7 @@
 > Untuk petugas gudang / apoteker. Gambar dibuat di siklik dev lokal 2 Des 2026. Stock opname **tidak** dijalankan
 > pada gambar (menyimpannya mengubah stok sungguhan).
 >
-> Sebelumnya: [Bagian 16 — Saldo Kas & Arus Kas](16-saldo-arus-kas.md). Master obat & stok minimum:
+> Sebelumnya: [Bagian 16 — Saldo Kas & Arus Kas](16-saldo-arus-kas.md). Konsep stok masuk/keluar: [Alur Stok](00-cara-kerja-emr.md#alur-stok-kas-backoffice). Master obat & stok minimum:
 > [Bagian 3](03-master-produk-apotek.md).
 
 Kartu stock menjawab: **berapa sisa stok sebuah barang, dan ke mana saja keluarnya?** Rumusnya:

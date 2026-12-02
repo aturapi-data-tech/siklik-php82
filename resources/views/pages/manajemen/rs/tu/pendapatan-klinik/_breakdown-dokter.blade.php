@@ -16,7 +16,7 @@
                     Breakdown Rawat Jalan &mdash; per Dokter &times; Poli ({{ $periodeLabel }})
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ count($dokterRj) }} kombinasi · status final <code>rj_status='L'</code>
+                    {{ count($dokterRj) }} kombinasi · hanya kunjungan yang sudah selesai di kasir
                 </div>
             </div>
             <svg class="w-4 h-4 text-gray-400 transition-transform" :class="open ? 'rotate-180' : ''"

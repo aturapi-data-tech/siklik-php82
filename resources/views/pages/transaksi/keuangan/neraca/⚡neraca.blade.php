@@ -82,11 +82,18 @@ new class extends Component
         return $this->hppTahunan > 0;
     }
 
-    /** Estimasi HPP hanya boleh ditambahkan bila nilainya wajar dan belum terjurnal. */
+    /** HPP otomatis aktif (config keuangan.hpp_otomatis) — mati sampai stock opname rutin (keputusan user). */
+    #[Computed]
+    public function hppOtomatis(): bool
+    {
+        return (bool) config('keuangan.hpp_otomatis', false);
+    }
+
+    /** Estimasi HPP hanya boleh ditambahkan bila HPP otomatis aktif, nilainya wajar, dan belum terjurnal. */
     #[Computed]
     public function hppEstimasiTersedia(): bool
     {
-        return $this->hppWajar && $this->akunPersediaan !== null;
+        return $this->hppOtomatis && $this->hppWajar && $this->akunPersediaan !== null;
     }
 
     /** Estimasi HPP sedang dipakai — dijurnalkan semu: persediaan turun, laba berjalan turun. */
@@ -225,6 +232,7 @@ new class extends Component
                 'hppSudahTerjurnal' => $this->hppSudahTerjurnal,
                 'hppTahunan' => $this->hppTahunan,
                 'hppWajar' => $this->hppWajar,
+                'hppOtomatis' => $this->hppOtomatis,
             ])
 
             <div class="sticky z-30 px-4 py-3 bg-white border-b border-gray-200 top-20 dark:bg-gray-900 dark:border-gray-700">
@@ -244,7 +252,9 @@ new class extends Component
                             <span class="text-sm text-gray-700 dark:text-gray-200">
                                 Sertakan HPP tahunan estimasi
                                 <span class="block text-[10px] text-gray-500 dark:text-gray-400">
-                                    @if (! $this->hppWajar)
+                                    @if (! $this->hppOtomatis)
+                                        HPP otomatis dimatikan sampai stock opname rutin
+                                    @elseif (! $this->hppWajar)
                                         HPP {{ $this->tahun }} keluar negatif — tidak dipakai
                                     @else
                                         beban {{ number_format($this->hppTahunan, 0, ',', '.') }},

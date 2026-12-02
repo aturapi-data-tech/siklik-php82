@@ -142,6 +142,7 @@
    tabel lebih lebar dari kolomnya sehingga tombol aksi terdorong ke luar layar. */
 .ds-table-rapat thead th { padding:8px 10px; }
 .ds-table-rapat tbody td { padding:10px; }
+.ds-table-rapat tfoot td { padding:10px; } /* baris TOTAL sejajar dengan kolom badan */
 .ds-table-rapat .ds-td-meta,
 .ds-table-rapat .ds-td-token,
 .ds-table-rapat .ds-td-class { white-space:normal; overflow-wrap:anywhere; }

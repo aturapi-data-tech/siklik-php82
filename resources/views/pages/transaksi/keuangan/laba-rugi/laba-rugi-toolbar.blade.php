@@ -28,10 +28,13 @@
                             <input type="checkbox" x-model="tampilkanAkun" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
                             Tampilkan akun
                         </label>
-                        <label class="flex items-center gap-2 pb-2 text-sm text-gray-700 cursor-pointer select-none dark:text-gray-200">
-                            <input type="checkbox" x-model="tampilkanHpp" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
-                            Rincian HPP
-                        </label>
+                        {{-- Rincian rumus HPP otomatis hanya bila HPP otomatis aktif (config keuangan.hpp_otomatis) --}}
+                        @if ($hppOtomatis ?? false)
+                            <label class="flex items-center gap-2 pb-2 text-sm text-gray-700 cursor-pointer select-none dark:text-gray-200">
+                                <input type="checkbox" x-model="tampilkanHpp" class="w-4 h-4 border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900">
+                                Rincian HPP
+                            </label>
+                        @endif
                         <button type="button" x-on:click="caraPakai = !caraPakai"
                             class="pb-2 text-sm text-left text-blue-700 underline dark:text-blue-300">Cara pakai</button>
                     </div>

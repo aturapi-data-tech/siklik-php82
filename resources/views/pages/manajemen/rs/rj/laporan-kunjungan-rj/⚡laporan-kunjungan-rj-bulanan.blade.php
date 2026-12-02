@@ -167,7 +167,6 @@ new class extends Component {
                         <th class="text-right text-slate-700 dark:text-slate-300">Lama</th>
                         <th class="text-right text-emerald-700 dark:text-emerald-300">Selesai</th>
                         <th class="text-right text-rose-700 dark:text-rose-300">Batal</th>
-                        <th class="px-3 py-3 text-right text-purple-700 dark:text-purple-300" title="Transfer biaya RJ ke UGD (rj_status='I')">Transfer UGD</th>
                         <th class="text-right text-amber-700 dark:text-amber-300">Antrian</th>
                     </tr>
                 </thead>
@@ -183,7 +182,6 @@ new class extends Component {
                             <td class="text-right tabular-nums text-slate-700 dark:text-slate-300">{{ number_format($r['lama']) }}</td>
                             <td class="text-right tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($r['selesai']) }}</td>
                             <td class="text-right tabular-nums text-rose-700 dark:text-rose-300">{{ number_format($r['batal']) }}</td>
-                            <td class="text-right tabular-nums text-purple-700 dark:text-purple-300">{{ number_format($r['transfer_ugd']) }}</td>
                             <td class="text-right tabular-nums text-amber-700 dark:text-amber-300">{{ number_format($r['antrian']) }}</td>
                         </tr>
                     @endforeach
@@ -199,7 +197,6 @@ new class extends Component {
                         <td class="text-right tabular-nums text-slate-800 dark:text-slate-200">{{ number_format($tot['lama']) }}</td>
                         <td class="text-right tabular-nums text-emerald-800 dark:text-emerald-200">{{ number_format($tot['selesai']) }}</td>
                         <td class="text-right tabular-nums text-rose-800 dark:text-rose-200">{{ number_format($tot['batal']) }}</td>
-                        <td class="text-right tabular-nums text-purple-800 dark:text-purple-200">{{ number_format($tot['transfer_ugd']) }}</td>
                         <td class="text-right tabular-nums text-amber-800 dark:text-amber-200">{{ number_format($tot['antrian']) }}</td>
                     </tr>
                 </tfoot>

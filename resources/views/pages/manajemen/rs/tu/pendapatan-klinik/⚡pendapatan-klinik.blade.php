@@ -22,7 +22,7 @@ new class extends Component {
 <div>
     <x-page-title
         title="Pendapatan Klinik"
-        subtitle="Total pendapatan dari Administrasi Rawat Jalan + Penjualan Bebas Apotek — Tahunan (1 tahun, breakdown per bulan) atau Multi-Tahun (rentang tahun, breakdown per tahun). Status final saja: RJ rj_status='L'." />
+        subtitle="Total pendapatan dari Administrasi Rawat Jalan + Penjualan Bebas Apotek — Tahunan (1 tahun, breakdown per bulan) atau Multi-Tahun (rentang tahun, breakdown per tahun). Hanya kunjungan yang sudah selesai di kasir." />
 
     @can('laporan.pendapatan')
     <div class="w-full min-h-[calc(100vh-5rem)] bg-white dark:bg-gray-800">

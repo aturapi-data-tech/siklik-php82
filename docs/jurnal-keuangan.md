@@ -24,7 +24,7 @@ Cek Saldo Kas, Laba Rugi, Neraca — membaca jurnal LANGSUNG dari tabel transaks
 | `app/Support/Keuangan/Hpp.php` | HPP tahunan = saldo awal persediaan + arus persediaan − Σ hpp_product × stok akhir (rumus `SKVIEW_SALDOAKHIRSTOCKS`, mutasi via `MutasiStok`), padanan `SKVIEW_HPPES`; disisipkan `Jurnal` sebagai cabang semu `from dual` tanggal 1 Desember (akun HPP conf 9 debit, persediaan conf 2 kredit) |
 | `app/Support/Keuangan/SaldoKas.php` | Rumus 6i `hitung_saldo_tanggal` (saldo awal tahun + arus) di atas `Jurnal`; shift tidak berpengaruh (siklik tanpa shift di jurnal, `SKTXN_SHIFTCTLS` kosong) |
 | `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` | Tutup buku tahunan (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
-| `config/keuangan.php` | `akun_hutang_non_medis` (env `KEUANGAN_AKUN_HUTANG_NON_MEDIS`) untuk cabang BAYAR NON MEDIS |
+| `config/keuangan.php` | `akun_hutang_non_medis` (env `KEUANGAN_AKUN_HUTANG_NON_MEDIS`) untuk cabang BAYAR NON MEDIS; `hpp_otomatis` (env `KEUANGAN_HPP_OTOMATIS`, bawaan **false** sejak 2 Des 2026 — keputusan user: HPP Laba Rugi hanya override manual & tanpa estimasi HPP di Neraca sampai stock opname rutin; tutup buku & jurnal 1 Des tidak terpengaruh) |
 | `php artisan siklik:verif-jurnal` | Pembanding Jurnal vs view per akun tingkat baris untuk rentang pendek; jalankan setiap kali katalog berubah dan sebelum deploy ke DB lain |
 
 ## Peta cabang (ringkas)
