@@ -266,6 +266,15 @@ new class extends Component {
     }
 
     /* ── Trigger ke modal ── */
+    public function openRiwayat(): void
+    {
+        if (!$this->suppId) {
+            $this->dispatch('toast', type: 'error', message: 'Pilih supplier terlebih dahulu.');
+            return;
+        }
+        $this->dispatch('hutang-pbf.openRiwayat', suppId: $this->suppId, suppName: $this->supplier['supp_name'] ?? '');
+    }
+
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
     #[Authorize('keuangan.pembayaran-hutang-pbf.tambah')]
     public function openProsesBayar(): void
@@ -380,9 +389,16 @@ new class extends Component {
                             Proses Pembayaran
                         </x-primary-button>
 
+                        @if ($suppId)
+                            <x-secondary-button type="button" wire:click="openRiwayat" class="justify-center w-full"
+                                title="Riwayat pembayaran tahun ini, termasuk nota yang sudah Lunas — untuk hapus salah bayar">
+                                Riwayat Bayar &amp; Hapus Salah Bayar
+                            </x-secondary-button>
+                        @endif
+
                         <p class="text-xs text-muted dark:text-gray-400">
                             <strong>Urutan klik = urutan bayar</strong> — angka di samping saklar menunjukkan nota mana yang dilunasi lebih dulu.
-                            Riwayat &amp; hapus salah bayar ada di jendela Proses Pembayaran (klik nota).
+                            Riwayat &amp; hapus salah bayar: tombol <strong>Riwayat Bayar</strong> (semua pembayaran tahun ini, termasuk nota Lunas) atau klik nota di jendela Proses Pembayaran.
                             Ada <strong>Saldo DP</strong>? Pilih sumber dana <strong>Saldo DP</strong> di jendela itu — uang muka diisi lewat menu Topup Supplier PBF.
                         </p>
                     </div>
