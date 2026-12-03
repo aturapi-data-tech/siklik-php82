@@ -92,6 +92,11 @@ transaksi itu. Fakturnya kembali menjadi hutang. Kas kembali (bila dari kas) ata
 
 ![Hapus pembayaran DP](img/183-hapus-bayar-dp.jpg)
 
+Riwayat faktur di jendela Proses Pembayaran hanya memuat faktur yang **masih hutang** dan dicentang. Pembayaran yang
+membuat fakturnya **Lunas** dihapus lewat tombol **Riwayat Bayar & Hapus Salah Bayar** (di bawah Proses Pembayaran,
+setelah supplier dipilih): tampil semua kas keluar supplier itu tahun berjalan berikut fakturnya — bertanda *(Lunas)* —
+dengan ikon tempat sampah yang sama.
+
 Setoran DP yang salah dihapus dari riwayat di layar Topup. Penghapusan **ditolak** bila DP-nya sudah terpakai; hapus
 dulu pembayaran yang memakainya.
 

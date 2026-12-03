@@ -52,7 +52,9 @@ DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h)` (juga 
    Hapus salah setor juga mengunci supplier dan ditolak bila saldo DP jadi minus.
 3. Bayar tidak melebihi sisa hutang (layar merah + cek server setelah baris dikunci).
 4. Hapus salah bayar = satu kas keluar UTUH + seluruh notanya; nilai = kas + DP; nota L → H.
-   Angsuran awal dibatalkan lewat batal posting penerimaan, bukan di sini.
+   Angsuran awal dibatalkan lewat batal posting penerimaan, bukan di sini. Dua jalan masuk: riwayat per nota di
+   jendela Proses Pembayaran (hanya nota H tercentang) dan jendela **Riwayat Bayar** per supplier (`bukaRiwayat`,
+   semua kas keluar tahun berjalan termasuk nota L) — keduanya memanggil `hapusPembayaran()` yang sama.
 5. Jangan pernah menghapus header kas keluar yang juga menutup nota lain.
 6. `cashout_desc` maks 100 karakter (`mb_substr`).
 
