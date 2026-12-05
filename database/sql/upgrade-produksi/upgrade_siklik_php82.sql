@@ -21,7 +21,7 @@
 --   Riwayat & alasan tiap perubahan: docs/migrasi-skema-data.md.
 --
 -- Isi:  1 rename prefix SK · 2 bundle fitur lanjutan · 3 FK/index & pembersihan (tahap 3)
---       4 perubahan Des 2026 (lab, integrasi, kas, DP, log cetak, dst.) · 5 primary key 12 tabel
+--       4 perubahan Des 2026 (lab, integrasi, kas, DP, log cetak, kapitasi BPJS, dst.) · 5 primary key 12 tabel
 --       6 racikan PK RJOBAT_DTL · 7 view (definisi terkini dev) · 8 kompilasi ulang & laporan akhir
 -- Synonym nama lama TIDAK dibuat (siklik-lite sudah pensiun 3 Des 2026).
 -- =============================================================================
@@ -2727,6 +2727,36 @@ END;
 
 -- CEK:
 -- SELECT TRUNC(LOG_DATE), COUNT(*) FROM SKTXN_LOG_CETAKS GROUP BY TRUNC(LOG_DATE) ORDER BY 1 DESC;
+
+-- =============================================================================
+-- BAGIAN 4j — Pelunasan Kapitasi BPJS (akun 4103, cara bayar KAP, Kas TU KAP)
+-- =============================================================================
+PROMPT
+PROMPT === BAGIAN 4j: Pelunasan Kapitasi BPJS (akun 4103 + cara bayar KAP + Kas TU KAP) ===
+
+-- Tujuan : pola Pelunasan Klaim Bulanan sirus untuk klinik kapitasi (keputusan user 5 Des 2026).
+--          Nota BPJS (klaim_status 'BPJS') sebulan ditutup sekaligus dengan cara bayar KAP → akun 4103
+--          (jurnal: debit 4103, kredit Piutang 1131); uang kapitasi yang cair dicatat di Kas TU kategori
+--          KAP (debit kas, kredit 4103). Saldo 4103 = selisih tarif vs kapitasi.
+--          Cara bayar KAP sengaja ACTIVE_STATUS '0': tak muncul di LOV kasir & Saldo Kas (bukan kas).
+--          Kode: Keuangan → Pelunasan Kapitasi BPJS.
+-- Idempoten — baris yang sudah ada tidak diubah.
+INSERT INTO SKACC_ACCOUNTSES (ACC_ID, ACC_DESC, ACTIVE_STATUS, KAS_STATUS, GRA_ID, ACC_DK_STATUS)
+SELECT '4103', 'PENDAPATAN KAPITASI BPJS', '1', '0', '4', 'K' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM SKACC_ACCOUNTSES WHERE ACC_ID = '4103');
+
+INSERT INTO SKACC_CARABAYARS (CB_ID, CB_DESC, ACTIVE_STATUS, ACC_ID)
+SELECT 'KAP', 'KLAIM KAPITASI BPJS', '0', '4103' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM SKACC_CARABAYARS WHERE CB_ID = 'KAP');
+
+INSERT INTO SKACC_TUCICOS (TUCICO_ID, TUCICO_DESC, TUCICO_STATUS, ACTIVE_STATUS, ACC_ID)
+SELECT 'KAP', 'PENCAIRAN KAPITASI BPJS', 'CI', '1', '4103' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM SKACC_TUCICOS WHERE TUCICO_ID = 'KAP');
+
+COMMIT;
+
+-- CEK:
+-- SELECT * FROM SKACC_CARABAYARS WHERE CB_ID = 'KAP';  SELECT * FROM SKACC_TUCICOS WHERE TUCICO_ID = 'KAP';
 
 -- =============================================================================
 -- BAGIAN 5 — Primary key 12 tabel (racikan sementara RJ_NO + RJOBAT_DTL)
