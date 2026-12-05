@@ -210,6 +210,10 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
     Route::livewire('/keuangan/pembayaran-piutang-rj', 'pages::transaksi.keuangan.pembayaran-piutang-rj.pembayaran-piutang-rj')
         ->name('keuangan.pembayaran-piutang-rj');
 
+    // Pelunasan kapitasi BPJS bulanan (akun 4103) — pola Pelunasan Klaim Bulanan sirus
+    Route::livewire('/keuangan/pelunasan-kapitasi-bpjs', 'pages::transaksi.keuangan.pelunasan-kapitasi-bpjs.pelunasan-kapitasi-bpjs')
+        ->name('keuangan.pelunasan-kapitasi-bpjs');
+
     // ===========================================
     // KEUANGAN - PEMBAYARAN HUTANG PBF
     // ===========================================
