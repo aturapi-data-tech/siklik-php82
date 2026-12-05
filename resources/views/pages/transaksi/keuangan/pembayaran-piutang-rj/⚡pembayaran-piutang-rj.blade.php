@@ -16,7 +16,8 @@
  *  3) User klik "Proses Pembayaran" → modal: tanggal, cara bayar, nominal (FIFO, boleh angsuran),
  *     konfirmasi alokasi, lalu kwitansi otomatis (lihat pembayaran-piutang-rj-actions)
  *  4) Per rj_no teralokasi: insert SKTXN_RJCASHINS (g_status='G'); lunas → txn_status='L', pay_date
- *  5) "Riwayat Pembayaran & Kwitansi" → cetak ulang / hapus salah bayar (keuangan.pembayaran-piutang-rj.hapus)
+ *  5) Tombol "Riwayat" per nota (nota yang pernah dicicil + tab "Lunas lewat Piutang" tahun ini) → jendela
+ *     riwayat satu nota: cetak ulang / hapus salah bayar (keuangan.pembayaran-piutang-rj.hapus). Port sirus 1c23b1772.
  *
  * Sumber rumus: form Oracle Forms SKVIEW_RJKASIR (xtogle / g_rj / hitung_*).
  */
@@ -31,6 +32,14 @@ new class extends Component {
     public ?string $regNo = null;
     public ?array  $pasien = null;
 
+    /** Tab daftar nota: 'belum' = belum lunas (bisa dibayar) | 'lunas' = lunas lewat piutang tahun ini. */
+    public string $tampil = 'belum';
+
+    public function gantiTampil(string $tampil): void
+    {
+        $this->tampil = $tampil === 'lunas' ? 'lunas' : 'belum';
+    }
+
     /* ── LOV Listener ── */
     #[On('lov.selected.piutang-rj-pasien')]
     public function onPasienSelected(string $target, ?array $payload): void
@@ -41,29 +50,53 @@ new class extends Component {
 
     public function clearPasien(): void
     {
-        $this->reset(['regNo', 'pasien']);
-        unset($this->rjList, $this->summary);
+        $this->reset(['regNo', 'pasien', 'tampil']);
+        unset($this->rjList, $this->rjLunas, $this->summary);
     }
 
     /** Hapus salah bayar di modal → angka daftar disegarkan, pasien tetap. */
     #[On('piutang-rj.refresh')]
     public function segarkanDaftar(): void
     {
-        unset($this->rjList, $this->summary);
+        unset($this->rjList, $this->rjLunas, $this->summary);
     }
 
-    /** Riwayat pembayaran pasien (cetak ulang kwitansi / hapus salah bayar) — tanpa harus mencentang nota. */
-    public function openRiwayat(): void
+    /** Jendela Riwayat satu nota (cetak ulang kwitansi / hapus salah bayar). */
+    public function bukaRiwayat(string $rjNo): void
     {
-        if (!$this->regNo) {
-            $this->dispatch('toast', type: 'error', message: 'Pilih pasien terlebih dahulu.');
-            return;
-        }
+        $this->dispatch('piutang-rj.openRiwayatNota', rjNo: $rjNo);
+    }
 
-        $this->dispatch('piutang-rj.openRiwayat',
-            regNo: $this->regNo,
-            regName: $this->pasien['reg_name'] ?? '',
-        );
+    /**
+     * Nota pasien yang LUNAS dan punya pembayaran dari menu piutang (g_status 'G') tahun ini —
+     * hanya untuk membuka riwayat (cetak ulang / hapus salah bayar). Termasuk nota yang ditutup
+     * Pelunasan Kapitasi BPJS (cara bayar KAP).
+     */
+    #[Computed]
+    public function rjLunas()
+    {
+        if (!$this->regNo) return collect();
+
+        $bayarPiutang = DB::table('sktxn_rjcashins as c')
+            ->join('sktxn_rjhdrs as hh', 'hh.rj_no', '=', 'c.rj_no')
+            ->where('hh.reg_no', $this->regNo)
+            ->where('hh.txn_status', 'L')
+            ->where('c.g_status', 'G')
+            ->whereRaw("c.rjc_date >= TRUNC(SYSDATE, 'YYYY')")
+            ->groupBy('c.rj_no')
+            ->select('c.rj_no', DB::raw('NVL(SUM(c.rjc_nominal),0) as v'), DB::raw('COUNT(*) as n'),
+                DB::raw("SUM(CASE WHEN c.cb_id = 'KAP' THEN 1 ELSE 0 END) as kap"));
+
+        return DB::table('sktxn_rjhdrs as h')
+            ->joinSub($bayarPiutang, 'bp', 'bp.rj_no', '=', 'h.rj_no')
+            ->where('h.reg_no', $this->regNo)
+            ->orderByDesc('h.rj_date')
+            ->get([
+                'h.rj_no', 'h.klaim_id',
+                DB::raw("to_char(h.rj_date,'dd/mm/yyyy hh24:mi:ss') as rj_date_display"),
+                DB::raw("to_char(h.pay_date,'dd/mm/yyyy hh24:mi:ss') as tgl_lunas"),
+                'bp.v as dibayar_piutang', 'bp.n as kali_bayar', 'bp.kap',
+            ]);
     }
 
     /* ── Listener: setelah modal grouping selesai, refresh data ── */
@@ -71,8 +104,8 @@ new class extends Component {
     public function refreshAfterGrouped(): void
     {
         // Auto-clear pasien setelah pelunasan sukses → user balik ke fresh state.
-        $this->reset(['regNo', 'pasien']);
-        unset($this->rjList, $this->summary);
+        $this->reset(['regNo', 'pasien', 'tampil']);
+        unset($this->rjList, $this->rjLunas, $this->summary);
     }
 
     /* ── List rj_no piutang utk pasien terpilih ── */
@@ -261,7 +294,7 @@ new class extends Component {
 <div>
     <x-page-title
         title="Pembayaran Piutang RJ"
-        subtitle="Pelunasan tagihan rawat jalan pasien yang belum lunas (status piutang)" />
+        subtitle="Pelunasan tagihan rawat jalan pasien yang belum lunas (status piutang) · riwayat & koreksi salah bayar" />
 
     <div class="w-full h-[calc(100vh-5rem)] flex flex-col bg-surface-soft dark:bg-gray-800">
         <div class="flex flex-col flex-1 min-h-0 px-6 pt-2 pb-6">
@@ -331,16 +364,10 @@ new class extends Component {
                             Proses Pembayaran
                         </x-primary-button>
 
-                        @if ($regNo)
-                            <x-secondary-button type="button" wire:click="openRiwayat" class="justify-center w-full"
-                                title="Riwayat pembayaran pasien ini — cetak ulang kwitansi / hapus salah bayar">
-                                Riwayat Pembayaran &amp; Kwitansi
-                            </x-secondary-button>
-                        @endif
-
                         <p class="text-xs text-muted dark:text-gray-400">
                             Nominal dialokasikan ke nota tercentang mulai kunjungan terlama; nominal boleh lebih kecil (angsuran).
-                            Kwitansi tercetak otomatis setelah proses.
+                            Kwitansi tercetak otomatis setelah proses. Cetak ulang / hapus salah bayar lewat tombol
+                            <strong>Riwayat</strong> di tiap nota (nota lunas: tab Lunas lewat Piutang).
                         </p>
                     </div>
                 </div>
@@ -348,6 +375,67 @@ new class extends Component {
                 {{-- KOLOM KANAN — daftar nota piutang --}}
                 <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                     @php $allChecked = $this->rjList->isNotEmpty() && $this->rjList->every(fn ($r) => $r->is_checked); @endphp
+                    @if ($regNo)
+                        <div class="flex items-center gap-3 px-4 py-3 border-b border-hairline dark:border-gray-700">
+                            <x-tabs variant="pill">
+                                <x-tab :active="$tampil === 'belum'" wire:click="gantiTampil('belum')">
+                                    Belum Lunas ({{ $this->rjList->count() }})
+                                </x-tab>
+                                <x-tab :active="$tampil === 'lunas'" wire:click="gantiTampil('lunas')"
+                                    title="Nota yang lunas lewat menu piutang tahun ini — buka riwayat untuk cetak ulang / hapus salah bayar">
+                                    Lunas lewat Piutang · {{ now()->year }} ({{ $this->rjLunas->count() }})
+                                </x-tab>
+                            </x-tabs>
+                        </div>
+                    @endif
+                    @if ($tampil === 'lunas' && $regNo)
+                        <div class="flex-1 min-h-0 overflow-y-auto">
+                            <table class="ds-table ds-table-rapat">
+                                <thead class="sticky top-0 z-10">
+                                    <tr>
+                                        <th class="w-20">Status</th>
+                                        <th>Kunjungan</th>
+                                        <th class="text-right">Dibayar lewat Piutang</th>
+                                        <th class="text-right">Pembayaran</th>
+                                        <th>Lunas</th>
+                                        <th class="w-28 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($this->rjLunas as $row)
+                                        <tr wire:key="piutang-rj-lunas-{{ $row->rj_no }}">
+                                            <td>
+                                                <x-badge variant="success">LUNAS</x-badge>
+                                                @if ((int) $row->kap > 0)
+                                                    <div class="mt-1"><x-badge variant="info">Kapitasi</x-badge></div>
+                                                @endif
+                                            </td>
+                                            <td class="whitespace-nowrap">
+                                                <div class="ds-td-token">RJ {{ $row->rj_no }}</div>
+                                                <div class="text-xs text-muted dark:text-gray-400">{{ $row->rj_date_display }} · {{ $row->klaim_id }}</div>
+                                            </td>
+                                            <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->dibayar_piutang, 0, ',', '.') }}</td>
+                                            <td class="ds-td-token text-right">{{ $row->kali_bayar }}×</td>
+                                            <td class="whitespace-nowrap"><span class="text-emerald-700 dark:text-emerald-400">{{ $row->tgl_lunas ?: '-' }}</span></td>
+                                            <td class="text-center">
+                                                <x-outline-button type="button" class="!px-3 !py-1 text-xs"
+                                                    wire:click="bukaRiwayat('{{ $row->rj_no }}')"
+                                                    title="Lihat pembayaran nota ini — cetak ulang / hapus salah bayar">
+                                                    <x-ikon nama="riwayat" /> Riwayat
+                                                </x-outline-button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                                Tidak ada nota pasien ini yang lunas lewat menu piutang pada {{ now()->year }}.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
                     {{-- Tabel standar ds-table tanpa bilah judul; saklar "centang semua" di kepala kolom Pilih.
                          Komponen tagihan diringkas di kolom Rincian (hanya yang bernilai) → tanpa gulir samping.
                          Warna angka di span: .ds-table td menimpa warna utilitas di td. --}}
@@ -368,6 +456,7 @@ new class extends Component {
                                     <th class="text-right">Total</th>
                                     <th class="text-right">Bayar</th>
                                     <th class="text-right">Sisa</th>
+                                    <th class="w-28 text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -400,10 +489,20 @@ new class extends Component {
                                         <td class="ds-td-strong ds-td-token text-right">{{ number_format($row->total, 0, ',', '.') }}</td>
                                         <td class="ds-td-token text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ number_format($row->bayar, 0, ',', '.') }}</span></td>
                                         <td class="ds-td-strong ds-td-token text-right"><span class="text-rose-700 dark:text-rose-300">{{ number_format($row->sisa, 0, ',', '.') }}</span></td>
+                                        <td class="text-center">
+                                            {{-- Riwayat hanya bila nota ini sudah pernah dicicil --}}
+                                            @if ((float) $row->bayar > 0)
+                                                <x-outline-button type="button" class="!px-3 !py-1 text-xs"
+                                                    wire:click="bukaRiwayat('{{ $row->rj_no }}')"
+                                                    title="Lihat pembayaran nota ini — cetak ulang / hapus salah bayar">
+                                                    <x-ikon nama="riwayat" /> Riwayat
+                                                </x-outline-button>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                        <td colspan="7" class="px-6 py-16 text-center text-muted dark:text-gray-400">
                                             {{ $regNo ? 'Pasien ini tidak punya tagihan RJ berstatus piutang.' : 'Pilih pasien dulu untuk melihat daftar piutangnya.' }}
                                         </td>
                                     </tr>
@@ -416,11 +515,13 @@ new class extends Component {
                                         <td class="ds-td-token text-right">{{ number_format($this->summary['tottotal'], 0, ',', '.') }}</td>
                                         <td class="ds-td-token text-right"><span class="text-emerald-700 dark:text-emerald-400">{{ number_format($this->summary['totbayar'], 0, ',', '.') }}</span></td>
                                         <td class="ds-td-token text-right"><span class="text-rose-700 dark:text-rose-300">{{ number_format($this->summary['totsisa'], 0, ',', '.') }}</span></td>
+                                        <td></td>
                                     </tr>
                                 </tfoot>
                             @endif
                         </table>
                     </div>
+                    @endif
                 </div>
             </div>
 

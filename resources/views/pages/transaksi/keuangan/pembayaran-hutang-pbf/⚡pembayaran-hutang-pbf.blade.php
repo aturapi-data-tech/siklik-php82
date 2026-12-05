@@ -27,6 +27,14 @@ new class extends Component {
     public ?string $suppId = null;
     public ?array $supplier = null;
 
+    /** Tab daftar: 'belum' = nota hutang | 'lunas' = nota LUNAS yang dibayar tahun ini (riwayat / hapus salah bayar). */
+    public string $tampil = 'belum';
+
+    public function gantiTampil(string $tampil): void
+    {
+        $this->tampil = $tampil === 'lunas' ? 'lunas' : 'belum';
+    }
+
     /* ── LOV Listener ── */
     #[On('lov.selected.hutang-pbf-supplier')]
     public function onSupplierSelected(string $target, ?array $payload): void
@@ -37,8 +45,8 @@ new class extends Component {
 
     public function clearSupplier(): void
     {
-        $this->reset(['suppId', 'supplier']);
-        unset($this->rcvList, $this->summary);
+        $this->reset(['suppId', 'supplier', 'tampil']);
+        unset($this->rcvList, $this->lunasList, $this->summary);
     }
 
     #[On('hutang-pbf.paid')]
@@ -47,14 +55,14 @@ new class extends Component {
         // Auto-clear supplier setelah bayar sukses → user balik ke fresh state.
         // Kalau ada cicilan tersisa, user tinggal search supplier yg sama lagi.
         $this->reset(['suppId', 'supplier']);
-        unset($this->rcvList, $this->summary);
+        unset($this->rcvList, $this->lunasList, $this->summary);
     }
 
     /** Hapus salah bayar di modal → angka daftar disegarkan, supplier tetap. */
     #[On('hutang-pbf.refresh')]
     public function segarkanDaftar(): void
     {
-        unset($this->rcvList, $this->summary);
+        unset($this->rcvList, $this->lunasList, $this->summary);
     }
 
     /* ── List rcv hutang utk supplier terpilih ── */
@@ -92,21 +100,7 @@ new class extends Component {
         $rcvNos = $headers->pluck('rcv_no')->all();
 
         // Total per rcv (sum detail dgn diskon kaskade)
-        $totalDetailMap = DB::table('sktxn_rcvdtls')
-            ->select('rcv_no', DB::raw("
-                NVL(SUM(
-                    (NVL(qty,0)*NVL(cost_price,0))
-                    - ((NVL(qty,0)*NVL(cost_price,0)) * NVL(dtl_persen,0)/100)
-                    - NVL(dtl_diskon,0)
-                    - (((NVL(qty,0)*NVL(cost_price,0))
-                        - ((NVL(qty,0)*NVL(cost_price,0)) * NVL(dtl_persen,0)/100)
-                        - NVL(dtl_diskon,0))
-                      * NVL(dtl_persen1,0)/100)
-                    - NVL(dtl_diskon1,0)
-                ),0) as total_detail"))
-            ->whereIn('rcv_no', $rcvNos)
-            ->groupBy('rcv_no')
-            ->pluck('total_detail', 'rcv_no');
+        $totalDetailMap = $this->totalDetailMap($rcvNos);
 
         // Total titipan (rcvpayments) per rcv
         $titipanMap = DB::table('sktxn_rcvpayments')
@@ -163,6 +157,84 @@ new class extends Component {
         return $rows->values();
     }
 
+    /** Total detail per nota (diskon kaskade) — dipakai daftar hutang & tab Lunas. */
+    protected function totalDetailMap(array $rcvNos)
+    {
+        return DB::table('sktxn_rcvdtls')
+            ->select('rcv_no', DB::raw("
+                NVL(SUM(
+                    (NVL(qty,0)*NVL(cost_price,0))
+                    - ((NVL(qty,0)*NVL(cost_price,0)) * NVL(dtl_persen,0)/100)
+                    - NVL(dtl_diskon,0)
+                    - (((NVL(qty,0)*NVL(cost_price,0))
+                        - ((NVL(qty,0)*NVL(cost_price,0)) * NVL(dtl_persen,0)/100)
+                        - NVL(dtl_diskon,0))
+                      * NVL(dtl_persen1,0)/100)
+                    - NVL(dtl_diskon1,0)
+                ),0) as total_detail"))
+            ->whereIn('rcv_no', $rcvNos)
+            ->groupBy('rcv_no')
+            ->pluck('total_detail', 'rcv_no');
+    }
+
+    /**
+     * Nota supplier yang sudah LUNAS dan menerima pembayaran tahun ini — supaya riwayatnya bisa dibuka
+     * lagi (hapus salah bayar). Aturan hapus tetap: tahun berjalan, bukan angsuran awal, butuh hak hapus.
+     * Port sirus 91e41b04a.
+     */
+    #[Computed]
+    public function lunasList()
+    {
+        if (!$this->suppId) return collect();
+
+        $bayarTahunIni = DB::table('sktxn_rcvpayments')
+            ->select('rcv_no', DB::raw('MAX(rcvp_date) as tgl_bayar'))
+            ->whereRaw("rcvp_date >= TRUNC(SYSDATE,'YYYY')")
+            ->groupBy('rcv_no');
+
+        $headers = DB::table('sktxn_rcvhdrs as h')
+            ->joinSub($bayarTahunIni, 'b', 'b.rcv_no', '=', 'h.rcv_no')
+            ->select([
+                'h.rcv_no',
+                DB::raw("to_char(h.rcv_date,'dd/mm/yyyy') as rcv_date_display"),
+                'h.rcv_desc',
+                DB::raw('NVL(h.rcv_diskon,0) as rcv_diskon'),
+                DB::raw('NVL(h.rcv_ppn,0) as rcv_ppn'),
+                DB::raw("NVL(h.rcv_ppn_status,'1') as rcv_ppn_status"),
+                DB::raw('NVL(h.rcv_materai,0) as rcv_materai'),
+                DB::raw("to_char(b.tgl_bayar,'dd/mm/yyyy hh24:mi:ss') as tgl_lunas"),
+            ])
+            ->where('h.supp_id', $this->suppId)
+            ->where('h.rcv_status', 'L')
+            ->orderByDesc('b.tgl_bayar')
+            ->orderByDesc('h.rcv_no')
+            ->get();
+
+        if ($headers->isEmpty()) return collect();
+
+        $rcvNos = $headers->pluck('rcv_no')->all();
+        $totalDetailMap = $this->totalDetailMap($rcvNos);
+        $dibayarMap = DB::table('sktxn_rcvpayments')
+            ->select('rcv_no', DB::raw('NVL(SUM(rcvp_value),0) as dibayar'))
+            ->whereIn('rcv_no', $rcvNos)
+            ->groupBy('rcv_no')
+            ->pluck('dibayar', 'rcv_no');
+
+        return $headers->map(function ($r) use ($totalDetailMap, $dibayarMap) {
+            $setelahDiskon = (float) ($totalDetailMap[$r->rcv_no] ?? 0) - (float) $r->rcv_diskon;
+            $ppn = ((string) $r->rcv_ppn_status) === '1' ? ($setelahDiskon * (float) $r->rcv_ppn) / 100 : 0;
+
+            return (object) [
+                'rcv_no'           => $r->rcv_no,
+                'rcv_date_display' => $r->rcv_date_display,
+                'rcv_desc'         => $r->rcv_desc,
+                'total'            => (int) round($setelahDiskon + $ppn + (float) $r->rcv_materai),
+                'dibayar'          => (int) round((float) ($dibayarMap[$r->rcv_no] ?? 0)),
+                'tgl_lunas'        => $r->tgl_lunas,
+            ];
+        })->values();
+    }
+
     /* ── Toggle check_boxstatus per row ──
      * Mirror Oracle Forms: ON  → check_boxstatus='1' + vcount=NVL(MAX(vcount)+1,1)
      *                      OFF → check_boxstatus='0' + vcount=NULL
@@ -203,7 +275,7 @@ new class extends Component {
                 ->update(['check_boxstatus' => '0', 'vcount' => null]);
         }
 
-        unset($this->rcvList, $this->summary);
+        unset($this->rcvList, $this->lunasList, $this->summary);
     }
 
     /**
@@ -245,7 +317,7 @@ new class extends Component {
             });
         }
 
-        unset($this->rcvList, $this->summary);
+        unset($this->rcvList, $this->lunasList, $this->summary);
     }
 
     #[Computed]
@@ -266,13 +338,14 @@ new class extends Component {
     }
 
     /* ── Trigger ke modal ── */
-    public function openRiwayat(): void
+    /** Jendela Riwayat satu nota (belum lunas yang sudah dicicil, atau LUNAS) — hapus salah bayar. */
+    public function bukaRiwayatNota(int $rcvNo): void
     {
         if (!$this->suppId) {
             $this->dispatch('toast', type: 'error', message: 'Pilih supplier terlebih dahulu.');
             return;
         }
-        $this->dispatch('hutang-pbf.openRiwayat', suppId: $this->suppId, suppName: $this->supplier['supp_name'] ?? '');
+        $this->dispatch('hutang-pbf.openRiwayatNota', suppId: $this->suppId, suppName: $this->supplier['supp_name'] ?? '', rcvNo: (string) $rcvNo);
     }
 
     // Centang nota disimpan ke DB = bagian alur bayar → hak Tambah.
@@ -389,16 +462,10 @@ new class extends Component {
                             Proses Pembayaran
                         </x-primary-button>
 
-                        @if ($suppId)
-                            <x-secondary-button type="button" wire:click="openRiwayat" class="justify-center w-full"
-                                title="Riwayat pembayaran tahun ini, termasuk nota yang sudah Lunas — untuk hapus salah bayar">
-                                Riwayat Bayar &amp; Hapus Salah Bayar
-                            </x-secondary-button>
-                        @endif
 
                         <p class="text-xs text-muted dark:text-gray-400">
                             <strong>Urutan klik = urutan bayar</strong> — angka di samping saklar menunjukkan nota mana yang dilunasi lebih dulu.
-                            Riwayat &amp; hapus salah bayar: tombol <strong>Riwayat Bayar</strong> (semua pembayaran tahun ini, termasuk nota Lunas) atau klik nota di jendela Proses Pembayaran.
+                            Riwayat &amp; hapus salah bayar: tombol <strong>Riwayat</strong> di baris nota (yang sudah dicicil); nota yang sudah lunas ada di tab <strong>Lunas</strong> (pembayaran tahun ini).
                             Ada <strong>Saldo DP</strong>? Pilih sumber dana <strong>Saldo DP</strong> di jendela itu — uang muka diisi lewat menu Topup Supplier PBF.
                         </p>
                     </div>
@@ -407,9 +474,64 @@ new class extends Component {
                 {{-- KOLOM KANAN — daftar nota hutang --}}
                 <div class="flex flex-col flex-1 min-w-0 min-h-0 border shadow-sm bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
                     @php $allChecked = $this->rcvList->isNotEmpty() && $this->rcvList->every(fn ($r) => $r->is_checked); @endphp
-                    {{-- Bingkai hanya berisi tabel (standar); saklar centang semua di kepala kolom Pilih,
+                    {{-- Tab Belum Lunas | Lunas; saklar centang semua di kepala kolom Pilih (tab Belum Lunas),
                          jumlah nota & terpilih ada di panel kiri. --}}
+                    @if ($suppId)
+                        <div class="flex items-center gap-3 px-4 py-3 border-b border-hairline dark:border-gray-700">
+                            <x-tabs variant="pill">
+                                <x-tab :active="$tampil === 'belum'" wire:click="gantiTampil('belum')">
+                                    Belum Lunas ({{ $this->summary['jumlah'] }})
+                                </x-tab>
+                                <x-tab :active="$tampil === 'lunas'" wire:click="gantiTampil('lunas')"
+                                    title="Nota lunas yang dibayar tahun ini — buka riwayat untuk hapus salah bayar">
+                                    Lunas · {{ now()->year }} ({{ $this->lunasList->count() }})
+                                </x-tab>
+                            </x-tabs>
+                        </div>
+                    @endif
                     <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
+                        @if ($suppId && $tampil === 'lunas')
+                        <table class="w-full min-w-full text-sm">
+                            <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
+                                <tr class="text-xs font-semibold tracking-wide uppercase">
+                                    <th class="w-28 px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">No Nota</th>
+                                    <th class="px-4 py-3">Tgl Beli</th>
+                                    <th class="px-4 py-3">Keterangan</th>
+                                    <th class="px-4 py-3 text-right">Total</th>
+                                    <th class="px-4 py-3 text-right">Dibayar</th>
+                                    <th class="px-4 py-3">Bayar Terakhir</th>
+                                    <th class="w-28 px-4 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y text-body divide-hairline dark:divide-gray-700 dark:text-gray-200">
+                                @forelse ($this->lunasList as $row)
+                                    <tr wire:key="hutang-pbf-lunas-{{ $row->rcv_no }}" class="hover:bg-surface-soft dark:hover:bg-gray-800/60">
+                                        <td class="px-4 py-2.5"><x-badge variant="success">LUNAS</x-badge></td>
+                                        <td class="px-4 py-2.5 font-mono whitespace-nowrap">{{ $row->rcv_no }}</td>
+                                        <td class="px-4 py-2.5 whitespace-nowrap">{{ $row->rcv_date_display }}</td>
+                                        <td class="px-4 py-2.5">{{ $row->rcv_desc ?? '-' }}</td>
+                                        <td class="px-4 py-2.5 font-mono text-right whitespace-nowrap">{{ number_format($row->total, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-2.5 font-mono text-right text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{{ number_format($row->dibayar, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-2.5 whitespace-nowrap text-muted dark:text-gray-400">{{ $row->tgl_lunas }}</td>
+                                        <td class="px-4 py-2.5 text-center">
+                                            <x-outline-button type="button" class="!px-3 !py-1 text-xs"
+                                                wire:click="bukaRiwayatNota({{ $row->rcv_no }})"
+                                                title="Lihat pembayaran nota ini — hapus salah bayar">
+                                                <x-ikon nama="riwayat" /> Riwayat
+                                            </x-outline-button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                            Tidak ada nota supplier ini yang lunas dengan pembayaran pada {{ now()->year }}.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                        @else
                         <table class="w-full min-w-full text-sm">
                             <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
                                 <tr class="text-xs font-semibold tracking-wide uppercase">
@@ -428,6 +550,7 @@ new class extends Component {
                                     <th class="px-4 py-3 text-right">Total</th>
                                     <th class="px-4 py-3 text-right">Titipan</th>
                                     <th class="px-4 py-3 text-right">Sisa</th>
+                                    <th class="w-28 px-4 py-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y text-body divide-hairline dark:divide-gray-700 dark:text-gray-200">
@@ -457,10 +580,20 @@ new class extends Component {
                                         <td class="px-4 py-2.5 font-mono text-right whitespace-nowrap">{{ number_format($row->total, 0, ',', '.') }}</td>
                                         <td class="px-4 py-2.5 font-mono text-right text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{{ number_format($row->titipan, 0, ',', '.') }}</td>
                                         <td class="px-4 py-2.5 font-mono font-bold text-right text-rose-700 dark:text-rose-300 whitespace-nowrap">{{ number_format($row->sisa, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-2.5 text-center">
+                                            {{-- Riwayat hanya bila nota ini sudah pernah dicicil --}}
+                                            @if ($row->titipan > 0)
+                                                <x-outline-button type="button" class="!px-3 !py-1 text-xs"
+                                                    wire:click="bukaRiwayatNota({{ $row->rcv_no }})"
+                                                    title="Lihat pembayaran nota ini — hapus salah bayar">
+                                                    <x-ikon nama="riwayat" /> Riwayat
+                                                </x-outline-button>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="px-6 py-16 text-center text-muted dark:text-gray-400">
+                                        <td colspan="9" class="px-6 py-16 text-center text-muted dark:text-gray-400">
                                             <div class="flex flex-col items-center gap-2">
                                                 <svg class="w-10 h-10 text-hairline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -478,10 +611,12 @@ new class extends Component {
                                         <td class="px-4 py-3 font-mono text-right whitespace-nowrap">{{ number_format($this->summary['tottotal'], 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 font-mono text-right text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{{ number_format($this->summary['tottitipan'], 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 font-mono text-right text-rose-700 dark:text-rose-300 whitespace-nowrap">{{ number_format($this->summary['totsisa'], 0, ',', '.') }}</td>
+                                        <td></td>
                                     </tr>
                                 </tfoot>
                             @endif
                         </table>
+                        @endif
                     </div>
                 </div>
             </div>
