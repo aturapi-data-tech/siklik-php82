@@ -70,7 +70,7 @@ dibayar kas nanti. Satu pembayaran memakai **satu** sumber dana; kas dan DP tida
 
 ## 3. Riwayat per faktur & Kartu DP
 
-Di jendela Proses Pembayaran, klik baris faktur untuk melihat **riwayat pembayarannya**. Pembayaran dari DP berlabel
+Di jendela Proses Pembayaran, klik baris faktur untuk melihat **riwayat pembayarannya** (faktur lain: tombol **Riwayat** di daftar, §4). Pembayaran dari DP berlabel
 **Saldo DP**:
 
 ![Riwayat pembayaran faktur](img/180-bayar-hutang-riwayat.jpg)
@@ -92,10 +92,17 @@ transaksi itu. Fakturnya kembali menjadi hutang. Kas kembali (bila dari kas) ata
 
 ![Hapus pembayaran DP](img/183-hapus-bayar-dp.jpg)
 
-Riwayat faktur di jendela Proses Pembayaran hanya memuat faktur yang **masih hutang** dan dicentang. Pembayaran yang
-membuat fakturnya **Lunas** dihapus lewat tombol **Riwayat Bayar & Hapus Salah Bayar** (di bawah Proses Pembayaran,
-setelah supplier dipilih): tampil semua kas keluar supplier itu tahun berjalan berikut fakturnya — bertanda *(Lunas)* —
-dengan ikon tempat sampah yang sama.
+Riwayat faktur di jendela Proses Pembayaran hanya memuat faktur yang **masih hutang** dan dicentang. Untuk faktur lain,
+pakai tab di atas daftar faktur (setelah supplier dipilih):
+
+| Tab | Isi |
+|---|---|
+| **Belum Lunas (N)** | Faktur hutang. Faktur yang sudah pernah dicicil punya tombol **Riwayat** |
+| **Lunas · tahun (N)** | Faktur lunas yang menerima pembayaran **tahun berjalan**, masing-masing dengan tombol **Riwayat** |
+
+Tombol **Riwayat** membuka jendela riwayat **satu faktur** dengan ikon tempat sampah yang sama.
+
+![Tab Lunas dan jendela riwayat satu faktur](img/224-hutang-lunas-riwayat.jpg)
 
 Setoran DP yang salah dihapus dari riwayat di layar Topup. Penghapusan **ditolak** bila DP-nya sudah terpakai; hapus
 dulu pembayaran yang memakainya.
