@@ -2,10 +2,10 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/pemeriksaan/coding-pemeriksaan-rj.blade.php
 // Coding SATUSEHAT — kelompok O (Pemeriksaan). Baca saja: tanda vital & kesadaran dari EMR, tiap
 // baris dengan KODE yang dikirim — dari peta yang SAMA dengan sendernya:
-//   tanda vital → C01ObservationTandaVital (= daftar kirim-observation siklik)
-//   kesadaran   → C03ObservationNyeriKesadaran::kesadaran (kirim-nyeri-kesadaran; sumber siklik
+//   tanda vital → C01ObservationTandaVital (= langkah ObservationRj)
+//   kesadaran   → C03ObservationNyeriKesadaran::kesadaran (langkah NyeriKesadaranRj; sumber siklik
 //                 pemeriksaan.tandaVital.tingkatKesadaran = kode BPJS kdSadar, bukan screening.kesadaran sirus)
-// Antropometri (BB/TB) tidak dikirim kirim-observation siklik → tak ditampilkan di sini.
+// Antropometri (BB/TB) ikut langkah ObservationRj; terlihat di panel "Yang akan dikirim ke SATUSEHAT".
 
 use Livewire\Component;
 use Livewire\Attributes\Locked;

@@ -449,6 +449,7 @@ new class extends Component {
                     ['label' => 'Status Psikologis', 'full' => 'Observation status psikologis', 'sent' => $sudahTerisi($satuSehat['statusPsikologisIds'] ?? null)],
                     ['label' => 'Telaah Resep',       'full' => 'QuestionnaireResponse (telaah resep apoteker)', 'sent' => $sudahTerisi($satuSehat['telaahResepQuestionnaireId'] ?? null)],
                     ['label' => 'Prognosis', 'full' => 'ClinicalImpression prognosis (SNOMED)', 'sent' => $sudahTerisi($satuSehat['prognosisId'] ?? null)],
+                    ['label' => 'Rencana Rawat', 'full' => 'CarePlan rencana terapi dokter', 'sent' => $sudahTerisi($satuSehat['rencanaRawatIdPerItem'] ?? null)],
                     ['label' => 'Rencana Tindak Lanjut', 'full' => 'ServiceRequest rencana kontrol', 'sent' => $sudahTerisi($satuSehat['rencanaTindakLanjutId'] ?? null)],
                     ['label' => 'Kondisi Pulang', 'full' => 'Condition kondisi saat pulang (SNOMED)', 'sent' => $sudahTerisi($satuSehat['kondisiPulangId'] ?? null)],
                     ['label' => 'Selesai',            'full' => 'Encounter selesai (finished)',     'sent' => $sudahTerisi($satuSehat['encounterFinished'] ?? null)],

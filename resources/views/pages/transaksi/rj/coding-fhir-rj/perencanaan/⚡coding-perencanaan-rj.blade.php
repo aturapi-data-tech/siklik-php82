@@ -2,9 +2,9 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/perencanaan/coding-perencanaan-rj.blade.php
 // Coding SATUSEHAT — kelompok P (Perencanaan). BACA SAJA: terapi, tindak lanjut + cara keluar
 // (Encounter.hospitalization.dischargeDisposition, otomatis dari Tindak Lanjut lewat
-// B02EncounterDischargeDisposition — sama dengan kirim-encounter), prognosis & kondisi saat pulang.
+// B02EncounterDischargeDisposition — sama dengan langkah encounter-selesai), prognosis & kondisi saat pulang.
 // Prognosis (perencanaan.prognosis.kdPrognosa, kode PCare 01..05 → SNOMED lewat C11ClinicalImpressionPrognosis::snomed()) & Kondisi Pulang
-// (perencanaan.kondisiPulang.kondisiPulang, label KondisiPulang) dipilih dokter di EMR Perencanaan
+// (perencanaan.kondisiPulang.kondisiPulang, label C09ConditionKondisiPulang) dipilih dokter di EMR Perencanaan
 // saat pelayanan (PCare butuh kdPrognosa saat kirim kunjungan) — tak diisi di layar ini.
 // Siklik tak punya form kontrol/SKDP, jadi baris Tanggal Kontrol sirus tidak ada.
 

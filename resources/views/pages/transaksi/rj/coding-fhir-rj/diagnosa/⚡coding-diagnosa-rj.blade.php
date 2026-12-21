@@ -1,8 +1,8 @@
 <?php
 // resources/views/pages/transaksi/rj/coding-fhir-rj/diagnosa/coding-diagnosa-rj.blade.php
 // Coding SATUSEHAT — kelompok A (Diagnosis). Baca saja: ICD-10 & ICD-9-CM diisi dokter di EMR
-// (diagnosis[] icdX/diagDesc, procedure[] procedureId/procedureDesc — sumber kirim-condition &
-// kirim-procedure). Bila yang ada hanya teks bebas, ditandai supaya coder tahu kodenya belum diisi.
+// (diagnosis[] icdX/diagDesc, procedure[] procedureId/procedureDesc — sumber langkah ConditionRj &
+// ProcedureRj). Bila yang ada hanya teks bebas, ditandai supaya coder tahu kodenya belum diisi.
 
 use Livewire\Component;
 use Livewire\Attributes\Locked;
