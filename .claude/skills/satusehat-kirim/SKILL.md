@@ -1,6 +1,6 @@
 ---
 name: satusehat-kirim
-description: Aturan mengirim resource ke SATUSEHAT (FHIR R4) di repo siklik — sumber key JSON EMR yang benar, jebakan validator Kemkes, dan cara menguji payload tanpa mengirim. WAJIB dibaca sebelum menambah/mengubah sender di app/Http/Traits/SATUSEHAT atau resources/views/pages/transaksi/rj/satu-sehat, atau saat kiriman ditolak OperationOutcome.
+description: Aturan mengirim resource ke SATUSEHAT (FHIR R4) di repo siklik — sumber key JSON EMR yang benar, jebakan validator Kemkes, dan cara menguji payload tanpa mengirim. WAJIB dibaca sebelum menambah/mengubah sender di app/Http/Traits/SATUSEHAT atau langkah di app/Services/SatuSehat, atau saat kiriman ditolak OperationOutcome.
 ---
 
 # Kirim SATUSEHAT (siklik — klinik pratama, RAWAT JALAN)
@@ -15,6 +15,19 @@ ImagingStudy/Orthanc, atau Immunization — jangan memport bagian itu dari sirus
 
 `SATUSEHAT_BASE_URL` = `api-satusehat.kemkes.go.id` (**tanpa `-stg`**). Setiap tombol Kirim
 menembak data nyata Kemenkes. Menguji payload = §4, bukan menekan tombol.
+
+## 0a. Model langkah — satu mesin (`docs/satusehat-api.md` §1a)
+
+Semua cara kirim (tombol kartu, Kirim Semua, antrean, Kirim ulang di Bridging SATUSEHAT) lewat
+`MesinKirim::jalankan('RJ', langkah, rjNo)`. Aturan resource = kelas `App\Services\SatuSehat\Kirim\Rj\*Rj`,
+terdaftar di `DaftarLangkahKirim::RJ`. Jangan membuat kartu/komponen kirim sendiri.
+
+- Simpan hanya key di `keyMilik()`; langkah tak boleh toast/dispatch — kembalikan `HasilKirim`.
+- Banyak item → `kirimPerItem()` dengan kunci STABIL (kode, productId), bukan nomor urut; isi berubah → PUT (sidik).
+- Data kurang → `\DomainException`; syarat belum terkirim → `PrasyaratBelumTerkirim`; opsional kosong → `HasilKirim::dilewati()`.
+- Finish Encounter & Resume Medis MANUAL — jangan ditambahkan ke Kirim Semua atau pemicu antrean.
+- TaskId 99 menahan semua langkah dan membatalkan Encounter.
+- Pemicu otomatis hanya di `AntreanSatuSehat::PEMICU_RJ`; gagal menaruh → toast `PESAN_TAK_MASUK_ANTREAN`, jangan menggagalkan simpan.
 
 ## 1. Verifikasi sumber data ke DATA NYATA, jangan percaya kode lama
 
@@ -102,18 +115,16 @@ Untuk Encounter finish, balas `makeRequest('get', …)` dengan Encounter palsu y
 Periksa: tidak ada elemen `[]`, `statusHistory` lengkap start+end & urut, `diagnosis` ada
 saat finish, identifier prescription-item unik.
 
-Render kartunya: `Livewire\Livewire::test('pages::transaksi.rj.satu-sehat.kirim-condition', ['rjNo' => $rjNo])`
-— aman, `mount()` cuma membaca JSON. **Jangan panggil `kirim()` atau `saveResult()`.**
+Uji langkah utuh: `Http::fake()` + `Http::preventStrayRequests()` di dalam transaksi yang di-rollback, lalu
+`MesinKirim::jalankan()`: kirim → kirim ulang (tak ada POST) → ubah isi (PUT).
 
 ## 5. Yang tak terkirim WAJIB dilaporkan
 
 Item tanpa kode (KFA/ICD/LOINC) boleh dilewati, **tidak boleh hilang diam-diam**: kartu
 menampilkan hitungannya sebelum kirim, toast menyebutkannya sesudah kirim.
 
-Kasus nyata sekarang: `skmst_products` **belum punya kolom `product_id_satusehat`**, dan
-item e-resep tidak punya `kfaCode`. Jadi MedicationRequest jujur melaporkan "0 item punya
-KFA" beserta sebabnya. Jangan mengarang kode KFA atau membaca key yang tak ada supaya kartu
-"terlihat jalan". Racikan (`eresepRacikan[]`) juga belum didukung dan dihitung terpisah.
+KFA & Takar diisi di Master Produk Apotek (`product_id_satusehat`, `takar`); jangan mengarang kode KFA. Racikan dikirim
+bila semua bahannya ber-KFA; dosis tiap bahan ikut (`strength`) bila satuan dan "Dosis untuk" terisi.
 
 Kasus nyata lain (kartu potongan C-a, rinciannya di `docs/satusehat-api.md` §5.4):
 
@@ -141,10 +152,3 @@ langsung di `SatuSehatTrait` — **jangan ikut memportnya**: `env()` jadi `null`
 `rjDate`. sirus menolak finish bila task 5/7 kosong; siklik TIDAK, karena task 5/6/7 tak pernah
 terisi (0 dari 1.217 kunjungan, Des 2026) — menolak = tak ada Encounter yang bisa di-finish.
 MedicationDispense sama: `taskId7` → `taskId6` → `rjDate`.
-
-## 8. Pola `kirim()` / `kirimInti()`
-
-Tiap kartu memisah `kirim()` (pembungkus, dipanggil lewat event) dari `kirimInti()` (kerja).
-`kirim()` **selalu** membalas `dispatch('rj-satu-sehat.langkah-selesai', langkah: '<nama>')`
-apa pun hasilnya, supaya orkestrator "Kirim Semua" bisa melanjutkan dan modal tidak membeku
-di langkah pertama yang gagal.
