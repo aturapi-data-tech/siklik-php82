@@ -2,7 +2,7 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/anamnesa/coding-anamnesa-rj.blade.php
 //
 // Coding SATUSEHAT — kelompok S (Anamnesa), port dari sirus. Teks klinis EMR hanya DIBACA; yang
-// diisi di sini kodenya (key = yang dibaca sender satu-sehat/kirim-*):
+// diisi di sini kodenya (key = yang dibaca langkah App\Services\SatuSehat\Kirim\Rj\*):
 //   Keluhan Penyerta (3b)       anamnesa.keluhanPenyerta.{keluhanPenyerta, snomedList[]}   App\Support\KeluhanPenyerta
 //   Riwayat Penyakit Sekarang   anamnesa.riwayatPenyakitSekarangUmum.snomedList[] (+ tglMulai)  ┐ App\Support\RiwayatPenyakitPribadi
 //   Riwayat Penyakit Dahulu     anamnesa.riwayatPenyakitDahulu.snomedList[] (+ usiaTahun)       ┘
@@ -10,10 +10,10 @@
 //   Riwayat Pengobatan          anamnesa.riwayatPengobatan.obatList[] (KFA master obat)     App\Support\RiwayatPengobatan
 //
 // Beda dengan sirus (keputusan siklik):
-//   - Keluhan Utama & Alergi DIKODE DI EMR anamnesa siklik (LOV SNOMED + Ya/Tidak) — di sini baca saja,
-//     bentuk data alergi tetap milik siklik (tanpa daftar multi-alergen AlergiAlergen).
+//   - Alergi "Ya" = daftar alergen: Obat (KFA) / Makanan / Lingkungan (SNOMED) + keparahan (App\Support\AlergiAlergen),
+//     sama dengan sirus; kode alergi BPJS PCare di node yang sama tidak disentuh.
 //   - Form EMR siklik tak punya teks keluhan penyerta, jadi teksnya (opsional) diisi di sini.
-//   - Tanpa sinkron kode ke master pasien (sirus DAFTAR_MASTER).
+//   - Hanya alergi yang disinkron ke master pasien (tanpa DAFTAR_MASTER riwayat milik sirus).
 //
 // Simpan (event 'save-coding-fhir-rj' dari host) HANYA menulis key kode di atas data segar
 // (row lock) — teks klinis EMR tak tersentuh. Tetap boleh walau EMR terkunci.
@@ -32,7 +32,9 @@ use App\Support\KeluhanPenyerta;
 use App\Support\RiwayatPenyakitPribadi;
 use App\Support\RiwayatPenyakitKeluarga;
 use App\Support\RiwayatPengobatan;
+use App\Support\AlergiAlergen;
 use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
+use App\Support\Terminologi\E01MedicationKfa;
 use App\Support\Terminologi\C04ObservationStatusPsikologis;
 
 new class extends Component {
@@ -57,7 +59,10 @@ new class extends Component {
     public array $formObat = [];
 
     public array $renderVersions = [];
-    protected array $renderAreas = ['lov-coding-keluhan-penyerta', 'lov-coding-riwayat-sekarang', 'lov-coding-riwayat-dahulu', 'lov-coding-riwayat-keluarga', 'lov-coding-riwayat-obat'];
+    /** Isian Tambah alergen — jenis + kode (KFA/SNOMED dari LOV) + keparahan. */
+    public array $formAlergi = [];
+
+    protected array $renderAreas = ['lov-coding-keluhan-penyerta', 'lov-coding-riwayat-sekarang', 'lov-coding-riwayat-dahulu', 'lov-coding-riwayat-keluarga', 'lov-coding-riwayat-obat', 'lov-coding-alergi'];
 
     public function mount(?string $rjNo = null): void
     {
@@ -65,6 +70,7 @@ new class extends Component {
         $this->registerAreas($this->renderAreas);
         $this->resetFormRiwayat();
         $this->resetFormKeluarga();
+        $this->resetFormAlergi();
         $this->resetFormObat();
         $this->rjNo = $rjNo;
         if (!empty($rjNo)) {
@@ -93,6 +99,35 @@ new class extends Component {
     private function resetFormObat(): void
     {
         $this->formObat = ['productId' => '', 'namaObat' => '', 'kfaCode' => '', 'kfaDisplay' => '', 'status' => 'active', 'aturanPakai' => ''];
+    }
+
+    private function resetFormAlergi(string $jenis = 'food'): void
+    {
+        $this->formAlergi = ['jenis' => $jenis, 'kode' => '', 'display' => '', 'nama' => '', 'productId' => '', 'keparahan' => 'low'];
+    }
+
+    /**
+     * Daftar alergen awal: yang tersimpan; bila kosong → kode tunggal LAMA (kunjungan yang
+     * dikode sebelum daftar ini ada); bila tetap kosong → daftar di master pasien, HANYA bila teks
+     * alergi master = teks kunjungan ini (kode menempel pada teksnya).
+     */
+    private function alergenAwal(array $alergi, string $regNo): array
+    {
+        $alergenList = array_values((array) ($alergi['alergenList'] ?? []));
+        if ($alergenList !== [] || ($alergi['adaAlergi'] ?? '') !== 'Ya') {
+            return $alergenList;
+        }
+
+        if (($barisLama = AlergiAlergen::dariKodeLama($alergi)) !== null) {
+            return [$barisLama];
+        }
+
+        $pasien = $this->findDataMasterPasien($regNo)['pasien'] ?? [];
+        $teks = trim((string) ($alergi['alergi'] ?? ''));
+
+        return $teks !== '' && trim((string) ($pasien['alergi'] ?? '')) === $teks
+            ? array_values((array) ($pasien['alergiAlergenList'] ?? []))
+            : [];
     }
 
     private function muatDariDokumen(array $dataRJ): void
@@ -160,14 +195,12 @@ new class extends Component {
             'alergi' => [
                 'adaAlergi' => (string) ($alergi['adaAlergi'] ?? ''),
                 'teks' => (string) ($alergi['alergi'] ?? ''),
-                'snomedCode' => $kodeAlergi,
-                'snomedDisplayEn' => (string) ($alergi['snomedDisplayEn'] ?? ''),
-                'snomedDisplayId' => (string) ($alergi['snomedDisplayId'] ?? ''),
+                'alergenList' => $this->alergenAwal($alergi, (string) ($dataRJ['regNo'] ?? '')),
             ],
         ];
     }
 
-    /* ── Keluhan Utama (3a) & zat alergi (4): satu kode, pilih di LOV ── */
+    /* ── Keluhan Utama (3a): satu kode, pilih di LOV ── */
     #[On('lov.selected.codingKeluhanUtamaSnomed')]
     public function onKeluhanUtamaSelected(string $target, array $payload): void
     {
@@ -180,23 +213,11 @@ new class extends Component {
         $this->isiKodeTunggal('keluhanUtama', []);
     }
 
-    #[On('lov.selected.codingAlergiSnomed')]
-    public function onAlergiSelected(string $target, array $payload): void
-    {
-        $this->isiKodeTunggal('alergi', $payload);
-    }
-
-    #[On('lov.cleared.codingAlergiSnomed')]
-    public function onAlergiCleared(string $target): void
-    {
-        $this->isiKodeTunggal('alergi', []);
-    }
-
     /**
-     * Kode zat alergi ikut ke master pasien (dipakai prefill kunjungan berikutnya) — HANYA bila teks alergi di
-     * master sama dengan yang dikode, supaya kode tak menempel ke teks alergi lain (skill master-pasien).
+     * Daftar alergen ikut ke master pasien (dipakai kunjungan berikutnya) — HANYA bila teks alergi di master sama
+     * dengan yang dikode, supaya kode tak menempel ke teks alergi lain (skill master-pasien).
      */
-    private function sinkronKodeAlergiMaster(string $regNo, string $teks, array $alergi): void
+    private function sinkronAlergenMaster(string $regNo, string $teks, array $alergenList): void
     {
         if ($regNo === '' || $teks === '') {
             return;
@@ -205,10 +226,9 @@ new class extends Component {
         if (trim((string) ($pasien['pasien']['alergi'] ?? '')) !== $teks) {
             return;
         }
-        $pasien['pasien']['alergiSnomedCode'] = (string) ($alergi['snomedCode'] ?? '');
-        $pasien['pasien']['alergiSnomedDisplayEn'] = (string) ($alergi['snomedDisplayEn'] ?? '');
-        $pasien['pasien']['alergiSnomedDisplayId'] = (string) ($alergi['snomedDisplayId'] ?? '');
-        $pasien['pasien']['regNo'] = $regNo;
+        // Kode tunggal lama dikosongkan: daftar inilah sumbernya sekarang.
+        $pasien['pasien'] = [...$pasien['pasien'], 'alergiAlergenList' => $alergenList,
+            'alergiSnomedCode' => '', 'alergiSnomedDisplayEn' => '', 'alergiSnomedDisplayId' => '', 'regNo' => $regNo];
         $this->updateJsonMasterPasien($regNo, $pasien);
     }
 
@@ -463,6 +483,90 @@ new class extends Component {
         }
     }
 
+    /* ── Alergi (3c): jenis + kode + keparahan → Tambah. Obat = KFA master; lainnya = SNOMED ── */
+    public function updatedFormAlergiJenis(): void
+    {
+        // Ganti jenis = kode lama tak berlaku (sistemnya beda) — LOV yang tampil pun berganti.
+        $this->resetFormAlergi((string) $this->formAlergi['jenis']);
+        $this->incrementVersion('lov-coding-alergi');
+    }
+
+    #[On('lov.selected.codingAlergiSnomed')]
+    public function onAlergiSnomedSelected(string $target, array $payload): void
+    {
+        $this->formAlergi = [...$this->formAlergi, 'kode' => (string) ($payload['snomed_code'] ?? ''),
+            'display' => (string) ($payload['display_en'] ?? ''), 'nama' => (string) (($payload['display_id'] ?? '') ?: ($payload['display_en'] ?? '')), 'productId' => ''];
+    }
+
+    #[On('lov.cleared.codingAlergiSnomed')]
+    public function onAlergiSnomedCleared(string $target): void
+    {
+        $this->formAlergi = [...$this->formAlergi, 'kode' => '', 'display' => '', 'nama' => ''];
+    }
+
+    #[On('lov.selected.codingAlergiObat')]
+    public function onAlergiObatSelected(string $target, ?array $payload): void
+    {
+        $productId = trim((string) ($payload['product_id'] ?? ''));
+        $namaObat = (string) ($payload['product_name'] ?? '');
+        $this->formAlergi = [...$this->formAlergi, 'productId' => $productId, 'nama' => $namaObat, 'kode' => '', 'display' => ''];
+        if ($productId === '') {
+            return;
+        }
+
+        $kfa = E01MedicationKfa::kfaProduk($productId);
+        if ($kfa === null) {
+            $this->dispatch('toast', type: 'error', message: 'Obat ' . $namaObat . ' belum punya kode KFA di master obat — lengkapi dulu di Master Obat.');
+            return;
+        }
+        $this->formAlergi = [...$this->formAlergi, 'kode' => $kfa['kfaCode'], 'display' => $kfa['kfaDisplay'] ?: $namaObat];
+    }
+
+    public function tambahAlergi(): void
+    {
+        if (($this->koding['alergi']['adaAlergi'] ?? '') !== 'Ya') {
+            return;
+        }
+
+        $obat = $this->formAlergi['jenis'] === 'medication';
+        $this->validateWithToast(
+            [
+                'formAlergi.jenis' => ['required', 'in:' . implode(',', array_keys(AlergiAlergen::JENIS))],
+                'formAlergi.kode' => ['required'],
+                'formAlergi.keparahan' => ['required', 'in:' . implode(',', array_keys(AlergiAlergen::KEPARAHAN))],
+            ],
+            [
+                'formAlergi.kode.required' => $obat ? 'Pilih obat yang sudah punya kode KFA di master obat.' : 'Pilih kode SNOMED alergen.',
+                'formAlergi.jenis.required' => ':attribute wajib diisi.',
+                'formAlergi.jenis.in' => ':attribute tidak valid.',
+                'formAlergi.keparahan.required' => ':attribute wajib diisi.',
+                'formAlergi.keparahan.in' => ':attribute tidak valid.',
+            ],
+            ['formAlergi.jenis' => 'Jenis Alergi', 'formAlergi.kode' => $obat ? 'Obat (KFA)' : 'Alergen (SNOMED)', 'formAlergi.keparahan' => 'Tingkat Keparahan'],
+        );
+
+        $form = $this->formAlergi;
+        $alergenList = $this->koding['alergi']['alergenList'] ?? [];
+        if (AlergiAlergen::sudahAda($alergenList, $form['jenis'], $form['kode'])) {
+            $this->dispatch('toast', type: 'info', message: 'Alergen itu sudah ada di daftar.');
+            return;
+        }
+
+        $alergenList[] = AlergiAlergen::barisBaru($form['jenis'], $form['kode'], $form['display'], $form['nama'], $form['keparahan'], $form['productId']);
+        $this->koding['alergi']['alergenList'] = $alergenList;
+
+        $this->resetFormAlergi($form['jenis']);
+        $this->incrementVersion('lov-coding-alergi');
+    }
+
+    public function hapusAlergi(int $index): void
+    {
+        if (isset($this->koding['alergi']['alergenList'][$index])) {
+            unset($this->koding['alergi']['alergenList'][$index]);
+            $this->koding['alergi']['alergenList'] = array_values($this->koding['alergi']['alergenList']);
+        }
+    }
+
     /**
      * Simpan kode di atas data segar (row lock). Teks klinis EMR tak ditulis — kecuali teks keluhan
      * penyerta, yang memang tak punya tempat di form EMR siklik. Boleh walau EMR terkunci.
@@ -510,16 +614,15 @@ new class extends Component {
                     $data['anamnesa']['keluhanUtama'][$kunci] = (string) ($this->koding['keluhanUtama'][$kunci] ?? '');
                 }
 
-                // Kode zat alergi — hanya bila "Ya" dan teks alergi di DB masih sama dengan yang dikode
-                // (perawat bisa mengganti teks sesudah layar ini dibuka). Master pasien ikut bila teksnya sama.
+                // Daftar alergen — hanya bila "Ya" dan teks alergi di DB masih sama dengan yang dikode (perawat bisa
+                // mengganti teks sesudah layar ini dibuka). Kode tunggal lama dikosongkan: barisnya sudah masuk daftar.
                 $alergiDb = C10AllergyIntoleranceSnomed::normalisasi((array) ($data['anamnesa']['alergi'] ?? []));
                 $teksDikode = trim((string) ($this->koding['alergi']['teks'] ?? ''));
                 if (($alergiDb['adaAlergi'] ?? '') === 'Ya' && trim((string) ($alergiDb['alergi'] ?? '')) === $teksDikode) {
-                    foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
-                        $alergiDb[$kunci] = (string) ($this->koding['alergi'][$kunci] ?? '');
-                    }
-                    $data['anamnesa']['alergi'] = [...(array) ($data['anamnesa']['alergi'] ?? []), ...$alergiDb];
-                    $this->sinkronKodeAlergiMaster((string) ($data['regNo'] ?? ''), $teksDikode, $alergiDb);
+                    $alergenList = array_values($this->koding['alergi']['alergenList'] ?? []);
+                    $data['anamnesa']['alergi'] = [...(array) ($data['anamnesa']['alergi'] ?? []), ...$alergiDb, 'alergenList' => $alergenList,
+                        'snomedCode' => '', 'snomedDisplayEn' => '', 'snomedDisplayId' => ''];
+                    $this->sinkronAlergenMaster((string) ($data['regNo'] ?? ''), $teksDikode, $alergenList);
                 }
 
                 $this->updateJsonRJ((int) $this->rjNo, $data);

@@ -985,6 +985,8 @@ new class extends Component {
             foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
                 $alergiForm[$kunci] = (string) ($sumberKode[$kunci] ?? '');
             }
+            // Daftar alergen (Coding SATUSEHAT) — aturan sama: berlaku selama teksnya sama.
+            $alergiForm['alergenList'] = $teksSama ? array_values((array) ($alergiDb['alergenList'] ?? [])) : [];
             $anamnesaForm['alergi'] = $alergiForm;
         }
 
