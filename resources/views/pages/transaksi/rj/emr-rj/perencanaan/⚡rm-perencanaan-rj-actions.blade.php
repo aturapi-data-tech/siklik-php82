@@ -4,6 +4,7 @@ use Livewire\Component;
 use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
+use App\Services\SatuSehat\AntreanSatuSehat;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
@@ -398,6 +399,11 @@ new class extends Component {
 
             $this->isFormLocked = true;   // erm_status 'L' → EMR baca-saja
             $this->afterSave('TTD-E berhasil.');
+
+            // SATUSEHAT otomatis: dokter mengesahkan rekam medis → EMR poli, diagnosa, resep.
+            if (!AntreanSatuSehat::jadwalkanPemicuRj((string) $this->rjNo, 'ttd-dokter')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {

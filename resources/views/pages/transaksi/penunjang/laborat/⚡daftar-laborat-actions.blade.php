@@ -6,6 +6,8 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\SatuSehat\AntreanSatuSehat;
+use App\Services\SatuSehat\Kirim\Rj\LabRj;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 
@@ -218,6 +220,17 @@ new class extends Component {
      * ======================= */
     /** Nama item yang hasilnya masih kosong — untuk dialog konfirmasi Simpan Hasil Laboratorium. */
     public array $itemHasilKosong = [];
+
+    /** rj_no pemilik paket lab: ref_no, atau baris tagihan sktxn_rjlabs (record lama ref_no-nya kosong). '' = bukan RJ. */
+    private function noKunjunganRj(): string
+    {
+        if (strtoupper((string) ($this->headerData['status_rjri'] ?? '')) !== 'RJ') {
+            return '';
+        }
+
+        return trim((string) ($this->headerData['ref_no'] ?? ''))
+            ?: trim((string) DB::table('sktxn_rjlabs')->where('checkup_no', $this->checkupNo)->value('rj_no'));
+    }
 
     /**
      * Item hasil yang wajib dicek saat Simpan Hasil: bukan baris judul paket (punya anak), bukan sub-judul
@@ -443,6 +456,11 @@ new class extends Component {
                 $this->loadHeader();
                 $this->dispatch('refresh-after-lab.saved');
                 $this->dispatch('toast', type: 'success', message: 'Proses hasil LAB sudah tersimpan.');
+
+                // SATUSEHAT otomatis: hasil lab selesai → kirim paket lab kunjungannya.
+                if ($this->noKunjunganRj() !== '' && !AntreanSatuSehat::jadwalkanPemicuRj($this->noKunjunganRj(), 'hasil-lab')) {
+                    $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+                }
             } catch (\RuntimeException $e) {
                 $this->dispatch('toast', type: 'error', message: $e->getMessage());
             } catch (\Exception $e) {
@@ -580,6 +598,14 @@ new class extends Component {
             $this->loadHeader();
             $this->dispatch('refresh-after-lab.saved');
             $this->dispatch('toast', type: 'success', message: 'Order lab ' . $this->checkupNo . ' dibatalkan.');
+
+            // SATUSEHAT: paket ini pernah terkirim (dibuka lagi lalu dibatalkan) → laporannya dicabut lewat antrean.
+            $noKunjunganRj = $this->noKunjunganRj();
+            if ($noKunjunganRj !== ''
+                && (app(LabRj::class)->statusPaketList([$this->checkupNo], $noKunjunganRj)[trim((string) $this->checkupNo)]['kode'] ?? '') === 'perluBatal'
+                && !AntreanSatuSehat::jadwalkanPemicuRj($noKunjunganRj, 'hasil-lab')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {

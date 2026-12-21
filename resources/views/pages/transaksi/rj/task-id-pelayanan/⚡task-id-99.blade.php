@@ -8,6 +8,7 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Services\SatuSehat\AntreanSatuSehat;
 
 /**
  * KOMPONEN AKSI Batal antrian RJ (TaskId99) — berisi fungsi.
@@ -109,6 +110,11 @@ new class extends Component {
             });
 
             $this->dispatch('refresh-after-rj.saved');
+
+            // SATUSEHAT: kunjungan batal yang Encounter-nya sudah terkirim → dibatalkan juga di sana.
+            if (!empty($data['satusehat']['encounterId']) && !AntreanSatuSehat::jadwalkanKirimRj((string) $this->rjNo, 'encounter')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage(), title: 'Error');
         } catch (\Exception $e) {

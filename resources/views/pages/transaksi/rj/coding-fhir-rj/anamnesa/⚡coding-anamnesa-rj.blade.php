@@ -32,6 +32,7 @@ use App\Support\KeluhanPenyerta;
 use App\Support\RiwayatPenyakitPribadi;
 use App\Support\RiwayatPenyakitKeluarga;
 use App\Support\RiwayatPengobatan;
+use App\Services\SatuSehat\AntreanSatuSehat;
 use App\Support\AlergiAlergen;
 use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
 use App\Support\Terminologi\E01MedicationKfa;
@@ -637,6 +638,11 @@ new class extends Component {
 
             $this->dispatch('toast', type: 'success', message: 'Coding SATUSEHAT tersimpan.');
             $this->dispatch('rj-satu-sehat.refresh', rjNo: (string) $this->rjNo);
+
+            // SATUSEHAT otomatis (saklar SATUSEHAT_ANTREAN): kode baru terpasang → keluhan, riwayat, alergi.
+            if (!AntreanSatuSehat::jadwalkanPemicuRj((string) $this->rjNo, 'simpan-coding')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\Throwable $e) {
             $this->dispatch('toast', type: 'error', message: 'Gagal menyimpan coding: ' . $e->getMessage());
         }
