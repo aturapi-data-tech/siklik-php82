@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 1 — CREATE TABLE + PK / UNIQUE / CHECK / komentar
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-21 15:30)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Jalankan di schema kosong. Berhenti di error pertama.
 -- ============================================================
@@ -108,26 +108,27 @@ CREATE TABLE SKTXN_RJLABS (
 );
 
 CREATE TABLE SKTXN_RJOBATRACIKANS (
-    RJOBAT_DTL      NUMBER(10) NOT NULL,
-    QTY             NUMBER(9,2),
-    PRICE           NUMBER(9),
-    RJ_NO           NUMBER(10) NOT NULL,
-    PRODUCT_ID      VARCHAR2(10),
-    EXP_DATE        DATE,
-    RJHN_DTL        NUMBER(15),
-    ACTE_DTL        NUMBER(15),
-    PACT_DTL        NUMBER(15),
-    RJ_CARAPAKAI    VARCHAR2(25),
-    RJ_TAKAR        VARCHAR2(50),
-    RJ_KAPSUL       VARCHAR2(25),
-    RJ_KET          VARCHAR2(100),
-    ETIKET_STATUS   VARCHAR2(3),
-    CATATAN_KHUSUS  VARCHAR2(250),
-    PRODUCT_NAME    VARCHAR2(250),
-    NO_RACIKAN      VARCHAR2(250),
-    SEDIA           VARCHAR2(250),
-    CATATAN         VARCHAR2(250),
-    DOSIS           VARCHAR2(100),
+    RJOBAT_DTL        NUMBER(10) NOT NULL,
+    QTY               NUMBER(9,2),
+    PRICE             NUMBER(9),
+    RJ_NO             NUMBER(10) NOT NULL,
+    PRODUCT_ID        VARCHAR2(10),
+    EXP_DATE          DATE,
+    RJHN_DTL          NUMBER(15),
+    ACTE_DTL          NUMBER(15),
+    PACT_DTL          NUMBER(15),
+    RJ_CARAPAKAI      VARCHAR2(25),
+    RJ_TAKAR          VARCHAR2(50),
+    RJ_KAPSUL         VARCHAR2(25),
+    RJ_KET            VARCHAR2(100),
+    ETIKET_STATUS     VARCHAR2(3),
+    CATATAN_KHUSUS    VARCHAR2(250),
+    PRODUCT_NAME      VARCHAR2(250),
+    NO_RACIKAN        VARCHAR2(250),
+    SEDIA             VARCHAR2(250),
+    CATATAN           VARCHAR2(250),
+    DOSIS             VARCHAR2(100),
+    ADMIN_RJOBAT_DTL  NUMBER(10),
     CONSTRAINT RJOBATRACIKANS_PK PRIMARY KEY (RJOBAT_DTL)
 );
 
@@ -212,32 +213,34 @@ COMMENT ON COLUMN SKTXN_TTDS.TTD_DATA IS 'data-URL apa adanya (image/png). Peran
 -- ---------- Modul: Laboratorium ----------
 
 CREATE TABLE SKMST_CLABITEMS (
-    NORMAL_M        VARCHAR2(100),
-    CLABITEM_DESC   VARCHAR2(100),
-    IS_GROUP        VARCHAR2(10),
-    PRICE           NUMBER(9),
-    NORMAL_F        VARCHAR2(100),
-    STATUS          VARCHAR2(10),
-    CLABITEM_ID     VARCHAR2(10) NOT NULL,
-    CLABITEM_GROUP  VARCHAR2(10),
-    DOSAGE          NUMBER(9),
-    CLAB_ID         VARCHAR2(5) NOT NULL,
-    PRODUCT_ID      VARCHAR2(10) NOT NULL,
-    ITEM_SEQ        NUMBER,
-    UNIT_DESC       VARCHAR2(50),
-    ITEM_CODE       VARCHAR2(25),
-    LOWHIGH_STATUS  VARCHAR2(3),
-    HIDDEN_STATUS   VARCHAR2(3),
-    LOW_LIMIT_M     NUMBER(15,2),
-    HIGH_LIMIT_M    NUMBER(15,2),
-    LOW_LIMIT_F     NUMBER(15,2),
-    HIGH_LIMIT_F    NUMBER(15,2),
-    UNIT_CONVERT    NUMBER(15,2),
-    LOINC_CODE      VARCHAR2(20),
-    LOINC_DISPLAY   VARCHAR2(200),
-    LOW_LIMIT_K     NUMBER(15,2),
-    HIGH_LIMIT_K    NUMBER(15,2),
-    NILAI_KRITIS    VARCHAR2(1) DEFAULT 'N',
+    NORMAL_M          VARCHAR2(100),
+    CLABITEM_DESC     VARCHAR2(100),
+    IS_GROUP          VARCHAR2(10),
+    PRICE             NUMBER(9),
+    NORMAL_F          VARCHAR2(100),
+    STATUS            VARCHAR2(10),
+    CLABITEM_ID       VARCHAR2(10) NOT NULL,
+    CLABITEM_GROUP    VARCHAR2(10),
+    DOSAGE            NUMBER(9),
+    CLAB_ID           VARCHAR2(5) NOT NULL,
+    PRODUCT_ID        VARCHAR2(10) NOT NULL,
+    ITEM_SEQ          NUMBER,
+    UNIT_DESC         VARCHAR2(50),
+    ITEM_CODE         VARCHAR2(25),
+    LOWHIGH_STATUS    VARCHAR2(3),
+    HIDDEN_STATUS     VARCHAR2(3),
+    LOW_LIMIT_M       NUMBER(15,2),
+    HIGH_LIMIT_M      NUMBER(15,2),
+    LOW_LIMIT_F       NUMBER(15,2),
+    HIGH_LIMIT_F      NUMBER(15,2),
+    UNIT_CONVERT      NUMBER(15,2),
+    LOINC_CODE        VARCHAR2(20),
+    LOINC_DISPLAY     VARCHAR2(200),
+    LOW_LIMIT_K       NUMBER(15,2),
+    HIGH_LIMIT_K      NUMBER(15,2),
+    NILAI_KRITIS      VARCHAR2(1) DEFAULT 'N',
+    SPESIMEN_KODE     VARCHAR2(20),
+    SPESIMEN_DISPLAY  VARCHAR2(100),
     CONSTRAINT CLABITEMS_PK PRIMARY KEY (CLABITEM_ID)
 );
 COMMENT ON COLUMN SKMST_CLABITEMS.LOINC_CODE IS 'Kode LOINC ??? paket header utk ServiceRequest/DiagnosticReport, item anak utk Observation';
@@ -939,6 +942,7 @@ CREATE TABLE SKMST_PRODUCTS (
     "1_1"                   NUMBER(*,0),
     PRODUCT_ID_SATUSEHAT    VARCHAR2(50),
     PRODUCT_NAME_SATUSEHAT  VARCHAR2(250),
+    TAKAR                   VARCHAR2(25),
     CONSTRAINT PRODUCTS_PK PRIMARY KEY (PRODUCT_ID)
 );
 COMMENT ON COLUMN SKMST_PRODUCTS.PRODUCT_ID_SATUSEHAT IS 'Kode KFA SATUSEHAT (system http://sys-ids.kemkes.go.id/kfa) ¿ kosong = obat tidak bisa dikirim ke SATUSEHAT';
@@ -1350,6 +1354,7 @@ CREATE TABLE WEB_LOG_STATUS (
     DATE_REF             DATE,
     RESPONSE             CLOB,
     REQUESTTRANSFERTIME  VARCHAR2(100),
+    HTTP_PAYLOAD         CLOB,
     CONSTRAINT WEB_LOG_STATUS_PK PRIMARY KEY (ID)
 );
 
@@ -1501,9 +1506,29 @@ CREATE TABLE USERS (
     KASIR_ID           VARCHAR2(25),
     LAST_SEEN_AT       DATE,
     LAST_SEEN_ROUTE    VARCHAR2(150),
+    MYUSER_NIK         VARCHAR2(20),
+    MYUSER_IHS         VARCHAR2(50),
     CONSTRAINT USERS_ID_PK PRIMARY KEY (ID),
     CONSTRAINT USERS_EMAIL_UK UNIQUE (EMAIL)
 );
 COMMENT ON COLUMN USERS.KASIR_ID IS 'FK ke TKMST_KASIRS.kasir_id (mapping user Laravel ke kasir). Nullable.';
 COMMENT ON COLUMN USERS.LAST_SEEN_AT IS 'Waktu aktivitas terakhir user (di-update middleware TrackUserActivity, throttle 1 menit)';
 COMMENT ON COLUMN USERS.LAST_SEEN_ROUTE IS 'Route name halaman terakhir yang dilihat user';
+
+-- ---------- Modul: Lain-lain ----------
+
+CREATE TABLE SKTXN_SATUSEHAT_KIRIMS (
+    JALUR           VARCHAR2(3) NOT NULL,
+    NO_KUNJUNGAN    NUMBER NOT NULL,
+    LANGKAH         VARCHAR2(40) NOT NULL,
+    STATUS_KIRIM    VARCHAR2(10) NOT NULL,
+    JENIS_GAGAL     VARCHAR2(10),
+    PESAN           VARCHAR2(1000),
+    PERCOBAAN       NUMBER DEFAULT 1 NOT NULL,
+    SUMBER          VARCHAR2(10) NOT NULL,
+    USER_NAME       VARCHAR2(100),
+    ULANG_BERIKUT   DATE,
+    WAKTU_PERTAMA   DATE NOT NULL,
+    WAKTU_TERAKHIR  DATE NOT NULL,
+    CONSTRAINT PK_SATUSEHAT_KIRIMS PRIMARY KEY (JALUR, NO_KUNJUNGAN, LANGKAH)
+);

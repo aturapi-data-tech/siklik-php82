@@ -7,9 +7,9 @@ Jangan edit berkas SQL di folder ini secara manual; ubah generator lalu jalankan
 
 | Berkas                     | Isi                                                                  |
 |----------------------------|----------------------------------------------------------------------|
-| `01_tabel.sql`             | `CREATE TABLE` (133 tabel, urut modul) + PK / UNIQUE / CHECK (142) + `COMMENT ON` |
+| `01_tabel.sql`             | `CREATE TABLE` (134 tabel, urut modul) + PK / UNIQUE / CHECK (143) + `COMMENT ON` |
 | `02_fk.sql`                | `ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY` (156, termasuk `ON DELETE CASCADE`) |
-| `03_index.sql`             | Index lepas (170) yang bukan pendukung PK/UK, termasuk index fungsi `UPPER(...)` |
+| `03_index.sql`             | Index lepas (172) yang bukan pendukung PK/UK, termasuk index fungsi `UPPER(...)` |
 | `04_sequence_trigger.sql`  | Sequence (28) + trigger (9)                                    |
 | `05_plsql.sql`             | Type / function / procedure / package (18) dari `user_source`; view `SKVIEW_ACCOUNTS*` & `SKVIEW_HPPES` butuh `STRING_AGG` |
 | `06_view.sql`              | View (41) urut ketergantungan, `CREATE OR REPLACE FORCE VIEW` dgn daftar kolom |
@@ -33,6 +33,7 @@ Jangan edit berkas SQL di folder ini secara manual; ubah generator lalu jalankan
 | Aplikasi & Identitas         |      8 |
 | BPJS & Log                   |      4 |
 | Sistem Laravel               |     15 |
+| Lain-lain                    |      1 |
 
 ## Cara pakai
 

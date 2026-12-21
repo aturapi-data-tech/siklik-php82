@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 6 — View (urut ketergantungan)
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-21 15:30)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- CREATE OR REPLACE FORCE VIEW supaya view yang INVALID di sumber tidak menghentikan instalasi.
 -- ============================================================
