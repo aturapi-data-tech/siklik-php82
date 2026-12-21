@@ -38,6 +38,13 @@ return [
     // Batas waktu panggilan SATUSEHAT (detik).
     'timeout' => (int) env('SATUSEHAT_HTTP_TIMEOUT', 10),
 
+    // Kirim OTOMATIS lewat antrean (queue database, antrean `satusehat`) — SATU saklar untuk semua langkah.
+    // true  = pemicu (mis. TTD Dokter) menaruh surat ke tabel JOBS, worker yang mengirim. WAJIB ada worker:
+    //         php artisan queue:work database --queue=satusehat,default --timeout=85
+    // false = tidak ada antrean sama sekali; semua kirim lewat tombol di modal SATUSEHAT RJ.
+    // Bawaan false: server yang belum punya worker tetap aman. Sesudah mengubah: config:clear + queue:restart.
+    'antrean' => filter_var(env('SATUSEHAT_ANTREAN', false), FILTER_VALIDATE_BOOL),
+
     // Mode simulasi Rujukan FHIR langsung (rujuk IGD / Rawat Inap RS, SatuSehatRujukanTrait):
     // jawaban tiruan staging dari App\Support\SatuSehat\RujukanFhirSimulasi, TANPA jaringan.
     // Untuk latihan & uji panel; JANGAN dinyalakan di produksi.
