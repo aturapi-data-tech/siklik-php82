@@ -304,6 +304,12 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
         ->name('bridging.pcare');
 
     // ===========================================
+    // BRIDGING SATUSEHAT - capaian kirim, status kirim per langkah, antrean otomatis
+    // ===========================================
+    Route::livewire('/bridging/satusehat', 'pages::transaksi.bridging-satusehat.bridging-satusehat')
+        ->name('bridging.satusehat');
+
+    // ===========================================
     // DATABASE MONITOR - MONITORING DASHBOARD
     // ===========================================
     Route::livewire('/database-monitor/monitoring-dashboard', 'pages::database-monitor.monitoring-dashboard.monitoring-dashboard')
