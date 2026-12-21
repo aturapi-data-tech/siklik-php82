@@ -44,7 +44,7 @@ piloting): **`docs/rujukan-kompetensi.md`**. Berkas ini hanya aturan yang paling
     `pemeriksaanFisik.*` / `perencanaan.kdStatusPulang` — key itu tidak ditulis EMR.
 12. **Rujukan terbit/batal wajib menyinkronkan CLOB** lewat `tandaiRujukanTerbit()` /
     `tandaiRujukanBatal()` (Tindak Lanjut + status PCare); Finish Encounter SATUSEHAT ditahan
-    sampai rujukan terbit dan memakai `DischargeDispositionRJ`.
+    sampai rujukan terbit dan memakai `B02EncounterDischargeDisposition`.
 
 ## Jebakan
 

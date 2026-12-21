@@ -32,8 +32,8 @@ use App\Support\KeluhanPenyerta;
 use App\Support\RiwayatPenyakitPribadi;
 use App\Support\RiwayatPenyakitKeluarga;
 use App\Support\RiwayatPengobatan;
-use App\Support\Terminologi\AlergiSnomed;
-use App\Support\Terminologi\StatusPsikologisMap;
+use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
+use App\Support\Terminologi\C04ObservationStatusPsikologis;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, WithRenderVersioningTrait, WithValidationToastTrait;
@@ -98,7 +98,7 @@ new class extends Component {
     private function muatDariDokumen(array $dataRJ): void
     {
         $anamnesa = $dataRJ['anamnesa'] ?? [];
-        $alergi = AlergiSnomed::normalisasi((array) ($anamnesa['alergi'] ?? []));
+        $alergi = C10AllergyIntoleranceSnomed::normalisasi((array) ($anamnesa['alergi'] ?? []));
         $keluhanUtama = (array) ($anamnesa['keluhanUtama'] ?? []);
         $kodeKeluhanUtama = trim((string) ($keluhanUtama['snomedCode'] ?? ''));
         $kodeAlergi = trim((string) ($alergi['snomedCode'] ?? ''));
@@ -123,7 +123,7 @@ new class extends Component {
             'statusPsikologis' => array_values(array_map(fn($peta) => [
                 'isi' => $peta['label'] . ($catatanPsikologis !== '' ? ' — ' . $catatanPsikologis : ''),
                 'kode' => 'LOINC 8693-4 Mental status · nilai SNOMED ' . $peta['code'] . ' ' . $peta['display'] . ' (otomatis dari EMR)',
-            ], StatusPsikologisMap::aktif((array) ($anamnesa['statusPsikologis'] ?? [])))),
+            ], C04ObservationStatusPsikologis::aktif((array) ($anamnesa['statusPsikologis'] ?? [])))),
         ];
 
         $this->koding = [
@@ -512,7 +512,7 @@ new class extends Component {
 
                 // Kode zat alergi — hanya bila "Ya" dan teks alergi di DB masih sama dengan yang dikode
                 // (perawat bisa mengganti teks sesudah layar ini dibuka). Master pasien ikut bila teksnya sama.
-                $alergiDb = AlergiSnomed::normalisasi((array) ($data['anamnesa']['alergi'] ?? []));
+                $alergiDb = C10AllergyIntoleranceSnomed::normalisasi((array) ($data['anamnesa']['alergi'] ?? []));
                 $teksDikode = trim((string) ($this->koding['alergi']['teks'] ?? ''));
                 if (($alergiDb['adaAlergi'] ?? '') === 'Ya' && trim((string) ($alergiDb['alergi'] ?? '')) === $teksDikode) {
                     foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {

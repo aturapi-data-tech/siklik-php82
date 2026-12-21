@@ -14,7 +14,7 @@ namespace App\Support\Terminologi;
  * rujukan SATUSEHAT & faskes tujuan ikut di `text`, supaya Encounter menjelaskan ServiceRequest
  * rujukan yang dibuat BPJS atas Encounter ini.
  */
-final class DischargeDispositionRJ
+final class B02EncounterDischargeDisposition
 {
     private const PETA = [
         '0' => ['code' => 'home',      'display' => 'Home',                      'teks' => 'Pulang, sembuh'],

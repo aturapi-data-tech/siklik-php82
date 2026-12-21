@@ -2,8 +2,8 @@
 // resources/views/pages/transaksi/rj/satu-sehat/kirim-prognosis.blade.php
 // Step 22: Kirim Prognosis (ClinicalImpression) — Playbook RJ bab 22. Pola alur apikesehatan.com
 // (code 20481000 Determination of prognosis + prognosisCodeableConcept), TAPI kode pilihannya dari
-// App\Support\Terminologi\Prognosis — kode mereka salah arti. Sumber siklik: perencanaan.prognosis.kdPrognosa
-// (Prognosa PCare 01–05 dipilih dokter di EMR → Tindak Lanjut; SNOMED diturunkan Prognosis::snomed()). problem[] = diagnosa yang sudah terkirim. Hasil: satusehat.prognosisId.
+// App\Support\Terminologi\C11ClinicalImpressionPrognosis — kode mereka salah arti. Sumber siklik: perencanaan.prognosis.kdPrognosa
+// (Prognosa PCare 01–05 dipilih dokter di EMR → Tindak Lanjut; SNOMED diturunkan C11ClinicalImpressionPrognosis::snomed()). problem[] = diagnosa yang sudah terkirim. Hasil: satusehat.prognosisId.
 
 use Livewire\Component;
 use Livewire\Attributes\Authorize;
@@ -15,7 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\ClinicalImpressionTrait;
-use App\Support\Terminologi\Prognosis;
+use App\Support\Terminologi\C11ClinicalImpressionPrognosis;
 
 new class extends Component {
     use EmrRJTrait, ClinicalImpressionTrait;
@@ -46,7 +46,7 @@ new class extends Component {
             return [];
         }
 
-        $kode = Prognosis::snomed($this->findDataRJ($this->rjNo) ?? []);
+        $kode = C11ClinicalImpressionPrognosis::snomed($this->findDataRJ($this->rjNo) ?? []);
 
         return $kode === null ? [] : [['label' => 'Prognosis', 'nilai' => $kode['label'],
             'ket' => 'SNOMED ' . $kode['code'] . ' ' . $kode['display']]];
@@ -124,7 +124,7 @@ new class extends Component {
             if (!empty($satuSehat['prognosisId'])) { $this->dispatch('toast', type: 'info', message: 'Prognosis sudah pernah dikirim.'); return; }
 
             $prognosis = $dataRJ['perencanaan']['prognosis'] ?? [];
-            $kode = Prognosis::snomed($dataRJ);
+            $kode = C11ClinicalImpressionPrognosis::snomed($dataRJ);
             $label = $kode['label'] ?? '';
             if ($kode === null) { $this->dispatch('toast', type: 'info', message: 'Prognosis belum dipilih di Perencanaan EMR (opsional) — dilewati.'); return; }
 
@@ -140,7 +140,7 @@ new class extends Component {
                 'assessorId'  => $assessorId,
                 'effective'   => $this->parseDate($dataRJ['rjDate'] ?? '')->toIso8601String(),
                 'date'        => $this->parseDate($dataRJ['rjDate'] ?? '')->toIso8601String(),
-                'code'        => Prognosis::CODE,
+                'code'        => C11ClinicalImpressionPrognosis::CODE,
                 'prognosis'   => ['code' => $kode['code'], 'display' => $kode['display']],
                 'summary'     => 'Prognosis ' . mb_strtolower($label) . ($keterangan !== '' ? ' — ' . $keterangan : ''),
                 'problemIds'  => array_values(array_filter((array) ($satuSehat['conditionIds'] ?? []))),

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\MedicationRequestTrait;
 use App\Support\KolomSatuSehat;
-use App\Support\Terminologi\ObatKfa;
-use App\Support\Terminologi\RacikanKfa;
+use App\Support\Terminologi\E01MedicationKfa;
+use App\Support\Terminologi\E02MedicationCompoundKfa;
 
 new class extends Component {
     use EmrRJTrait, MedicationRequestTrait;
@@ -63,8 +63,8 @@ new class extends Component {
         }
 
         $tanpaKfa = 0;
-        $obatList = ObatKfa::nonRacikanList($dataRJ, $tanpaKfa);
-        $grupList = RacikanKfa::grupList($dataRJ);
+        $obatList = E01MedicationKfa::nonRacikanList($dataRJ, $tanpaKfa);
+        $grupList = E02MedicationCompoundKfa::grupList($dataRJ);
 
         $baris = [];
         $urutan = 0;
@@ -146,10 +146,10 @@ new class extends Component {
         $this->kolomKfaAda = KolomSatuSehat::produkPunyaKfa();
 
         $tanpaKfa = 0;
-        $this->siapKirim = count(ObatKfa::nonRacikanList($data, $tanpaKfa));
+        $this->siapKirim = count(E01MedicationKfa::nonRacikanList($data, $tanpaKfa));
         $this->obatTanpaKfa = $tanpaKfa;
 
-        $ringkasRacikan = RacikanKfa::ringkas($data);
+        $ringkasRacikan = E02MedicationCompoundKfa::ringkas($data);
         $this->racikanSiap = $ringkasRacikan['siap'];
         $this->racikanTakSiap = $ringkasRacikan['takSiap'];
     }
@@ -205,8 +205,8 @@ new class extends Component {
             }
 
             $obatTanpaKfa = 0;
-            $obatList = ObatKfa::nonRacikanList($dataRJ, $obatTanpaKfa);
-            $grupList = RacikanKfa::grupList($dataRJ);
+            $obatList = E01MedicationKfa::nonRacikanList($dataRJ, $obatTanpaKfa);
+            $grupList = E02MedicationCompoundKfa::grupList($dataRJ);
             $grupSiap = array_values(array_filter($grupList, fn ($grup) => $grup['siap']));
             $grupTakSiap = array_values(array_filter($grupList, fn ($grup) => !$grup['siap']));
 
@@ -221,7 +221,7 @@ new class extends Component {
             $satuSehat['medicationRequestIds'] = [];
             $satuSehat['medicationRequestItems'] = [];
 
-            // URUTAN PENTING: non-racikan dulu, baru racikan yang siap. MedicationRequestItem
+            // URUTAN PENTING: non-racikan dulu, baru racikan yang siap. E03MedicationRequestItem
             // membangun ulang pasangan resep→penyerahan dari urutan ini untuk kunjungan lama.
             $indeks = 0;
             foreach ($obatList as $obat) {
@@ -248,7 +248,7 @@ new class extends Component {
                     // mengirim coding tanpa kode ditolak validator.
                     'registrationId' => "RACIKAN-{$rjNo}-{$indeks}", 'medicationCode' => '',
                     'medicationDisplay' => $display,
-                    'ingredient' => RacikanKfa::fhirIngredient($grup['bahanList']),
+                    'ingredient' => E02MedicationCompoundKfa::fhirIngredient($grup['bahanList']),
                     'typeCode' => 'SD', 'typeDisplay' => 'Compound',
                     'jenis' => 'racikan', 'kunci' => $grup['noRacikan'],
                     'kode' => '', 'qty' => 1,

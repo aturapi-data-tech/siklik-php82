@@ -24,7 +24,7 @@ Aturan alergi (asimetris, disengaja — jangan "dirapikan"):
   `716186003` (*No known allergy*) → melapor pasien TIDAK punya alergi padahal alergi.
 - Status `adaAlergi` (Ya/Tidak) **tidak** disimpan di master pasien — ia hanya hidup di
   `anamnesa.alergi` dan selalu bisa diturunkan ulang dari teks lewat
-  `App\Support\Terminologi\AlergiSnomed::normalisasi()`. Menyimpannya = sumber kebenaran
+  `App\Support\Terminologi\C10AllergyIntoleranceSnomed::normalisasi()`. Menyimpannya = sumber kebenaran
   kedua yang bisa menyimpang. Rinciannya di `docs/satusehat-api.md` §Allergy.
 
 ## Kolom tabel skmst_pasiens (langsung DB)

@@ -13,7 +13,7 @@ use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\SATUSEHAT\EncounterTrait;
 use App\Support\Pcare\EmrPcare;
-use App\Support\Terminologi\DischargeDispositionRJ;
+use App\Support\Terminologi\B02EncounterDischargeDisposition;
 
 new class extends Component {
     use EmrRJTrait, MasterPasienTrait, EncounterTrait;
@@ -359,7 +359,7 @@ new class extends Component {
             // Cara keluar dari Tindak Lanjut (kode BPJS) → HL7 discharge-disposition. Rujukan RBKP
             // membawa No. Rujukan SATUSEHAT di text. Kode tak dikenal → tanpa elemen (jangan menebak).
             // Rujukan IGD / Rawat Inap jalur FHIR yang sudah terbit didahulukan → other-hcf + nama RS.
-            $caraKeluar = DischargeDispositionRJ::dariKunjungan($dataRJ);
+            $caraKeluar = B02EncounterDischargeDisposition::dariKunjungan($dataRJ);
             if ($caraKeluar !== null) {
                 $encounterTersimpan['hospitalization']['dischargeDisposition'] = $caraKeluar;
             }

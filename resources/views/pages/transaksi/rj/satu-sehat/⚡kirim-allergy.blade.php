@@ -6,11 +6,11 @@
 // createAllergyIntolerance WAJIB: patientId, encounterId, code(SNOMED), recorderId.
 //
 // Node alergi kini punya radio "Ada Alergi?" (`adaAlergi` = Ya/Tidak, seragam dgn sirus):
-//   Tidak -> AlergiSnomed::normalisasi() memasang teks "Tidak ada alergi" + SNOMED
+//   Tidak -> C10AllergyIntoleranceSnomed::normalisasi() memasang teks "Tidak ada alergi" + SNOMED
 //            716186003 di anamnesa, jadi kartu ini SELALU punya kode untuk dikirim
 //            (category tetap wajib — RuleNumber 10075).
 //   Ya    -> teks + kode ZAT dari LOV SNOMED (lov.selected.alergiSnomed).
-// Kartu tetap memutuskan dari KODE (AlergiSnomed::adalahTidakAdaAlergi), bukan dari
+// Kartu tetap memutuskan dari KODE (C10AllergyIntoleranceSnomed::adalahTidakAdaAlergi), bukan dari
 // `adaAlergi`: kode itulah yang benar-benar masuk payload. Teks bebas "tidak ada" TIDAK
 // diterjemahkan jadi kode diam-diam — itu akan mengarang pernyataan klinis yang tak
 // pernah dibuat siapa pun; record LAMA yang belum dibuka ulang di anamnesa karenanya
@@ -26,7 +26,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\AllergyIntoleranceTrait;
-use App\Support\Terminologi\AlergiSnomed;
+use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
 
 new class extends Component {
     use EmrRJTrait, AllergyIntoleranceTrait;
@@ -73,12 +73,12 @@ new class extends Component {
                 'nilai' => $kode ?: '(belum dipilih — Kirim akan ditolak)',
                 'ket' => trim((string) ($alergi['snomedDisplayEn'] ?? ($alergi['snomedDisplayId'] ?? ''))),
             ],
-            ['label' => 'category (wajib)', 'nilai' => AlergiSnomed::kategoriFhir($kode), 'ket' => 'RuleNumber 10075 — tetap dikirim walau "tidak ada alergi"'],
+            ['label' => 'category (wajib)', 'nilai' => C10AllergyIntoleranceSnomed::kategoriFhir($kode), 'ket' => 'RuleNumber 10075 — tetap dikirim walau "tidak ada alergi"'],
         ];
 
-        if ($kode !== '' && AlergiSnomed::adalahTidakAdaAlergi($kode)) {
+        if ($kode !== '' && C10AllergyIntoleranceSnomed::adalahTidakAdaAlergi($kode)) {
             $baris[] = ['label' => 'Jenis', 'nilai' => 'Pernyataan TIDAK ADA alergi', 'ket' => 'type & criticality dihilangkan; tetap dikirim sebagai AllergyIntolerance'];
-        } elseif ($kode === '' && AlergiSnomed::adalahTeksTidakAda($teks)) {
+        } elseif ($kode === '' && C10AllergyIntoleranceSnomed::adalahTeksTidakAda($teks)) {
             $baris[] = ['label' => 'Catatan', 'nilai' => 'Teks berbunyi "tidak ada" tapi tanpa kode', 'ket' => 'pilih kode SNOMED "Tidak ada alergi" di anamnesa — teks tidak diterjemahkan otomatis'];
         }
 
@@ -159,7 +159,7 @@ new class extends Component {
             $alergiText = trim((string) ($alergi['alergi'] ?? ''));
             $snomedCode = trim((string) ($alergi['snomedCode'] ?? ''));
 
-            $tidakAdaAlergi = AlergiSnomed::adalahTidakAdaAlergi($snomedCode);
+            $tidakAdaAlergi = C10AllergyIntoleranceSnomed::adalahTidakAdaAlergi($snomedCode);
             // Teks boleh kosong SELAMA kodenya pernyataan "tidak ada alergi" — di situ
             // kode-nya yang bermakna, bukan teksnya.
             if ($alergiText === '' && !$tidakAdaAlergi) { $this->dispatch('toast', type: 'error', message: 'Data alergi belum diisi di anamnesa.'); return; }
@@ -174,9 +174,9 @@ new class extends Component {
                 // "Tidak ada alergi" (mis. SNOMED 716186003) = pernyataan TIADA alergi →
                 // type & criticality DIHILANGKAN (null), keduanya atribut alergi yang ADA.
                 // category TETAP dikirim: SATUSEHAT mewajibkannya (RuleNumber 10075),
-                // pemetaannya di AlergiSnomed::kategoriFhir().
+                // pemetaannya di C10AllergyIntoleranceSnomed::kategoriFhir().
                 'type'        => $tidakAdaAlergi ? null : 'allergy',
-                'category'    => AlergiSnomed::kategoriFhir($snomedCode),
+                'category'    => C10AllergyIntoleranceSnomed::kategoriFhir($snomedCode),
                 'criticality' => $tidakAdaAlergi ? null : 'low',
                 'note'        => $alergiText,
                 'onset'       => $this->parseDate($dataRJ['rjDate'] ?? '')->toIso8601String(),

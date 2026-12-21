@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  *   05 Dubia ad Malam (ragu, cenderung buruk) → 67334001 Guarded prognosis.
  * ⚠️ JANGAN memakai kode alur apikesehatan.com (3 dari 4 salah — lihat riwayat sirus 2026-10-28).
  */
-final class Prognosis
+final class C11ClinicalImpressionPrognosis
 {
     public const CODE = ['system' => 'http://snomed.info/sct', 'code' => '20481000', 'display' => 'Determination of prognosis'];
 

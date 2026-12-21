@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Grup yang tidak lolos WAJIB dilaporkan pemanggil, jangan dibuang diam-diam
  * (lihat catatan [[EresepJson]]).
  */
-class RacikanKfa
+class E02MedicationCompoundKfa
 {
     /**
      * Grup racikan siap-kirim beserta alasan untuk yang gagal.

@@ -10,7 +10,7 @@
         {{-- Ada Alergi? — "punya alergi atau tidak?" dan "alergi terhadap apa?" itu DUA
              pertanyaan. Jawaban "Tidak" memasang SNOMED 716186003 di server (bukan lewat
              LOV zat): 716186003 itu konsep *situation*, bukan zat, jadi ditolak valueset
-             substance-code yang dipakai LOV. Lihat App\Support\Terminologi\AlergiSnomed. --}}
+             substance-code yang dipakai LOV. Lihat App\Support\Terminologi\C10AllergyIntoleranceSnomed. --}}
         <div>
             <x-input-label value="Ada Alergi?" :required="false" />
             <div class="flex gap-4 mt-2">

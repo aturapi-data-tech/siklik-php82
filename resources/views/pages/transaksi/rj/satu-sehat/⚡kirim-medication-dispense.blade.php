@@ -20,8 +20,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\MedicationDispenseTrait;
-use App\Support\Terminologi\MedicationRequestItem;
-use App\Support\Terminologi\RacikanKfa;
+use App\Support\Terminologi\E03MedicationRequestItem;
+use App\Support\Terminologi\E02MedicationCompoundKfa;
 
 new class extends Component {
     use EmrRJTrait, MedicationDispenseTrait;
@@ -44,7 +44,7 @@ new class extends Component {
 
     /**
      * Obat yang AKAN diserahkan, memakai peta yang SAMA dengan kirimInti() —
-     * MedicationRequestItem::ambil(). Peta inilah yang menautkan tiap penyerahan ke
+     * E03MedicationRequestItem::ambil(). Peta inilah yang menautkan tiap penyerahan ke
      * resep yang benar; kalau ia kosong, kirimInti() memang membatalkan diri.
      */
     #[Computed]
@@ -59,7 +59,7 @@ new class extends Component {
             return [];
         }
 
-        $itemList = MedicationRequestItem::ambil($data['satusehat'] ?? [], $data);
+        $itemList = E03MedicationRequestItem::ambil($data['satusehat'] ?? [], $data);
         if (empty($itemList)) {
             return [];
         }
@@ -106,7 +106,7 @@ new class extends Component {
         $this->hasEncounter = !empty($satuSehat['encounterId']);
         $this->hasResep = !empty($satuSehat['medicationRequestIds']);
         $this->count = count($satuSehat['medicationDispenseIds'] ?? []);
-        $this->siapKirim = count(MedicationRequestItem::ambil($satuSehat, $data));
+        $this->siapKirim = count(E03MedicationRequestItem::ambil($satuSehat, $data));
     }
 
     #[Authorize('satusehat.kirim')]
@@ -159,7 +159,7 @@ new class extends Component {
             // Sumber pasangan resep→penyerahan: peta yang dicatat saat MedicationRequest
             // dikirim. Memasangkan lewat URUTAN daftar berarti geser satu item saja dan
             // obat tertaut ke resep yang salah.
-            $itemList = MedicationRequestItem::ambil($satuSehat, $dataRJ);
+            $itemList = E03MedicationRequestItem::ambil($satuSehat, $dataRJ);
             if (empty($itemList)) {
                 $this->dispatch('toast', type: 'error',
                     message: 'Rincian item resep tak bisa dipastikan (daftar obat berubah setelah resep dikirim). Penyerahan dibatalkan.');
@@ -167,7 +167,7 @@ new class extends Component {
             }
 
             $racikanPerNomor = [];
-            foreach (RacikanKfa::grupList($dataRJ) as $grup) {
+            foreach (E02MedicationCompoundKfa::grupList($dataRJ) as $grup) {
                 $racikanPerNomor[$grup['noRacikan']] = $grup;
             }
 
@@ -183,7 +183,7 @@ new class extends Component {
                         $dilewati[] = 'racikan ' . $item['kunci'];
                         continue;
                     }
-                    $ingredient = RacikanKfa::fhirIngredient($grup['bahanList']);
+                    $ingredient = E02MedicationCompoundKfa::fhirIngredient($grup['bahanList']);
                 }
 
                 $itemId = "{$rjNo}-" . ($indeks + 1);

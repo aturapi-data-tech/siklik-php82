@@ -1,5 +1,5 @@
 {{-- Partial coding-anamnesa-rj — Alergi. EMR mencatat Ada Alergi? Ya/Tidak + nama zatnya (teks); kode SNOMED
-     zat dipilih DI SINI (sejak 2 Des 2026). "Tidak" = 716186003 otomatis (AlergiSnomed), tak perlu dikode.
+     zat dipilih DI SINI (sejak 2 Des 2026). "Tidak" = 716186003 otomatis (C10AllergyIntoleranceSnomed), tak perlu dikode.
      Bentuk data tetap satu zat per kunjungan (sirus: daftar multi-alergen — sengaja tidak diport). --}}
 @if (($koding['alergi']['adaAlergi'] ?? '') === 'Ya')
     <div>

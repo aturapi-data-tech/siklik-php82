@@ -2,8 +2,8 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/pemeriksaan/coding-pemeriksaan-rj.blade.php
 // Coding SATUSEHAT — kelompok O (Pemeriksaan). Baca saja: tanda vital & kesadaran dari EMR, tiap
 // baris dengan KODE yang dikirim — dari peta yang SAMA dengan sendernya:
-//   tanda vital → TandaVitalObservationMap (= daftar kirim-observation siklik)
-//   kesadaran   → NyeriKesadaranObservationMap::kesadaran (kirim-nyeri-kesadaran; sumber siklik
+//   tanda vital → C01ObservationTandaVital (= daftar kirim-observation siklik)
+//   kesadaran   → C03ObservationNyeriKesadaran::kesadaran (kirim-nyeri-kesadaran; sumber siklik
 //                 pemeriksaan.tandaVital.tingkatKesadaran = kode BPJS kdSadar, bukan screening.kesadaran sirus)
 // Antropometri (BB/TB) tidak dikirim kirim-observation siklik → tak ditampilkan di sini.
 
@@ -11,8 +11,8 @@ use Livewire\Component;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
-use App\Support\Terminologi\TandaVitalObservationMap;
-use App\Support\Terminologi\NyeriKesadaranObservationMap;
+use App\Support\Terminologi\C01ObservationTandaVital;
+use App\Support\Terminologi\C03ObservationNyeriKesadaran;
 
 new class extends Component {
     use EmrRJTrait;
@@ -30,7 +30,7 @@ new class extends Component {
         $dataRJ = !empty($rjNo) ? ($this->findDataRJ($rjNo) ?? []) : [];
         $tandaVital = (array) ($dataRJ['pemeriksaan']['tandaVital'] ?? []);
 
-        $tekananDarah = TandaVitalObservationMap::TEKANAN_DARAH;
+        $tekananDarah = C01ObservationTandaVital::TEKANAN_DARAH;
         // Sama dengan kirim-observation: empty() — nilai 0/"0" dianggap kosong.
         $adaTekananDarah = !empty($tandaVital['sistolik']) && !empty($tandaVital['distolik']);
 
@@ -42,7 +42,7 @@ new class extends Component {
                  . ($adaTekananDarah ? '' : ' — kosong, tidak dikirim')],
         ];
 
-        foreach (TandaVitalObservationMap::VITAL_TUNGGAL as $kunci => $peta) {
+        foreach (C01ObservationTandaVital::VITAL_TUNGGAL as $kunci => $peta) {
             $ada = !empty($tandaVital[$kunci]);
             $baris[] = [
                 'label' => $peta['label'],
@@ -52,11 +52,11 @@ new class extends Component {
         }
 
         $kesadaran = trim((string) ($tandaVital['tingkatKesadaran'] ?? ''));
-        $observasiKesadaran = NyeriKesadaranObservationMap::kesadaran($kesadaran)[0] ?? null;
+        $observasiKesadaran = C03ObservationNyeriKesadaran::kesadaran($kesadaran)[0] ?? null;
         $nilaiKesadaran = $observasiKesadaran['valueCodeableConcept'] ?? [];
         $baris[] = [
             'label' => 'Tingkat Kesadaran',
-            'isi' => $kesadaran !== '' ? NyeriKesadaranObservationMap::labelKesadaran($kesadaran) . ' (kode BPJS ' . $kesadaran . ')' : '',
+            'isi' => $kesadaran !== '' ? C03ObservationNyeriKesadaran::labelKesadaran($kesadaran) . ' (kode BPJS ' . $kesadaran . ')' : '',
             'kode' => $observasiKesadaran === null
                 ? 'LOINC 67775-7 · Level of responsiveness — kosong, tidak dikirim'
                 : 'LOINC ' . $observasiKesadaran['code']['code'] . ' · ' . $observasiKesadaran['code']['display']

@@ -20,7 +20,7 @@ namespace App\Support;
  *
  * CATATAN DATA (probe 11/09/2026, RJ 23977 dkk): baris `eresepRacikan[]` siklik TIDAK
  * menyimpan `productId` sama sekali — hanya `productName` berupa teks. Pemetaan ke KFA
- * karena itu bertumpu pada pencocokan nama ke master obat (lihat [[RacikanKfa]]), dan
+ * karena itu bertumpu pada pencocokan nama ke master obat (lihat [[E02MedicationCompoundKfa]]), dan
  * bahan yang tak terpetakan WAJIB dilaporkan pemanggil, jangan dibuang diam-diam.
  */
 class EresepJson

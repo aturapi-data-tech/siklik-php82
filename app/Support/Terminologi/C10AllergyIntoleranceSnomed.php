@@ -5,7 +5,7 @@ namespace App\Support\Terminologi;
 /**
  * Kode SNOMED alergi untuk anamnesa RJ (AllergyIntolerance SATUSEHAT).
  *
- * Diport dari sirus-php82 (app/Support/Terminologi/AlergiSnomed.php, commit b5049d88 →
+ * Diport dari sirus-php82 (app/Support/Terminologi/C10AllergyIntoleranceSnomed.php, commit b5049d88 →
  * a39c587c → 7a18501c). Semua kode diverifikasi sirus lewat terminology server
  * tx.fhir.org (CodeSystem/$lookup) — jangan menambah/mengubah dari hafalan.
  *
@@ -27,7 +27,7 @@ namespace App\Support\Terminologi;
  *   saat form DIBUKA (petugas melihat radionya & bisa mengubah), bukan disisipkan
  *   diam-diam saat simpan.
  */
-class AlergiSnomed
+class C10AllergyIntoleranceSnomed
 {
     /** Tidak ada alergi (umum) — dipakai saat radio "Ada Alergi?" dijawab Tidak. */
     public const TIDAK_ADA = [

@@ -15,7 +15,7 @@
 //                        Diperiksa ke 200 kunjungan terbaru: 200/200 memakai '01'.
 //                        (sirus membaca screening.kesadaran — node itu tidak ada di siklik.)
 //
-// Kode terminologi ada di App\Support\Terminologi\NyeriKesadaranObservationMap,
+// Kode terminologi ada di App\Support\Terminologi\C03ObservationNyeriKesadaran,
 // seluruhnya dari koleksi Postman resmi. Skala tanpa contoh resmi (VAS, FLACC, BPS)
 // sengaja TIDAK dikirim — jumlahnya dimunculkan di kartu serta disebut di toast,
 // sesuai aturan "yang tak terkirim wajib dilaporkan".
@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\ObservationTrait;
 use App\Support\Options\NyeriOptions;
-use App\Support\Terminologi\NyeriKesadaranObservationMap;
+use App\Support\Terminologi\C03ObservationNyeriKesadaran;
 
 new class extends Component {
     use EmrRJTrait, ObservationTrait;
@@ -66,13 +66,13 @@ new class extends Component {
             $node = $entri['nyeri'] ?? [];
             $kodeSkala = (string) ($node['nyeriMetode']['nyeriMetode'] ?? '');
             $skor = $node['nyeriMetode']['nyeriMetodeScore'] ?? null;
-            $terkirim = NyeriKesadaranObservationMap::nyeri($entri) !== [];
+            $terkirim = C03ObservationNyeriKesadaran::nyeri($entri) !== [];
 
             $baris[] = [
                 'label' => 'Nyeri ' . ($urutan + 1) . ($kodeSkala !== '' ? ' (' . $kodeSkala . ')' : ''),
                 'nilai' => $terkirim
                     ? 'skor ' . $skor
-                    : ($kodeSkala !== '' && !NyeriKesadaranObservationMap::skalaDidukung($kodeSkala)
+                    : ($kodeSkala !== '' && !C03ObservationNyeriKesadaran::skalaDidukung($kodeSkala)
                         ? '(skala ' . $kodeSkala . ' belum punya kode resmi — dilewati)'
                         : '(tidak dikirim)'),
                 'ket' => trim((string) ($entri['tglPenilaian'] ?? '')),
@@ -81,7 +81,7 @@ new class extends Component {
 
         $kesadaran = trim((string) ($data['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? ''));
         if ($kesadaran !== '') {
-            $label = NyeriKesadaranObservationMap::labelKesadaran($kesadaran);
+            $label = C03ObservationNyeriKesadaran::labelKesadaran($kesadaran);
             $baris[] = [
                 'label' => 'Tingkat kesadaran',
                 'nilai' => $label,
@@ -124,20 +124,20 @@ new class extends Component {
         $siap = 0;
         $lewat = 0;
         foreach (NyeriOptions::daftarEntri($data['penilaian']['nyeri'] ?? []) as $entri) {
-            if (NyeriKesadaranObservationMap::nyeri($entri) !== []) {
+            if (C03ObservationNyeriKesadaran::nyeri($entri) !== []) {
                 $siap++;
                 continue;
             }
             $kodeSkala = (string) ($entri['nyeri']['nyeriMetode']['nyeriMetode'] ?? '');
             // Hanya dihitung "dilewati" bila petugas MEMANG memilih skala; entri
             // tanpa skala (dijawab tidak nyeri) bukan kehilangan data.
-            if ($kodeSkala !== '' && !NyeriKesadaranObservationMap::skalaDidukung($kodeSkala)) {
+            if ($kodeSkala !== '' && !C03ObservationNyeriKesadaran::skalaDidukung($kodeSkala)) {
                 $lewat++;
             }
         }
         $this->nyeriSiap = $siap;
         $this->nyeriDilewati = $lewat;
-        $this->kesadaranLabel = NyeriKesadaranObservationMap::labelKesadaran(
+        $this->kesadaranLabel = C03ObservationNyeriKesadaran::labelKesadaran(
             $data['pemeriksaan']['tandaVital']['tingkatKesadaran'] ?? ''
         );
     }
@@ -190,10 +190,10 @@ new class extends Component {
             $dilewati = [];
 
             foreach ($entriNyeri as $entri) {
-                $observationList = NyeriKesadaranObservationMap::nyeri($entri);
+                $observationList = C03ObservationNyeriKesadaran::nyeri($entri);
                 if ($observationList === []) {
                     $kodeSkala = (string) ($entri['nyeri']['nyeriMetode']['nyeriMetode'] ?? '');
-                    if ($kodeSkala !== '' && !NyeriKesadaranObservationMap::skalaDidukung($kodeSkala)) {
+                    if ($kodeSkala !== '' && !C03ObservationNyeriKesadaran::skalaDidukung($kodeSkala)) {
                         $dilewati[$kodeSkala] = true;
                     }
                     continue;
@@ -206,7 +206,7 @@ new class extends Component {
             }
 
             // Kesadaran diambil dari tanda vital, jadi waktunya mengikuti kunjungan.
-            foreach (NyeriKesadaranObservationMap::kesadaran($kesadaran) as $observation) {
+            foreach (C03ObservationNyeriKesadaran::kesadaran($kesadaran) as $observation) {
                 $payloadDasar = $this->baseFor('', $dataRJ, $patientId, $satuSehat['encounterId'], $practitionerId);
                 $respons = $this->createObservation(array_merge($payloadDasar, $observation));
                 if (!empty($respons['id'])) { $idList[] = $respons['id']; }

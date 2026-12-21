@@ -3,12 +3,12 @@
 namespace Tests\Unit\Properti;
 
 use App\Support\EresepJson;
-use App\Support\Terminologi\MedicationRequestItem;
+use App\Support\Terminologi\E03MedicationRequestItem;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Acak;
 
 /**
- * Properti App\Support\EresepJson dan bagian MURNI App\Support\Terminologi\MedicationRequestItem
+ * Properti App\Support\EresepJson dan bagian MURNI App\Support\Terminologi\E03MedicationRequestItem
  * (jalur yang tidak menyentuh master obat / DB).
  */
 class EresepJsonTest extends TestCase
@@ -93,7 +93,7 @@ class EresepJsonTest extends TestCase
         });
     }
 
-    /** MedicationRequestItem::ambil memulangkan peta tersimpan apa adanya bila ada. */
+    /** E03MedicationRequestItem::ambil memulangkan peta tersimpan apa adanya bila ada. */
     public function test_ambil_memakai_peta_tersimpan(): void
     {
         Acak::untukSetiap(self::N, fn () => [
@@ -101,7 +101,7 @@ class EresepJsonTest extends TestCase
             self::dataAcak(),
         ], function (array $k) {
             [$itemList, $data] = $k;
-            $this->assertSame($itemList, MedicationRequestItem::ambil(['medicationRequestItems' => $itemList, 'medicationRequestIds' => ['x']], $data));
+            $this->assertSame($itemList, E03MedicationRequestItem::ambil(['medicationRequestItems' => $itemList, 'medicationRequestIds' => ['x']], $data));
         });
     }
 
@@ -118,9 +118,9 @@ class EresepJsonTest extends TestCase
             return [array_map(fn ($i) => 'mr-' . $i, range(1, mt_rand(0, 4))), $data];
         }, function (array $k) {
             [$idList, $data] = $k;
-            $this->assertSame([], MedicationRequestItem::bangunUlang([], $data));
-            $this->assertSame([], MedicationRequestItem::bangunUlang($idList, $data));
-            $this->assertSame([], MedicationRequestItem::ambil(['medicationRequestIds' => $idList], $data));
+            $this->assertSame([], E03MedicationRequestItem::bangunUlang([], $data));
+            $this->assertSame([], E03MedicationRequestItem::bangunUlang($idList, $data));
+            $this->assertSame([], E03MedicationRequestItem::ambil(['medicationRequestIds' => $idList], $data));
         });
     }
 }

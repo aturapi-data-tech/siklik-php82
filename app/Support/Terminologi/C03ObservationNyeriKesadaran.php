@@ -22,7 +22,7 @@ use App\Support\Options\NyeriOptions;
  *      masih terdaftar di `tingkatKesadaranOptions` form perawat. Keduanya
  *      didaftarkan di sini karena record lama bisa memuat teksnya.
  */
-class NyeriKesadaranObservationMap
+class C03ObservationNyeriKesadaran
 {
     /**
      * Kode per skala nyeri. Kunci = kode skala di NyeriOptions.

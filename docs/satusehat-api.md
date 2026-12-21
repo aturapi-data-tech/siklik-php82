@@ -32,9 +32,9 @@ bukan teori.
    (Loinc/Snomed = lookup terminologi ke tx.fhir.org)
 
   Helper terminologi & pembaca JSON (app/Support):
-   EresepJson (normalisasi node e-resep) · Terminologi\ObatKfa (non-racikan → KFA) ·
-   Terminologi\RacikanKfa (compound → ingredient[] ber-KFA) ·
-   Terminologi\MedicationRequestItem (peta resep → penyerahan) ·
+   EresepJson (normalisasi node e-resep) · Terminologi\E01MedicationKfa (non-racikan → KFA) ·
+   Terminologi\E02MedicationCompoundKfa (compound → ingredient[] ber-KFA) ·
+   Terminologi\E03MedicationRequestItem (peta resep → penyerahan) ·
    KolomSatuSehat (penjaga kolom yang datang dari SQL manual) ·
    PenanggungJawabPenunjang (performer ServiceRequest lab/radiologi) ·
    PenunjangKirimTrait (indeks kirim per-order)
@@ -194,7 +194,7 @@ tanpa memecah logikanya ke berkas lain.
 
 | Kartu | Prasyarat | Status |
 |---|---|---|
-| MedicationRequest (racikan) | pemetaan bahan racikan → KFA | ✅ `App\Support\Terminologi\RacikanKfa` (§5.5) |
+| MedicationRequest (racikan) | pemetaan bahan racikan → KFA | ✅ `App\Support\Terminologi\E02MedicationCompoundKfa` (§5.5) |
 | MedicationDispense | kolom KFA di master obat | ⏳ kode & UI siap, **SQL belum dijalankan** (§5.5) |
 | Lab | LOINC per pemeriksaan + performer penunjang | ✅ `skmst_clabitems.loinc_code` terisi 108/152; performer lihat §5.6 |
 | Radiologi | LOINC per pemeriksaan | ✅ `skmst_radiologis.loinc_code` terisi 127/136 (dari `install_bundle_satusehat.sql`) |
@@ -227,7 +227,7 @@ di muka, bukan menunggu tombol ditekan. Kode TIDAK pernah diturunkan dari teks b
 
 **Allergy.** `category` **WAJIB** juga untuk "tidak ada alergi" (RuleNumber 10075);
 `type` & `criticality` justru harus DIHILANGKAN di situ. Semua pemetaan ada di
-`App\Support\Terminologi\AlergiSnomed` (sumber tunggal — jangan menyalin petanya).
+`App\Support\Terminologi\C10AllergyIntoleranceSnomed` (sumber tunggal — jangan menyalin petanya).
 
 *Radio "Ada Alergi?" (selaras sirus, 11/09/2026).* Node `anamnesa.alergi` kini punya key
 status **`adaAlergi`** (`'Ya'` / `'Tidak'`), diisi radio eksplisit di tab *Riwayat & Alergi*:
@@ -241,7 +241,7 @@ Alasan dipisah: **716186003 "No known allergy" itu konsep SNOMED *situation*, bu
 ia ditolak valueset `substance-code` yang dipakai LOV, jadi tak akan pernah bisa dipilih di
 situ. "Punya alergi atau tidak?" dan "alergi terhadap apa?" memang dua pertanyaan.
 
-`AlergiSnomed::normalisasi()` dipanggil saat anamnesa **DIBUKA** dan saat radio diubah —
+`C10AllergyIntoleranceSnomed::normalisasi()` dipanggil saat anamnesa **DIBUKA** dan saat radio diubah —
 bukan saat simpan, supaya petugas melihat jawabannya & bisa mengubah. Record lama tanpa
 `adaAlergi` **tidak perlu migrasi**: statusnya diturunkan dari teks (lihat tabel di bawah).
 Struktur default anamnesa TIDAK boleh preset `adaAlergi => 'Tidak'` — nilai itu tak bisa
@@ -275,7 +275,7 @@ Aturannya asimetris dan itu disengaja:
   diturunkan ulang dari teksnya lewat `normalisasi()`, jadi menyimpannya cuma menambah
   sumber kebenaran kedua yang bisa menyimpang.
 
-*Cetak & preview.* `AlergiSnomed::untukCetak($node)` — dipakai viewer & cetak Rekam Medis RJ
+*Cetak & preview.* `C10AllergyIntoleranceSnomed::untukCetak($node)` — dipakai viewer & cetak Rekam Medis RJ
 supaya "pasien tak punya alergi" tidak lagi tertulis sama dengan "petugas lupa mengisi":
 
 | keadaan | tampil |
@@ -300,7 +300,7 @@ bukan dari `adaAlergi` — kode itulah yang masuk payload.
 1. Kesadaran ada di `pemeriksaan.tandaVital.tingkatKesadaran`, **bukan**
    `screening.kesadaran` (node itu tidak ada di siklik), dan isinya **kode BPJS PCare**
    `kdSadar` — 200/200 kunjungan terbaru memakai `'01'` (Compos mentis), bukan teks AVPU
-   yang masih terdaftar di `tingkatKesadaranOptions` form perawat. `NyeriKesadaranObservationMap`
+   yang masih terdaftar di `tingkatKesadaranOptions` form perawat. `C03ObservationNyeriKesadaran`
    menerjemahkan kodenya ke teks + SNOMED AVPU (port sirus 3 Des 2026: Compos mentis 248234008,
    Somnolence 300202002, Sopor 450847001, Coma 422768004; kategori `vital-signs`). Gelisah/bingung
    tanpa padanan → teks saja (sah di FHIR).
@@ -330,7 +330,7 @@ mengikuti contoh resmi: grup `2`, grup `3`, dan butir `4` berada **di DALAM** gr
 Dua penghalang kirim yang disengaja:
 - **Kode "Tidak Sesuai" belum ada.** Koleksi Postman resmi cuma memuat `OV000052`
   ("Sesuai"); `Coding` tak punya field `text` sehingga tak bisa diakali. Selama
-  `TelaahResepQ0007::TIDAK_SESUAI` masih `null`, telaah yang memuat jawaban "Tidak" pada
+  `E04QuestionnaireResponseQ0007::TIDAK_SESUAI` masih `null`, telaah yang memuat jawaban "Tidak" pada
   butir ber-`valueCoding` **ditolak kirim** beserta sebutan butirnya. Melewatinya berarti
   telaah bermasalah terkirim tanpa masalahnya.
 - **Butir kosong ditolak** (`butirBelumDijawab()`) — kalau lolos, ia terkirim sebagai
@@ -363,13 +363,13 @@ melapor. Pola yang sama dipakai untuk `skmst_radiologis.loinc_code`.
 
 **Racikan = compound, KFA ada di BAHANNYA.** Baris `eresepRacikan[]` siklik **tidak punya
 `productId` sama sekali** (probe 11/09/2026, RJ 23977 dkk — hanya `productName`, `dosis`,
-`qty`, `noRacikan`). `App\Support\Terminologi\RacikanKfa` karena itu memetakan lewat dua
+`qty`, `noRacikan`). `App\Support\Terminologi\E02MedicationCompoundKfa` karena itu memetakan lewat dua
 jalur: `productId` bila ada, kalau tidak **nama** yang cocok **tepat satu** produk ber-KFA.
 Nama kembar DITOLAK, bukan diambil yang pertama — menebak berarti salah obat. Grup yang
 tak lolos dilaporkan beserta nama bahan yang gagal.
 
 Untuk compound, `medicationCode` dikirim **kosong** sehingga `contained.Medication.code`
-berisi `text` saja (tanpa `coding`), dan `ingredient[]` (`RacikanKfa::fhirIngredient()`)
+berisi `text` saja (tanpa `coding`), dan `ingredient[]` (`E02MedicationCompoundKfa::fhirIngredient()`)
 yang membawa kode KFA per bahan; `medicationType` = `SD`/Compound. `strength` sengaja
 tidak diisi: dosis racikan siklik teks bebas ("1/2", "3", "sesuai bb") — menebak angkanya
 berisiko salah takar.
@@ -378,7 +378,7 @@ berisiko salah takar.
 MedicationRequest dikirim: `{id, jenis(nonRacikan|racikan), kunci(productId|noRacikan),
 kode, display, qty}`. Tanpa peta ini MedicationDispense harus menebak pasangannya lewat
 urutan daftar — geser satu item, obat tertaut ke resep yang salah.
-`App\Support\Terminologi\MedicationRequestItem::ambil()` memulihkan kunjungan lama dari
+`App\Support\Terminologi\E03MedicationRequestItem::ambil()` memulihkan kunjungan lama dari
 urutan pengiriman (non-racikan dulu, lalu racikan yang siap) dan **menolak** bila
 jumlahnya tak cocok; dispense lalu membatalkan diri, bukan memasangkan sembarangan.
 
@@ -453,13 +453,13 @@ Port dari sirus (pola sama, key dicocokkan ke JSON EMR siklik nyata — template
 
 | # | Kartu | Resource | Sumber EMR siklik | Status id (`satusehat.*`) |
 |---|---|---|---|---|
-| 4 | Head to Toe | Observation exam (LOINC per bagian, `HeadToToeMap`) | `pemeriksaan.anatomi` (`payudarah` dirapikan `AnatomiPemeriksaan`) | `headToToeIds` |
+| 4 | Head to Toe | Observation exam (LOINC per bagian, `C02ObservationHeadToToe`) | `pemeriksaan.anatomi` (`payudarah` dirapikan `AnatomiPemeriksaan`) | `headToToeIds` |
 | 8 | Riwayat Perjalanan | ClinicalImpression 312850006 | `anamnesa.riwayatPenyakitSekarangUmum` | `riwayatPerjalananId` |
 | 13 | Clinical Impression | ClinicalImpression | `diagnosis[]` | `clinicalImpressionId` |
-| 14 | Penilaian | Observation Morse + BB/TB/IMT (`PenilaianObservationMap`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
-| 16 | Status Psikologis | Observation 8693-4 (`StatusPsikologisMap`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
+| 14 | Penilaian | Observation Morse + BB/TB/IMT (`C05ObservationPenilaian`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
+| 16 | Status Psikologis | Observation 8693-4 (`C04ObservationStatusPsikologis`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
 | 18 | Rencana Tindak Lanjut | ServiceRequest kontrol | `kontrol.tglKontrol` (form kontrol ditambah di Tahap B, §5.8) | `rencanaTindakLanjutId` |
-| 20 | Resume Medis | Composition (`ResumeMedisSection`) | resource yang sudah terkirim | `compositionId` |
+| 20 | Resume Medis | Composition (`G01CompositionResumeMedis`) | resource yang sudah terkirim | `compositionId` |
 
 Trait baru: `ClinicalImpressionTrait`, `CompositionTrait`, `FamilyMemberHistoryTrait`. Diuji dry-run dengan
 `Http::fake()` + `Http::preventStrayRequests()` (semua kartu → payload valid, tanggal dari data, tanpa `[]`).
@@ -482,7 +482,7 @@ dipakai), Prognosis, Kondisi Pulang.
   bukan salinan form basi (tanpa ini simpan EMR menghapus koding).
 - **Prognosa** = referensi PCare 01–05, dipilih dokter di EMR → Perencanaan → Tindak Lanjut
   (`perencanaan.prognosis.{kdPrognosa,keteranganPrognosis}`), dipakai PCare `kdPrognosa` (kosong → kirim
-  kunjungan ditolak; dulu diam-diam '01') dan SATUSEHAT via `Prognosis::snomed()` (01/02 good, 03 bad,
+  kunjungan ditolak; dulu diam-diam '01') dan SATUSEHAT via `C11ClinicalImpressionPrognosis::snomed()` (01/02 good, 03 bad,
   04 fair, 05 guarded — tx.fhir.org 2026-12-02). **Kondisi Saat Pulang** (`perencanaan.kondisiPulang.kondisiPulang`)
   di tab yang sama. PCare tak punya kondisi pulang maupun rencana kontrol.
 - **Rencana Kontrol** (EMR → Tindak Lanjut): Tanggal Kontrol (d/m/Y, ≥ tanggal kunjungan) + catatan → node AKAR
@@ -689,11 +689,11 @@ bisa di-finish. Keduanya ditulis
     record lama yang belum pernah dibuka ulang (node-nya di DB masih apa adanya).
 11. **Kode "Tidak Sesuai" Q0007 belum diketahui** (§5.4) — telaah yang memuat jawaban
     "Tidak" pada butir ber-`valueCoding` belum bisa dikirim. Begitu kodenya didapat dari
-    Lampiran Terminologi SATUSEHAT, cukup isi konstanta `TelaahResepQ0007::TIDAK_SESUAI`.
+    Lampiran Terminologi SATUSEHAT, cukup isi konstanta `E04QuestionnaireResponseQ0007::TIDAK_SESUAI`.
 12. ~~Lima pertanyaan Q0007 tak punya sumber data~~ — **selesai 3 Des 2026**: butirnya ditambah
     ke form Telaah Resep (= sirus).
 13. ~~Padanan SNOMED tingkat kesadaran~~ — **selesai 3 Des 2026**: kode AVPU sirus
-    (`NyeriKesadaranObservationMap::KESADARAN`).
+    (`C03ObservationNyeriKesadaran::KESADARAN`).
 14. **VAS, FLACC, BPS belum punya kode Observation resmi** — entri nyeri yang memakainya
     tidak ikut terkirim (dilaporkan di kartu, bukan disembunyikan).
 15. **IHS apoteker belum ada pemetaannya** — `telaahResep.penanggungJawab.userLogCode` =

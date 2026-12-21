@@ -170,8 +170,8 @@ new class extends Component {
             ],
 
             // Prognosa — kode referensi PCare 01–05 (kdPrognosa kunjungan PCare); SNOMED untuk SATUSEHAT
-            // diturunkan App\Support\Terminologi\Prognosis. Kondisi Saat Pulang (SATUSEHAT Playbook RJ bab 25)
-            // — label App\Support\Terminologi\KondisiPulang. Keduanya pilihan, bukan teks bebas.
+            // diturunkan App\Support\Terminologi\C11ClinicalImpressionPrognosis. Kondisi Saat Pulang (SATUSEHAT Playbook RJ bab 25)
+            // — label App\Support\Terminologi\C09ConditionKondisiPulang. Keduanya pilihan, bukan teks bebas.
             'prognosis' => [
                 'kdPrognosa' => '',
                 'keteranganPrognosis' => '',

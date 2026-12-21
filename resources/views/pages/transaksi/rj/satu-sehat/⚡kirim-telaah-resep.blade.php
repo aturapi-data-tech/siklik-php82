@@ -4,7 +4,7 @@
 //
 // Sumber: datadaftarpolirj_json -> telaahResep (SEPULUH butir, diisi apoteker di
 // Antrian Apotek RJ). Pemetaan ke linkId Q0007 ada di
-// App\Support\Terminologi\TelaahResepQ0007 — termasuk bentuk bersarangnya yang
+// App\Support\Terminologi\E04QuestionnaireResponseQ0007 — termasuk bentuk bersarangnya yang
 // mengikuti PERSIS contoh resmi Postman (grup 2, 3, dan butir 4 di DALAM grup 1).
 //
 // BEDA DARI SIRUS (15 butir): lima pertanyaan Q0007 TIDAK punya sumber data di
@@ -29,7 +29,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\SATUSEHAT\QuestionnaireResponseTrait;
-use App\Support\Terminologi\TelaahResepQ0007;
+use App\Support\Terminologi\E04QuestionnaireResponseQ0007;
 
 new class extends Component {
     use EmrRJTrait, QuestionnaireResponseTrait;
@@ -109,9 +109,9 @@ new class extends Component {
         $this->questionnaireId = (string) ($satuSehat['telaahResepQuestionnaireId'] ?? '');
         $this->adaTelaah = collect($telaah)->keys()->contains(fn($kunci) => $kunci !== 'penanggungJawab');
         $this->sudahTtd = isset($telaah['penanggungJawab']);
-        $this->penghalang = $telaah === [] ? [] : TelaahResepQ0007::butirTanpaKode($telaah);
-        $this->belumDijawab = $telaah === [] ? [] : TelaahResepQ0007::butirBelumDijawab($telaah);
-        $this->tanpaPadanan = $telaah === [] ? [] : TelaahResepQ0007::butirTanpaPadanan($telaah);
+        $this->penghalang = $telaah === [] ? [] : E04QuestionnaireResponseQ0007::butirTanpaKode($telaah);
+        $this->belumDijawab = $telaah === [] ? [] : E04QuestionnaireResponseQ0007::butirBelumDijawab($telaah);
+        $this->tanpaPadanan = $telaah === [] ? [] : E04QuestionnaireResponseQ0007::butirTanpaPadanan($telaah);
     }
 
     #[Authorize('satusehat.kirim')]
@@ -153,14 +153,14 @@ new class extends Component {
 
             // Butir kosong TIDAK boleh lolos sebagai "Sesuai" / "tidak ada masalah":
             // itu mengarang jawaban atas pertanyaan yang tak pernah diajukan ke apoteker.
-            $belum = TelaahResepQ0007::butirBelumDijawab($telaah);
+            $belum = E04QuestionnaireResponseQ0007::butirBelumDijawab($telaah);
             if ($belum !== []) {
                 $this->dispatch('toast', type: 'error', message: 'Belum bisa dikirim: butir "' . implode('", "', $belum) . '" belum dijawab. Lengkapi dulu di Telaah Resep — mengirim sekarang akan mencatat jawaban yang tidak pernah diberikan.');
                 return;
             }
 
             // Penjagaan yang paling penting di berkas ini — lihat catatan di kepala.
-            $penghalang = TelaahResepQ0007::butirTanpaKode($telaah);
+            $penghalang = E04QuestionnaireResponseQ0007::butirTanpaKode($telaah);
             if ($penghalang !== []) {
                 $this->dispatch('toast', type: 'error', message: 'Belum bisa dikirim: butir "' . implode('", "', $penghalang) . '" dijawab Tidak, sedangkan kode "Tidak Sesuai" dari SATUSEHAT belum tersedia. Mengirimnya sekarang akan menghilangkan temuan itu dari rekam medis.');
                 return;
@@ -184,14 +184,14 @@ new class extends Component {
             $medicationRequestId = (string) (collect($satuSehat['medicationRequestIds'] ?? [])->first() ?? '');
 
             $respons = $this->createQuestionnaireResponse([
-                'questionnaire' => TelaahResepQ0007::CANONICAL,
+                'questionnaire' => E04QuestionnaireResponseQ0007::CANONICAL,
                 'patientId'     => $patientId,
                 'patientName'   => (string) ($dataRJ['regName'] ?? ''),
                 'encounterId'   => $satuSehat['encounterId'],
                 'authorId'      => $authorId,
                 'authorName'    => (string) ($telaah['penanggungJawab']['userLog'] ?? ''),
                 'authored'      => $this->waktuTelaah($telaah, $dataRJ)->toIso8601String(),
-                'item'          => TelaahResepQ0007::item($telaah, $medicationRequestId ?: null),
+                'item'          => E04QuestionnaireResponseQ0007::item($telaah, $medicationRequestId ?: null),
             ]);
 
             if (empty($respons['id'])) { $this->dispatch('toast', type: 'error', message: 'SATUSEHAT tidak mengembalikan id QuestionnaireResponse.'); return; }
@@ -203,7 +203,7 @@ new class extends Component {
             $catatan = [];
             if ($medicationRequestId === '') { $catatan[] = 'resep belum terkirim sehingga butir "resep yang dikaji" dilewati'; }
             if ($authorId === '') { $catatan[] = 'IHS apoteker tidak ditemukan sehingga kuesioner terkirim tanpa author'; }
-            $tanpaPadanan = TelaahResepQ0007::butirTanpaPadanan($telaah);
+            $tanpaPadanan = E04QuestionnaireResponseQ0007::butirTanpaPadanan($telaah);
             if ($tanpaPadanan !== []) { $catatan[] = 'butir "' . implode('", "', $tanpaPadanan) . '" tidak punya padanan Q0007'; }
 
             if ($catatan === []) {

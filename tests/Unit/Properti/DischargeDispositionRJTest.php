@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Properti;
 
-use App\Support\Terminologi\DischargeDispositionRJ;
+use App\Support\Terminologi\B02EncounterDischargeDisposition;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Acak;
 
 /**
- * Properti App\Support\Terminologi\DischargeDispositionRJ — Tindak Lanjut RJ (kode BPJS) →
+ * Properti App\Support\Terminologi\B02EncounterDischargeDisposition — Tindak Lanjut RJ (kode BPJS) →
  * Encounter.hospitalization.dischargeDisposition (HL7).
  */
 class DischargeDispositionRJTest extends TestCase
@@ -32,7 +32,7 @@ class DischargeDispositionRJTest extends TestCase
             return [$kode, Acak::spasi() . (Acak::bool() ? strtolower($kode) : $kode) . Acak::spasi()];
         }, function (array $kasus) {
             [$kode, $masukan] = $kasus;
-            $hasil = DischargeDispositionRJ::dariStatusPulang($masukan);
+            $hasil = B02EncounterDischargeDisposition::dariStatusPulang($masukan);
             $this->assertNotNull($hasil);
             $this->assertCount(1, $hasil['coding']);
             $this->assertSame(self::SISTEM, $hasil['coding'][0]['system']);
@@ -40,7 +40,7 @@ class DischargeDispositionRJTest extends TestCase
             $this->assertNotSame('', $hasil['coding'][0]['display']);
             $this->assertNotSame('', $hasil['text']);
             // Peka huruf/spasi: sama dengan kode bakunya.
-            $this->assertSame(DischargeDispositionRJ::dariStatusPulang($kode), $hasil);
+            $this->assertSame(B02EncounterDischargeDisposition::dariStatusPulang($kode), $hasil);
             if (in_array($kode, self::RUJUKAN, true)) {
                 $this->assertSame('other-hcf', $hasil['coding'][0]['code']);
             }
@@ -55,7 +55,7 @@ class DischargeDispositionRJTest extends TestCase
             if (in_array($baku, self::KODE_DIKENAL, true)) {
                 return;
             }
-            $this->assertNull(DischargeDispositionRJ::dariStatusPulang($kode, ['noRujukanSatuSehat' => 'X1']));
+            $this->assertNull(B02EncounterDischargeDisposition::dariStatusPulang($kode, ['noRujukanSatuSehat' => 'X1']));
         });
     }
 
@@ -69,8 +69,8 @@ class DischargeDispositionRJTest extends TestCase
         ], function (array $kasus) {
             [$kode, $noRujukan, $tujuan] = $kasus;
             $rujukan = ['noRujukanSatuSehat' => $noRujukan] + ($tujuan === null ? [] : ['tujuanNama' => $tujuan]);
-            $dengan = DischargeDispositionRJ::dariStatusPulang($kode, $rujukan);
-            $tanpa = DischargeDispositionRJ::dariStatusPulang($kode);
+            $dengan = B02EncounterDischargeDisposition::dariStatusPulang($kode, $rujukan);
+            $tanpa = B02EncounterDischargeDisposition::dariStatusPulang($kode);
 
             $this->assertSame($tanpa['coding'], $dengan['coding']);
             $no = trim($noRujukan);

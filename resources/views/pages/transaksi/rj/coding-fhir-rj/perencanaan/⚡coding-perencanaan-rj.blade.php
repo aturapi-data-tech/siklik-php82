@@ -2,8 +2,8 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/perencanaan/coding-perencanaan-rj.blade.php
 // Coding SATUSEHAT — kelompok P (Perencanaan). BACA SAJA: terapi, tindak lanjut + cara keluar
 // (Encounter.hospitalization.dischargeDisposition, otomatis dari Tindak Lanjut lewat
-// DischargeDispositionRJ — sama dengan kirim-encounter), prognosis & kondisi saat pulang.
-// Prognosis (perencanaan.prognosis.kdPrognosa, kode PCare 01..05 → SNOMED lewat Prognosis::snomed()) & Kondisi Pulang
+// B02EncounterDischargeDisposition — sama dengan kirim-encounter), prognosis & kondisi saat pulang.
+// Prognosis (perencanaan.prognosis.kdPrognosa, kode PCare 01..05 → SNOMED lewat C11ClinicalImpressionPrognosis::snomed()) & Kondisi Pulang
 // (perencanaan.kondisiPulang.kondisiPulang, label KondisiPulang) dipilih dokter di EMR Perencanaan
 // saat pelayanan (PCare butuh kdPrognosa saat kirim kunjungan) — tak diisi di layar ini.
 // Siklik tak punya form kontrol/SKDP, jadi baris Tanggal Kontrol sirus tidak ada.
@@ -13,8 +13,8 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Support\Pcare\EmrPcare;
-use App\Support\Terminologi\DischargeDispositionRJ;
-use App\Support\Terminologi\KondisiPulang;
+use App\Support\Terminologi\B02EncounterDischargeDisposition;
+use App\Support\Terminologi\C09ConditionKondisiPulang;
 
 new class extends Component {
     use EmrRJTrait;
@@ -37,11 +37,11 @@ new class extends Component {
         $keterangan = trim((string) ($tindakLanjut['keteranganTindakLanjut'] ?? ''));
         $kdStatusPulang = EmrPcare::statusPulang($dataRJ);
         $namaTindakLanjut = trim((string) ($tindakLanjut['tindakLanjut'] ?? ''));
-        $caraKeluar = DischargeDispositionRJ::dariKunjungan($dataRJ);
+        $caraKeluar = B02EncounterDischargeDisposition::dariKunjungan($dataRJ);
 
-        $prognosis = \App\Support\Terminologi\Prognosis::snomed($dataRJ);
+        $prognosis = \App\Support\Terminologi\C11ClinicalImpressionPrognosis::snomed($dataRJ);
         $kondisiPulang = trim((string) ($perencanaan['kondisiPulang']['kondisiPulang'] ?? ''));
-        $kodeKondisiPulang = KondisiPulang::kode($kondisiPulang);
+        $kodeKondisiPulang = C09ConditionKondisiPulang::kode($kondisiPulang);
 
         $this->baris = [
             ['label' => 'Terapi', 'isi' => (string) ($perencanaan['terapi']['terapi'] ?? ''), 'kode' => null],
