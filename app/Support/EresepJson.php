@@ -13,25 +13,38 @@ namespace App\Support;
  *                     { productId, productName, qty, signaX, signaHari, catatanKhusus,
  *                       jenisKeterangan, productPrice, rjObatDtl, rjNo }
  *   eresepRacikan[] → baris BAHAN racikan (satu obat racikan = beberapa baris)
- *                     { productName, dosis, qty, noRacikan, catatanKhusus, … }
+ *                     { productId, productName, dosis, takar, qty, catatan, noRacikan, catatanKhusus, … }
+ *                     Jml / Bentuk / Signa satu per racikan — cukup di salah satu barisnya.
  *
  * Racikan dikelompokkan per `noRacikan` ("R1", "R2"): satu grup = satu obat racikan,
  * anggotanya = bahan-bahannya. Baris tanpa noRacikan dikumpulkan ke grup '-'.
  *
- * CATATAN DATA (probe 11/09/2026, RJ 23977 dkk): baris `eresepRacikan[]` siklik TIDAK
- * menyimpan `productId` sama sekali — hanya `productName` berupa teks. Pemetaan ke KFA
- * karena itu bertumpu pada pencocokan nama ke master obat (lihat [[E02MedicationCompoundKfa]]), dan
- * bahan yang tak terpetakan WAJIB dilaporkan pemanggil, jangan dibuang diam-diam.
+ * CATATAN DATA: racikan sebelum 21/12/2026 TIDAK menyimpan `productId` — hanya `productName`
+ * berupa teks. Pemetaan ke KFA untuk data lama itu bertumpu pada pencocokan nama ke master obat
+ * (lihat [[E02MedicationCompoundKfa]]), dan bahan yang tak terpetakan WAJIB dilaporkan pemanggil,
+ * jangan dibuang diam-diam.
  */
 class EresepJson
 {
+    /** true bila ada minimal satu obat (non-racikan atau racikan). */
+    public static function adaObat(array $data): bool
+    {
+        foreach (self::lembar($data) as $lembarResep) {
+            if (!empty($lembarResep['nonRacikan']) || !empty($lembarResep['racikan'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Normalkan node e-resep jadi satu lembar seragam.
      *
      * Memulangkan array lembar (0 atau 1 elemen) supaya pemanggil berbentuk sama dengan
      * sirus dan tidak perlu cabang khusus saat resepnya kosong.
      *
-     * @return array<int, array{nonRacikan: array, racikan: array<string, array<int, array>>}>
+     * @return array<int, array{resepNo: null, resepDate: null, taskIdPelayanan: array, nonRacikan: array, racikan: array<string, array<int, array>>}>
      */
     public static function lembar(array $data): array
     {
@@ -43,6 +56,9 @@ class EresepJson
         }
 
         return [[
+            'resepNo' => null,
+            'resepDate' => null,
+            'taskIdPelayanan' => [],
             'nonRacikan' => array_values(array_filter(is_array($nonRacikan) ? $nonRacikan : [], 'is_array')),
             'racikan' => self::kelompokkanRacikan($racikan),
         ]];

@@ -1,23 +1,31 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Authorize;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Locked;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Support\EresepTerapi;
 
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
 
-    #[Locked]
     public bool $isFormLocked = false;
-    #[Locked]
+    #[Locked] // kunci record — tak boleh diubah dari klien (celah ID)
     public ?int $rjNo = null;
-    public array $dataDaftarPoliRJ = [];
+    /** Cabang `eresep`/`eresepRacikan` TIDAK ditahan di sini: anak non-racikan & racikan memuat dan menyimpannya sendiri. */
+    public string $regNoPasien = '';
+
+    /** Penanda kunjungan sudah dimuat. */
+    public bool $dokumenTermuat = false;
     public string $activeTab = 'NonRacikan'; // tab aktif, default Non Racikan
+
+    /** Isi resep saat modal dibuka — pembanding waktu ditutup. */
+    #[Locked]
+    public string $sidikResepSaatBuka = '';
 
     // renderVersions
     public array $renderVersions = [];
@@ -30,6 +38,13 @@ new class extends Component {
     {
         $this->registerAreas(['modal']);
     }
+    /** Dokumen dibaca sebagai variabel LOKAL; hanya regNo yang disimpan. */
+    private function muatDariDokumen(array $data): void
+    {
+        $this->regNoPasien = (string) ($data['regNo'] ?? '');
+        $this->dokumenTermuat = true;
+    }
+
 
     /* ===============================
      | OPEN ERESEP RJ
@@ -49,16 +64,13 @@ new class extends Component {
             return;
         }
 
-        $this->dataDaftarPoliRJ = $data;
+        $this->muatDariDokumen($data);
+        $this->sidikResepSaatBuka = EresepTerapi::sidik($data);
 
         // Cek status lock kunjungan
         if ($this->checkRJStatus($rjNo)) {
             $this->isFormLocked = true;
         }
-
-        // Initialize struktur data resep jika belum ada
-        $this->dataDaftarPoliRJ['eresep'] ??= [];
-        $this->dataDaftarPoliRJ['eresepRacikan'] ??= [];
 
         // Buka modal
         $this->dispatch('open-modal', name: 'emr-rj.eresep-rj');
@@ -72,9 +84,54 @@ new class extends Component {
      =============================== */
     public function closeModal(): void
     {
+        $this->perbaruiTerapiBilaResepBerubah();
+        $this->tutupModal();
+    }
+
+    private function tutupModal(): void
+    {
         $this->resetValidation();
         $this->resetForm();
         $this->dispatch('close-modal', name: 'emr-rj.eresep-rj');
+    }
+
+    /* ===============================
+     | TERAPI IKUT RESEP SAAT MODAL DITUTUP (Tutup / X / Esc / klik luar)
+     | Hanya bila resep berubah selama modal terbuka; membuka-menutup saja tidak menyentuh EMR.
+     =============================== */
+    private function perbaruiTerapiBilaResepBerubah(): void
+    {
+        if (empty($this->rjNo) || $this->sidikResepSaatBuka === '') {
+            return;
+        }
+
+        $rjNo = $this->rjNo;
+        if (EresepTerapi::sidik($this->findDataRJ($rjNo) ?? []) === $this->sidikResepSaatBuka) {
+            return;
+        }
+
+        if ($this->checkEmrRJStatus($rjNo)) {
+            $this->dispatch('toast', type: 'warning', message: 'Resep berubah, tetapi Terapi tidak diperbarui karena EMR sudah terkunci.');
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($rjNo) {
+                $this->lockRJRow($rjNo);
+
+                $data = $this->findDataRJ($rjNo) ?? [];
+                if (empty($data)) {
+                    throw new \RuntimeException('Data RJ tidak ditemukan.');
+                }
+
+                $data['perencanaan']['terapi']['terapi'] = EresepTerapi::gabung($data['perencanaan']['terapi']['terapi'] ?? '', $data);
+                $this->updateJsonRJ($rjNo, $data);
+            });
+
+            $this->dispatch('open-rm-perencanaan-rj', $rjNo);
+        } catch (\Exception $e) {
+            $this->dispatch('toast', type: 'error', message: 'Resep tersimpan, tetapi Terapi gagal diperbarui: ' . $e->getMessage());
+        }
     }
 
     /* ===============================
@@ -100,7 +157,7 @@ new class extends Component {
         }
 
         // 3. Guard: properti lokal belum ter-load
-        if (empty($this->dataDaftarPoliRJ)) {
+        if (!$this->dokumenTermuat) {
             $this->dispatch('toast', type: 'error', message: 'Data kunjungan tidak ditemukan, silakan buka ulang form.');
             return;
         }
@@ -119,24 +176,8 @@ new class extends Component {
                     return;
                 }
 
-                // ── BUILD TEKS TERAPI ─────────────────────────────────────────
-                $eresepText = collect($data['eresep'] ?? [])
-                    ->map(function ($item) {
-                        $catatan = $item['catatanKhusus'] ? " ({$item['catatanKhusus']})" : '';
-                        return "R/ {$item['productName']} | No. {$item['qty']} | S {$item['signaX']}dd{$item['signaHari']}{$catatan}";
-                    })
-                    ->implode(PHP_EOL);
-
-                $eresepRacikanText = collect($data['eresepRacikan'] ?? [])
-                    ->filter(fn($item) => isset($item['jenisKeterangan']))
-                    ->map(function ($item) {
-                        $jmlRacikan = $item['qty'] ? "Jml Racikan {$item['qty']} | {$item['catatan']} | S {$item['catatanKhusus']}" . PHP_EOL : '';
-                        return "{$item['noRacikan']}/ {$item['productName']} - " . ($item['dosis'] ?? '') . PHP_EOL . $jmlRacikan;
-                    })
-                    ->implode('');
-
-                // 7. Merge ke perencanaan yang sudah ada — tidak overwrite seluruh perencanaan
-                $data['perencanaan']['terapi']['terapi'] = $eresepText . PHP_EOL . $eresepRacikanText;
+                // 7. Hanya baris resep yang diganti; ketikan dokter di Terapi dipertahankan
+                $data['perencanaan']['terapi']['terapi'] = EresepTerapi::gabung($data['perencanaan']['terapi']['terapi'] ?? '', $data);
 
                 // 8. Auto-isi waktu pemeriksaan jika belum diisi
                 if (empty($data['perencanaan']['pengkajianMedis']['waktuPemeriksaan'])) {
@@ -145,12 +186,16 @@ new class extends Component {
 
                 // 9. Persist + sync properti lokal
                 $this->updateJsonRJ($this->rjNo, $data);
-                $this->dataDaftarPoliRJ = $data;
+                $this->muatDariDokumen($data);
             });
 
-            $this->dispatch('toast', type: 'success', message: 'Eresep berhasil disimpan.');
+            // Silent: tutup modal + reopen rekam medis sudah jadi feedback visual; tak perlu toast.
             $this->dispatch('emr-rj.rekam-medis.open', $this->rjNo);
-            $this->closeModal();
+            // EMR masih terbuka untuk rjNo yang sama: wire:key-nya tidak berubah sehingga seksi
+            // Perencanaan tidak di-mount ulang dari prop. Muat ulang seksi itu saja agar tab Terapi
+            // menampilkan hasil salinan (handler #[On] di seksi masih ada).
+            $this->dispatch('open-rm-perencanaan-rj', $this->rjNo);
+            $this->tutupModal();
         } catch (\RuntimeException $e) {
             // lockRJRow() throws RuntimeException jika row tidak ditemukan
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
@@ -164,7 +209,7 @@ new class extends Component {
      =============================== */
     protected function resetForm(): void
     {
-        $this->reset(['rjNo', 'dataDaftarPoliRJ', 'activeTab']);
+        $this->reset(['rjNo', 'regNoPasien', 'dokumenTermuat', 'activeTab', 'sidikResepSaatBuka']);
         $this->resetVersion();
         $this->isFormLocked = false;
     }
@@ -173,65 +218,76 @@ new class extends Component {
 
 <div>
     <x-modal name="emr-rj.eresep-rj" size="full" height="full" focusable>
-        {{-- Anak hanya di-mount saat modal terbuka: tertutup = nol komponen, buka = mount sekali, tutup = dihapus. --}}
-        @if ($rjNo)
         {{-- CONTAINER UTAMA --}}
-        <div class="flex flex-col min-h-full" wire:key="{{ $this->renderKey('modal', [$rjNo ?? 'new']) }}">
+        {{-- Anak hanya di-mount saat ada pasien: tertutup = nol komponen, buka = mount sekali (non-racikan/
+             racikan findData() dari properti rjNo di mount), tutup = dihapus tanpa mount ulang. --}}
+        @if ($rjNo)
+        {{-- Terapi disusun dari resep yang TERSIMPAN: Tutup / X / Simpan menunggu isian tabel anak selesai disimpan dulu
+             (Jml diubah lalu langsung klik Tutup). Esc hanya menyembunyikan modal di browser, closeModal() tetap dipanggil. --}}
+        <div class="flex flex-col min-h-[calc(100vh-8rem)]"
+            x-data="{
+                simpanBerjalan: 0,
+                menutup: false,
+                lepasPemantau: null,
+                init() {
+                    this.lepasPemantau = Livewire.interceptMessage(({ message, onFinish }) => {
+                        if (message.component.el === $wire.$el || !this.$root.contains(message.component.el)) return;
+                        this.simpanBerjalan++;
+                        onFinish(() => this.simpanBerjalan--);
+                    });
+                    this.$watch('show', terbuka => { if (!terbuka && $wire.rjNo) this.sesudahTersimpan('closeModal') });
+                },
+                destroy() { this.lepasPemantau?.() },
+                async sesudahTersimpan(aksi) {
+                    if (this.menutup) return;
+                    this.menutup = true;
+                    const batas = Date.now() + 10000;
+                    do { await new Promise(selesai => setTimeout(selesai, 50)) } while (this.simpanBerjalan > 0 && Date.now() < batas);
+                    try { await $wire[aksi]() } finally { this.menutup = false }
+                },
+            }"
+            wire:key="{{ $this->renderKey('modal', [$rjNo ?? 'new']) }}">
 
             {{-- HEADER --}}
             <x-modul-dokumen.header judul="E-Resep"
                 ikon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                jalur="RJ" :readOnly="$isFormLocked">
+                jalur="RJ" :readOnly="$isFormLocked" tutupAlpine="sesudahTersimpan('closeModal')">
                 Penulisan resep obat racikan dan non racikan
             </x-modul-dokumen.header>
 
+            <div class="px-6 pt-3 pb-3 border-b border-hairline dark:border-gray-700">
+                <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
+                    wire:key="eresep-rj-display-pasien-rj-header-{{ $rjNo }}" />
+            </div>
+
             {{-- BODY --}}
-            <div class="flex-1 px-4 py-4 bg-gray-50/70 dark:bg-gray-950/20">
+            <div class="flex-1 px-4 pt-3 pb-4 bg-surface-soft/70 dark:bg-gray-950/20">
                 <div class="grid max-w-full grid-cols-3 gap-4 mx-auto">
                     <div
-                        class="col-span-2 p-4 space-y-6 bg-white border border-gray-200 shadow-sm rounded-2xl dark:bg-gray-900 dark:border-gray-700">
-
-                        {{-- Data Pasien --}}
-                        <div>
-                            <livewire:pages::transaksi.rj.display-pasien-rj.display-pasien-rj :rjNo="$rjNo"
-                                wire:key="eresep-rj-display-pasien-rj-{{ $rjNo }}" />
-                        </div>
+                        class="col-span-2 p-4 space-y-2.5 bg-canvas border border-hairline shadow-sm rounded-2xl dark:bg-gray-900 dark:border-gray-700">
 
                         {{-- Tab Navigasi Racikan / Non Racikan --}}
                         <div x-data="{ activeTab: @entangle('activeTab') }" class="w-full">
-                            <div class="px-2 mb-0 overflow-auto border-b border-gray-200">
-                                <ul
-                                    class="flex flex-row flex-wrap justify-center -mb-px text-sm font-medium text-gray-500 text-start">
+                            <div class="px-2 mb-0 overflow-auto border-b border-hairline">
+                                <div class="flex flex-wrap justify-center gap-1 -mb-px">
 
                                     {{-- Non Racikan Tab --}}
-                                    <li class="mx-1 mr-0 rounded-t-lg"
-                                        :class="activeTab === 'NonRacikan' ? 'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' :
-                                            'border border-gray-200'">
-                                        <label
-                                            class="inline-block p-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
-                                            x-on:click="activeTab = 'NonRacikan'"
-                                            wire:click="$set('activeTab', 'NonRacikan')">
-                                            Non Racikan
-                                        </label>
-                                    </li>
+                                    <x-tab variant="underline" active-expr="activeTab === 'NonRacikan'"
+                                        x-on:click="activeTab = 'NonRacikan'" wire:click="$set('activeTab', 'NonRacikan')">
+                                        Non Racikan
+                                    </x-tab>
 
                                     {{-- Racikan Tab --}}
-                                    <li class="mx-1 mr-0 rounded-t-lg"
-                                        :class="activeTab === 'Racikan' ? 'text-brand-green border-brand-green bg-brand-green/10 font-semibold dark:text-brand-lime dark:border-brand-lime dark:bg-brand-lime/10' :
-                                            'border border-gray-200'">
-                                        <label
-                                            class="inline-block p-2 border-b-2 border-transparent rounded-t-lg cursor-pointer hover:text-gray-600 hover:border-gray-300"
-                                            x-on:click="activeTab = 'Racikan'"
-                                            wire:click="$set('activeTab', 'Racikan')">
-                                            Racikan
-                                        </label>
-                                    </li>
+                                    <x-tab variant="underline" active-expr="activeTab === 'Racikan'"
+                                        x-on:click="activeTab = 'Racikan'" wire:click="$set('activeTab', 'Racikan')">
+                                        Racikan
+                                    </x-tab>
 
-                                </ul>
+                                </div>
                             </div>
 
                             {{-- Konten Tab Non Racikan --}}
-                            <div class="w-full mt-4 rounded-lg bg-gray-50" x-show="activeTab === 'NonRacikan'"
+                            <div class="w-full mt-2 rounded-lg bg-surface-soft" x-show="activeTab === 'NonRacikan'"
                                 x-transition:enter="transition ease-out duration-300"
                                 x-transition:enter-start="opacity-0 transform scale-95"
                                 x-transition:enter-end="opacity-100 transform scale-100">
@@ -241,7 +297,7 @@ new class extends Component {
                             </div>
 
                             {{-- Konten Tab Racikan --}}
-                            <div class="w-full mt-4 rounded-lg bg-gray-50" x-show="activeTab === 'Racikan'"
+                            <div class="w-full mt-2 rounded-lg bg-surface-soft" x-show="activeTab === 'Racikan'"
                                 x-transition:enter="transition ease-out duration-300"
                                 x-transition:enter-start="opacity-0 transform scale-95"
                                 x-transition:enter-end="opacity-100 transform scale-100">
@@ -255,29 +311,26 @@ new class extends Component {
                     {{-- REKAM MEDIS --}}
                     <div>
                         <livewire:pages::components.rekam-medis.rekam-medis-display.rekam-medis-display
-                            :regNo="$dataDaftarPoliRJ['regNo'] ?? ''" :rjNoRefCopyTo="$rjNo ?? 0"
-                            wire:key="eresep-rj-rekam-medis-display-rj-{{ $dataDaftarPoliRJ['regNo'] ?? 'new' }}-{{ $rjNo ?? 'none' }}" />
+                            :regNo="$regNoPasien" :rjNoRefCopyTo="$rjNo ?? 0"
+                            wire:key="eresep-rj-rekam-medis-display-rj-{{ $regNoPasien ?: 'new' }}-{{ $rjNo ?? 'none' }}" />
                     </div>
                 </div>
             </div>
 
             {{-- FOOTER --}}
             <div
-                class="sticky bottom-0 z-10 px-6 py-4 bg-white border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700">
+                class="sticky bottom-0 z-10 px-6 py-4 bg-canvas border-t border-hairline dark:bg-gray-900 dark:border-gray-700">
                 <div class="flex justify-end gap-3">
-                    <x-secondary-button wire:click="closeModal">
-                        <x-ikon nama="batal" /> Tutup
+                    <x-secondary-button type="button" x-on:click="sesudahTersimpan('closeModal')">
+                        <x-ikon nama="batal" />
+                        Tutup
                     </x-secondary-button>
 
                     {{-- Selalu tampil: kunci dicek di saveAllEreseptoTerapi() via checkEmrRJStatus(). --}}
-                        <x-primary-button wire:click="saveAllEreseptoTerapi" class="min-w-[120px]"
+                        <x-primary-button type="button" x-on:click="sesudahTersimpan('saveAllEreseptoTerapi')" class="min-w-[120px]"
                             wire:loading.attr="disabled">
                             <span wire:loading.remove>
-                                <svg class="inline w-4 h-4 mr-1 -ml-1" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1-4l-4 4-4-4m4 4V4" />
-                                </svg>
+                                <x-ikon nama="simpan" class="inline mr-1 -ml-1" />
                                 Simpan
                             </span>
                             <span wire:loading>

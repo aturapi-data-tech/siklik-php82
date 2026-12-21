@@ -1,13 +1,13 @@
 <?php
 
-use Livewire\Component;
 use Livewire\Attributes\Authorize;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Locked;
+use Illuminate\Support\Facades\Gate;
 
 new class extends Component {
     use EmrRJTrait, WithRenderVersioningTrait;
@@ -16,12 +16,29 @@ new class extends Component {
     public bool $isFormLocked = false;
     #[Locked]
     public ?int $rjNo = null;
-    public array $dataDaftarPoliRJ = [];
+    /**
+     * IRISAN dokumen: hanya cabang `eresep` — sekaligus model form
+     * (`wire:model="eresep.<i>.qty"`, dan diakses Alpine lewat `$wire.eresep[<i>]`).
+     *
+     * Dokumen `datadaftarpolirj_json` utuh tidak disimpan di properti publik — ikut snapshot
+     * Livewire tiap request. Penyimpanan tetap membaca ulang dokumen dari DB lalu mem-patch
+     * key `eresep` saja.
+     */
+    public array $eresep = [];
+
+    /** Penanda kunjungan sudah dimuat. */
+    public bool $dokumenTermuat = false;
     public array $formEresep = [];
     public array $signaCatatanOptions = [];
 
     // renderVersions
     public array $renderVersions = [];
+
+    /** Dokumen dibaca sebagai variabel LOKAL; hanya irisan di bawah ini yang disimpan. */
+    private function muatDariDokumen(array $data): void
+    {
+        $this->eresep = $data['eresep'] ?? [];
+    }
     protected array $renderAreas = ['eresep-non-racikan-rj'];
 
     /* ===============================
@@ -36,17 +53,11 @@ new class extends Component {
 
     protected function loadSignaCatatanOptions(): void
     {
-        // Guard: tabel baru (database/sql/upgrade-produksi/upgrade_siklik_php82.sql bagian 2) —
-        // jangan fatal bila belum di-deploy; combobox degrade jadi input bebas.
-        try {
-            $this->signaCatatanOptions = DB::table('skmst_signa_catatans')
-                ->where('active_status', '1')
-                ->orderBy('catatan')
-                ->pluck('catatan')
-                ->toArray();
-        } catch (\Throwable $e) {
-            $this->signaCatatanOptions = [];
-        }
+        $this->signaCatatanOptions = DB::table('skmst_signa_catatans')
+            ->where('active_status', '1')
+            ->orderBy('catatan')
+            ->pluck('catatan')
+            ->toArray();
     }
 
     /* ===============================
@@ -87,10 +98,8 @@ new class extends Component {
             return;
         }
 
-        $this->dataDaftarPoliRJ = $data;
-
-        // Initialize eresep jika belum ada
-        $this->dataDaftarPoliRJ['eresep'] ??= [];
+        $this->muatDariDokumen($data);
+        $this->dokumenTermuat = true;
     }
 
     /* ===============================
@@ -107,10 +116,10 @@ new class extends Component {
         }
 
         // Patch hanya key 'eresep' — key lain tidak tersentuh
-        $data['eresep'] = $this->dataDaftarPoliRJ['eresep'] ?? [];
+        $data['eresep'] = $this->eresep;
 
         $this->updateJsonRJ($this->rjNo, $data);
-        $this->dataDaftarPoliRJ = $data;
+        $this->muatDariDokumen($data);
     }
 
     /* ===============================
@@ -126,7 +135,7 @@ new class extends Component {
         }
 
         // 2. Guard: properti lokal belum ter-load
-        if (empty($this->dataDaftarPoliRJ)) {
+        if (!$this->dokumenTermuat) {
             $this->dispatch('toast', type: 'error', message: 'Data kunjungan tidak ditemukan, silakan buka ulang form.');
             return;
         }
@@ -158,6 +167,7 @@ new class extends Component {
     /* ===============================
      | ADD PRODUCT (dari LOV) — hanya set draft form, belum simpan ke DB
      =============================== */
+    // Gate di dalam method: addProduct juga dipanggil dari handler LOV, yang tidak melewati #[Authorize].
     public function addProduct(string $productId, string $productName, float $salesPrice): void
     {
         Gate::authorize('eresep.tulis');
@@ -176,6 +186,49 @@ new class extends Component {
         $this->incrementVersion('eresep-non-racikan-rj');
     }
 
+    protected function rules(): array
+    {
+        return [
+            'formEresep.productId' => 'required',
+            'formEresep.productName' => 'required',
+            'formEresep.signaX' => 'required',
+            'formEresep.signaHari' => 'required',
+            'formEresep.qty' => 'required|integer|min:1|max:999',
+            'formEresep.productPrice' => 'required|numeric',
+            'formEresep.catatanKhusus' => 'nullable|string|max:100',
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'formEresep.catatanKhusus.max' => ':attribute maksimal 100 karakter.',
+            'formEresep.signaX.required' => ':attribute wajib diisi.',
+            'formEresep.signaHari.required' => ':attribute wajib diisi.',
+            'formEresep.qty.required' => ':attribute wajib diisi.',
+            'formEresep.qty.integer' => ':attribute harus angka bulat.',
+            'formEresep.qty.min' => ':attribute minimal :min.',
+            'formEresep.qty.max' => ':attribute maksimal :max.',
+            'formEresep.productId.required' => ':attribute wajib diisi.',
+            'formEresep.productName.required' => ':attribute wajib diisi.',
+            'formEresep.productPrice.required' => ':attribute wajib diisi.',
+            'formEresep.productPrice.numeric' => ':attribute harus berupa angka.',
+        ];
+    }
+
+    protected function validationAttributes(): array
+    {
+        return [
+            'formEresep.productId' => 'Obat',
+            'formEresep.productName' => 'Nama obat',
+            'formEresep.qty' => 'Jumlah',
+            'formEresep.productPrice' => 'Harga',
+            'formEresep.catatanKhusus' => 'Catatan Khusus',
+            'formEresep.signaX' => 'Signa',
+            'formEresep.signaHari' => 'Hari',
+        ];
+    }
+
     /* ===============================
      | INSERT PRODUCT
      =============================== */
@@ -187,22 +240,7 @@ new class extends Component {
             return;
         }
 
-        $this->validate(
-            [
-                'formEresep.productId' => 'required',
-                'formEresep.productName' => 'required',
-                'formEresep.signaX' => 'required',
-                'formEresep.signaHari' => 'required',
-                'formEresep.qty' => 'required|integer|min:1|max:999',
-                'formEresep.productPrice' => 'required|numeric',
-                'formEresep.catatanKhusus' => 'nullable|string|max:255',
-            ],
-            [
-                'formEresep.signaX.required' => 'Signa harus diisi.',
-                'formEresep.signaHari.required' => 'Hari harus diisi.',
-                'formEresep.qty.required' => 'Jumlah harus diisi.',
-            ],
-        );
+        $this->validate();
 
         try {
             DB::transaction(function () {
@@ -211,9 +249,7 @@ new class extends Component {
 
                 // 2. Insert ke tabel transaksi
                 $lastDtl = DB::table('sktxn_rjobats')->max('rjobat_dtl') + 1;
-                // Siklik (klinik pratama): kolom 'takar' tdk ada di skmst_products,
-                // siklik-lite default 'Tablet'.
-                $takar = 'Tablet';
+                $takar = DB::table('skmst_products')->where('product_id', $this->formEresep['productId'])->value('takar') ?? 'Tablet';
 
                 DB::table('sktxn_rjobats')->insert([
                     'rjobat_dtl' => $lastDtl,
@@ -231,7 +267,7 @@ new class extends Component {
                 ]);
 
                 // 3. Tambah ke array lokal
-                $this->dataDaftarPoliRJ['eresep'][] = [
+                $this->eresep[] = [
                     'productId' => $this->formEresep['productId'],
                     'productName' => $this->formEresep['productName'],
                     'jenisKeterangan' => 'NonRacikan',
@@ -272,7 +308,20 @@ new class extends Component {
             'qty' => 'required|integer|min:1|max:999',
             'signaX' => 'required',
             'signaHari' => 'required',
-            'catatanKhusus' => 'nullable|string|max:255',
+            'catatanKhusus' => 'nullable|string|max:100',
+        ], [
+            'catatanKhusus.max' => ':attribute maksimal 100 karakter.',
+            'qty.required' => ':attribute wajib diisi.',
+            'qty.integer' => ':attribute harus angka bulat.',
+            'qty.min' => ':attribute minimal :min.',
+            'qty.max' => ':attribute maksimal :max.',
+            'signaX.required' => ':attribute wajib diisi.',
+            'signaHari.required' => ':attribute wajib diisi.',
+        ], [
+            'qty' => 'Qty',
+            'signaX' => 'Signa x',
+            'signaHari' => 'Signa hari',
+            'catatanKhusus' => 'Catatan Khusus',
         ]);
 
         if ($validator->fails()) {
@@ -288,6 +337,7 @@ new class extends Component {
                 // 2. Update tabel transaksi
                 DB::table('sktxn_rjobats')
                     ->where('rjobat_dtl', $rjobatDtl)
+                    ->where('rj_no', $this->rjNo)
                     ->update([
                         'qty' => $qty,
                         'rj_carapakai' => $signaX,
@@ -297,7 +347,7 @@ new class extends Component {
                     ]);
 
                 // 3. Update array lokal
-                foreach ($this->dataDaftarPoliRJ['eresep'] as &$item) {
+                foreach ($this->eresep as &$item) {
                     if (($item['rjObatDtl'] ?? null) == $rjobatDtl) {
                         $item['qty'] = $qty;
                         $item['signaX'] = $signaX;
@@ -337,17 +387,17 @@ new class extends Component {
                 $this->lockRJRow($this->rjNo);
 
                 // 2. Validasi keberadaan obat
-                $obatExists = collect($this->dataDaftarPoliRJ['eresep'] ?? [])->contains('rjObatDtl', $rjObatDtl);
+                $obatExists = collect($this->eresep ?? [])->contains('rjObatDtl', $rjObatDtl);
 
                 if (!$obatExists) {
                     throw new \RuntimeException("Obat dengan ID {$rjObatDtl} tidak ditemukan.");
                 }
 
                 // 3. Hapus dari tabel transaksi
-                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjObatDtl)->delete();
+                DB::table('sktxn_rjobats')->where('rjobat_dtl', $rjObatDtl)->where('rj_no', $this->rjNo)->delete();
 
                 // 4. Hapus dari array lokal
-                $this->dataDaftarPoliRJ['eresep'] = collect($this->dataDaftarPoliRJ['eresep'] ?? [])
+                $this->eresep = collect($this->eresep ?? [])
                     ->where('rjObatDtl', '!=', $rjObatDtl)
                     ->values()
                     ->toArray();
@@ -398,19 +448,19 @@ new class extends Component {
     {
         $this->resetVersion();
         $this->isFormLocked = false;
-        $this->dataDaftarPoliRJ = [];
+        $this->eresep = [];
+        $this->dokumenTermuat = false;
         $this->formEresep = [];
     }
 };
 ?>
 
 <div>
-    <div class="p-2 rounded-lg bg-gray-50">
+    <div class="p-2 rounded-lg bg-surface-soft">
         <div class="px-4">
 
             {{-- CONTAINER UTAMA dengan wire:key --}}
             <div wire:key="{{ $this->renderKey('eresep-non-racikan-rj', [$rjNo ?? 'new']) }}">
-                <x-input-label for="" :value="__('Non Racikan')" :required="false" class="pt-2 sm:text-xl" />
 
                 @can('eresep.tulis')
                     <div x-data x-ref="nonRacikanSection">
@@ -471,7 +521,7 @@ new class extends Component {
                                             :disabled="$isFormLocked"
                                             inputId="formEresep.catatanKhusus"
                                             placeholder="Catatan Khusus"
-                                            :maxlength="255"
+                                            :maxlength="100"
                                             enterAction="$wire.insertProduct()" />
                                     </div>
                                 </div>
@@ -519,81 +569,73 @@ new class extends Component {
                 @endcan
 
                 {{-- Tabel Resep --}}
-                <div class="flex flex-col my-2">
-                    <div class="overflow-x-auto rounded-lg">
-                        <div class="inline-block min-w-full align-middle">
-                            <div class="overflow-hidden shadow sm:rounded-lg">
-                                <table class="ds-table">
-                                    <thead>
-                                        <tr>
-                                            <th class="w-24">NonRacikan</th>
-                                            <th>Obat</th>
-                                            <th class="w-20">Jumlah</th>
-                                            <th>Signa</th>
-                                            <th class="w-8 ds-c">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($dataDaftarPoliRJ['eresep'] ?? [] as $key => $eresep)
-                                            <tr class="border-b group" x-data>
-                                                <td class="w-24 whitespace-nowrap">
-                                                    {{ $eresep['jenisKeterangan'] }}
-                                                </td>
-                                                <td>{{ $eresep['productName'] }}</td>
-                                                <td class="w-20">
-                                                    <x-text-input placeholder="Jml" :disabled="$isFormLocked"
-                                                        id="eresep-rj-qty-{{ $key }}"
-                                                        wire:model="dataDaftarPoliRJ.eresep.{{ $key }}.qty"
-                                                        x-ref="qty{{ $key }}"
-                                                        x-on:keydown.enter.prevent="$refs.signaX{{ $key }}.focus()" />
-                                                </td>
-                                                <td>
-                                                    <div class="flex items-center gap-1">
-                                                        <div class="w-16 shrink-0">
-                                                            <x-text-input placeholder="Signa1" :disabled="$isFormLocked"
-                                                                wire:model="dataDaftarPoliRJ.eresep.{{ $key }}.signaX"
-                                                                x-ref="signaX{{ $key }}"
-                                                                x-on:keydown.enter.prevent="$refs.signaHari{{ $key }}.focus()" />
-                                                        </div>
-                                                        <span class="text-sm text-gray-500 shrink-0">dd</span>
-                                                        <div class="w-16 shrink-0">
-                                                            <x-text-input placeholder="Signa2" :disabled="$isFormLocked"
-                                                                wire:model="dataDaftarPoliRJ.eresep.{{ $key }}.signaHari"
-                                                                x-ref="signaHari{{ $key }}"
-                                                                x-on:keydown.enter.prevent="document.getElementById('eresep-rj-catatan-{{ $key }}')?.focus()" />
-                                                        </div>
-                                                        <div class="flex-1">
-                                                            <x-catatan-signa-combobox
-                                                                wireModel="dataDaftarPoliRJ.eresep.{{ $key }}.catatanKhusus"
-                                                                :options="$signaCatatanOptions"
-                                                                :disabled="$isFormLocked"
-                                                                inputId="eresep-rj-catatan-{{ $key }}"
-                                                                placeholder="Catatan Khusus"
-                                                                :maxlength="255"
-                                                                enterAction="$wire.updateProduct(
-                                                                    '{{ $eresep['rjObatDtl'] }}',
-                                                                    $wire.dataDaftarPoliRJ.eresep[{{ $key }}].qty,
-                                                                    $wire.dataDaftarPoliRJ.eresep[{{ $key }}].signaX,
-                                                                    $wire.dataDaftarPoliRJ.eresep[{{ $key }}].signaHari,
-                                                                    $wire.dataDaftarPoliRJ.eresep[{{ $key }}].catatanKhusus
-                                                                );
-                                                                $nextTick(() => document.getElementById('eresep-rj-qty-{{ $key }}')?.focus())" />
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td class="ds-c w-8">
-                                                    @can('eresep.tulis')
-                                                        <x-hapus-button wire:click.prevent="removeProduct('{{ $eresep['rjObatDtl'] }}')"
-                                                            confirm="Hapus obat ini?" :disabled="$isFormLocked" title="Hapus obat" />
-                                                    @endcan
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                <div class="mt-4 overflow-x-auto border bg-canvas rounded-2xl border-hairline dark:border-gray-700">
+                    <table class="ds-table ds-table-entri [&_th+th]:border-l [&_td+td]:border-l [&_th+th]:border-hairline [&_td+td]:border-hairline">
+                        {{-- Judul kolom disamakan dengan daftar pasien (Pelayanan RJ), lebih besar dari bawaan ds-table --}}
+                        <thead class="[&_th]:!text-sm [&_th]:!font-bold [&_th]:!tracking-wide">
+                            <tr>
+                                <th class="ds-c">Obat</th>
+                                <th class="w-24 ds-c">Jumlah</th>
+                                <th class="ds-c">Signa</th>
+                                <th class="w-16 ds-c">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($eresep ?? [] as $key => $eresep)
+                                <tr wire:key="eresep-rj-non-racikan-{{ $key }}" x-data>
+                                    <td class="ds-td-strong">{{ $eresep['productName'] }}</td>
+                                    <td>
+                                        <x-text-input placeholder="Jml" :disabled="$isFormLocked"
+                                            id="eresep-rj-qty-{{ $key }}"
+                                            wire:model="eresep.{{ $key }}.qty"
+                                            x-ref="qty{{ $key }}"
+                                            x-on:keydown.enter.prevent="$refs.signaX{{ $key }}.focus()" />
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center gap-1">
+                                            <div class="w-16 shrink-0">
+                                                <x-text-input placeholder="Signa1" :disabled="$isFormLocked"
+                                                    wire:model="eresep.{{ $key }}.signaX"
+                                                    x-ref="signaX{{ $key }}"
+                                                    x-on:keydown.enter.prevent="$refs.signaHari{{ $key }}.focus()" />
+                                            </div>
+                                            <span class="text-sm text-muted shrink-0">dd</span>
+                                            <div class="w-16 shrink-0">
+                                                <x-text-input placeholder="Signa2" :disabled="$isFormLocked"
+                                                    wire:model="eresep.{{ $key }}.signaHari"
+                                                    x-ref="signaHari{{ $key }}"
+                                                    x-on:keydown.enter.prevent="document.getElementById('eresep-rj-catatan-{{ $key }}')?.focus()" />
+                                            </div>
+                                            <div class="flex-1 text-base">
+                                                <x-catatan-signa-combobox
+                                                    wireModel="eresep.{{ $key }}.catatanKhusus"
+                                                    :options="$signaCatatanOptions"
+                                                    :disabled="$isFormLocked"
+                                                    inputId="eresep-rj-catatan-{{ $key }}"
+                                                    placeholder="Catatan Khusus"
+                                                    :maxlength="100"
+                                                    enterAction="$wire.updateProduct(
+                                                        '{{ $eresep['rjObatDtl'] }}',
+                                                        $wire.eresep[{{ $key }}].qty,
+                                                        $wire.eresep[{{ $key }}].signaX,
+                                                        $wire.eresep[{{ $key }}].signaHari,
+                                                        $wire.eresep[{{ $key }}].catatanKhusus
+                                                    );
+                                                    $nextTick(() => document.getElementById('eresep-rj-qty-{{ $key }}')?.focus())" />
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="ds-c">
+                                        @can('eresep.tulis')
+                                            <x-hapus-button wire:click.prevent="removeProduct('{{ $eresep['rjObatDtl'] }}')" :disabled="$isFormLocked" confirm="Hapus obat ini?" title="Hapus obat" />
+                                        @endcan
+                                    </td>
+                                </tr>
+                            @empty
+                                <x-baris-kosong :kolom="4" :rapat="true" pesan="Belum ada obat" />
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
 
             </div>{{-- end wire:key wrapper --}}
