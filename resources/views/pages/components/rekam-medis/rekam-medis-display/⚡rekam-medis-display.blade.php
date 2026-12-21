@@ -138,7 +138,8 @@ new class extends Component {
 
                         $maxDtl++;
 
-                        $productPrice = DB::table('skmst_products')->where('product_id', $item['productId'])->value('sales_price') ?? 0;
+                        $produk = DB::table('skmst_products')->where('product_id', $item['productId'])->first(['sales_price', 'takar']);
+                        $productPrice = $produk->sales_price ?? 0;
 
                         DB::table('sktxn_rjobats')->insert([
                             'rjobat_dtl' => $maxDtl,
@@ -148,7 +149,7 @@ new class extends Component {
                             'price' => $productPrice,
                             'rj_carapakai' => $item['signaX'],
                             'rj_kapsul' => $item['signaHari'],
-                            'rj_takar' => 'Tablet',
+                            'rj_takar' => ($produk->takar ?? null) ?: 'Tablet',
                             'catatan_khusus' => $item['catatanKhusus'],
                             'rj_ket' => $item['catatanKhusus'],
                             'exp_date' => DB::raw("to_date('{$to['rjDate']}','dd/mm/yyyy hh24:mi:ss')+30"),
@@ -183,6 +184,7 @@ new class extends Component {
                         DB::table('sktxn_rjobatracikans')->insert([
                             'rjobat_dtl' => $maxDtlRacikan,
                             'rj_no' => $this->rjNoRefCopyTo,
+                            'product_id' => ($item['productId'] ?? null) ?: null,
                             'product_name' => $item['productName'],
                             'sedia' => $item['sedia'],
                             'dosis' => $item['dosis'] ?? '',
@@ -190,7 +192,7 @@ new class extends Component {
                             'catatan' => $item['catatan'],
                             'catatan_khusus' => $item['catatanKhusus'],
                             'no_racikan' => $item['noRacikan'],
-                            'rj_takar' => 'Tablet',
+                            'rj_takar' => ($item['takar'] ?? '') ?: null,
                             'exp_date' => DB::raw("to_date('{$to['rjDate']}','dd/mm/yyyy hh24:mi:ss')+30"),
                             'etiket_status' => 1,
                         ]);
@@ -200,23 +202,8 @@ new class extends Component {
                     }
                 }
 
-                // ── BUILD TEKS TERAPI ─────────────────────────────────────────────
-                $eresepText = collect($to['eresep'] ?? [])
-                    ->map(function ($item) {
-                        $catatan = $item['catatanKhusus'] ? " ({$item['catatanKhusus']})" : '';
-                        return "R/ {$item['productName']} | No. {$item['qty']} | S {$item['signaX']}dd{$item['signaHari']}{$catatan}";
-                    })
-                    ->implode(PHP_EOL);
-
-                $eresepRacikanText = collect($to['eresepRacikan'] ?? [])
-                    ->filter(fn($item) => isset($item['jenisKeterangan']))
-                    ->map(function ($item) {
-                        $jmlRacikan = $item['qty'] ? "Jml Racikan {$item['qty']} | {$item['catatan']} | S {$item['catatanKhusus']}" . PHP_EOL : '';
-                        return "{$item['noRacikan']}/ {$item['productName']} - " . ($item['dosis'] ?? '') . PHP_EOL . $jmlRacikan;
-                    })
-                    ->implode('');
-
-                $to['perencanaan']['terapi']['terapi'] = $eresepText . PHP_EOL . $eresepRacikanText;
+                // Terapi: hanya baris resep yang diganti; ketikan dokter dipertahankan
+                $to['perencanaan']['terapi']['terapi'] = \App\Support\EresepTerapi::gabung($to['perencanaan']['terapi']['terapi'] ?? '', $to);
 
                 $this->updateJsonRJ($this->rjNoRefCopyTo, $to);
             });
