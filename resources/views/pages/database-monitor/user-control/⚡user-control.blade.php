@@ -55,7 +55,7 @@ new class extends Component {
     {
         $searchKeyword = trim($this->searchKeyword);
 
-        $query = DB::table('users as u')->select('u.id', 'u.myuser_code', 'u.myuser_name', 'u.email', 'u.myuser_sip', 'u.myuser_ttd_image', 'u.kasir_id', DB::raw("TO_CHAR(u.created_at, 'dd/mm/yyyy HH24:MI:SS') as created_at"))->orderBy('u.myuser_name', 'asc');
+        $query = DB::table('users as u')->select('u.id', 'u.myuser_code', 'u.myuser_name', 'u.email', 'u.myuser_sip', 'u.myuser_ihs', 'u.myuser_ttd_image', 'u.kasir_id', DB::raw("TO_CHAR(u.created_at, 'dd/mm/yyyy HH24:MI:SS') as created_at"))->orderBy('u.myuser_name', 'asc');
 
         if ($this->filterRole !== '') {
             $query->whereIn('u.id', function ($sub) {
@@ -333,6 +333,9 @@ new class extends Component {
                                         <div>{{ $row->email ?? '-' }}</div>
                                         @if ($row->myuser_sip)
                                             <div class="text-xs text-gray-500">SIP: {{ $row->myuser_sip }}</div>
+                                        @endif
+                                        @if (filled($row->myuser_ihs))
+                                            <div class="text-xs text-gray-500">IHS: {{ $row->myuser_ihs }}</div>
                                         @endif
                                     </td>
 
