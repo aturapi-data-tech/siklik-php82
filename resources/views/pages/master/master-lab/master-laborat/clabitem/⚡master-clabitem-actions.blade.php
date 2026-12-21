@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 use App\Support\KategoriNilaiRujukanLab;
+use App\Support\Terminologi\D01SpecimenJenisLab;
+use Illuminate\Validation\Rule;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 
 new class extends Component {
@@ -57,6 +59,7 @@ new class extends Component {
         'unit_convert'   => '',
         'loinc_code'     => '',
         'loinc_display'  => '',
+        'spesimen_kode'  => '', // SNOMED jenis spesimen SATUSEHAT; kosong = darah
         'nilai_kritis'   => 'N',
         'status'         => '',
     ];
@@ -138,6 +141,7 @@ new class extends Component {
             'unit_convert'   => (string) ($row->unit_convert ?? ''),
             'loinc_code'     => (string) ($row->loinc_code ?? ''),
             'loinc_display'  => (string) ($row->loinc_display ?? ''),
+            'spesimen_kode'  => (string) ($row->spesimen_kode ?? ''),
             'nilai_kritis'   => (string) ($row->nilai_kritis ?? 'N'),
             'status'         => (string) ($row->status ?? ''),
         ];
@@ -301,7 +305,7 @@ new class extends Component {
             str_starts_with($kunci, 'kategoriList'), $kunci === 'teksRujukanKategori' => 'nilai-rujukan',
             (bool) preg_match('/\.(unit_desc|lowhigh_status|normal_[mf]|low_limit_|high_limit_|unit_convert)/', $kunci) => 'nilai-rujukan',
             (bool) preg_match('/\.(price|status|hidden_status|product_id|dosage|item_seq)$/', $kunci) => 'tarif',
-            (bool) preg_match('/\.(item_code|loinc_)/', $kunci) => 'mapping',
+            (bool) preg_match('/\.(item_code|loinc_|spesimen_kode)/', $kunci) => 'mapping',
             default => 'pemeriksaan',
         };
     }
@@ -375,6 +379,7 @@ new class extends Component {
                 'formClabitem.unit_convert'   => 'nullable|numeric',
                 'formClabitem.loinc_code'     => 'nullable|string|max:20',
                 'formClabitem.loinc_display'  => 'nullable|string|max:200',
+                'formClabitem.spesimen_kode'  => ['nullable', Rule::in(array_keys(D01SpecimenJenisLab::pilihanList()))],
                 'formClabitem.status'         => 'nullable|string|max:10',
             ],
             [
@@ -433,6 +438,8 @@ new class extends Component {
             'unit_convert'   => $this->formClabitem['unit_convert'] !== '' ? (float) $this->formClabitem['unit_convert'] : null,
             'loinc_code'     => $this->formClabitem['loinc_code'] ?: null,
             'loinc_display'  => $this->formClabitem['loinc_display'] ?: null,
+            'spesimen_kode'  => $this->formClabitem['spesimen_kode'] ?: null,
+            'spesimen_display' => $this->formClabitem['spesimen_kode'] ? D01SpecimenJenisLab::jenis($this->formClabitem['spesimen_kode'])['display'] : null,
             'status'         => $this->formClabitem['status'] ?: null,
         ];
 
@@ -585,7 +592,7 @@ new class extends Component {
             'normal_f' => '', 'lowhigh_status' => '', 'hidden_status' => '',
             'low_limit_m' => '', 'high_limit_m' => '', 'low_limit_f' => '', 'high_limit_f' => '',
             'low_limit_k' => '', 'high_limit_k' => '', 'unit_convert' => '',
-            'loinc_code' => '', 'loinc_display' => '', 'nilai_kritis' => 'N', 'status' => '',
+            'loinc_code' => '', 'loinc_display' => '', 'spesimen_kode' => '', 'nilai_kritis' => 'N', 'status' => '',
         ];
         $this->kategoriList = [];
         $this->teksRujukanKategori = '';
@@ -982,6 +989,21 @@ new class extends Component {
                                 wire:key="lov-loinc-{{ $renderVersions['modal'] ?? 0 }}"
                             />
                             <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Cari kode LOINC dari database lokal atau FHIR server. Dipakai untuk kirim ke Satu Sehat</p>
+                        </div>
+
+                        <div class="sm:col-span-3">
+                            <x-input-label value="Jenis Spesimen (SATUSEHAT)" />
+                            <div class="mt-1 max-w-md">
+                                <x-select-input wire:model="formClabitem.spesimen_kode" :error="$errors->has('formClabitem.spesimen_kode')">
+                                    <option value="">— Belum dipilih (dikirim sebagai Darah) —</option>
+                                    @foreach (D01SpecimenJenisLab::pilihanList() as $kode => $label)
+                                        <option value="{{ $kode }}">{{ $label }}</option>
+                                    @endforeach
+                                </x-select-input>
+                            </div>
+                            <x-input-error :messages="$errors->get('formClabitem.spesimen_kode')" class="mt-1" />
+                            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Jenis sampel pemeriksaan ini untuk
+                                Specimen SATUSEHAT (mis. Urinalisa = Urin, Plano Test = Urin, BTA = Sputum).</p>
                         </div>
                     </div>
                 </x-border-form>
