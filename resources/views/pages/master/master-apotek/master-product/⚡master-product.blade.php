@@ -16,12 +16,15 @@ new class extends Component {
     public string $statusFilter  = 'all';
     public string $catFilter     = '';
     public string $suppFilter    = '';
+    /** '' = semua · '-' = takar belum diisi · selain itu nilai Takar. */
+    public string $takarFilter   = '';
 
     public function updatedSearchKeyword(): void { $this->resetPage(); }
     public function updatedItemsPerPage(): void  { $this->resetPage(); }
     public function updatedStatusFilter(): void  { $this->resetPage(); }
     public function updatedCatFilter(): void     { $this->resetPage(); }
     public function updatedSuppFilter(): void    { $this->resetPage(); }
+    public function updatedTakarFilter(): void   { $this->resetPage(); }
 
     // Reset filter (dipanggil tombol Reset di x-toolbar-refresh-reset).
     public function resetFilters(): void
@@ -30,6 +33,7 @@ new class extends Component {
         $this->statusFilter  = 'all';
         $this->catFilter     = '';
         $this->suppFilter    = '';
+        $this->takarFilter   = '';
         $this->resetPage();
     }
 
@@ -102,7 +106,7 @@ new class extends Component {
         $kolomList = [
             'p.product_id', 'p.product_name', 'p.product_type', 'p.product_rak',
             'p.cost_price', 'p.sales_price', 'p.margin_persen',
-            'p.qty_box', 'p.limit_stock', 'p.active_status',
+            'p.qty_box', 'p.limit_stock', 'p.active_status', 'p.takar',
             'c.cat_desc', 'u.uom_desc', 's.supp_name',
         ];
 
@@ -130,6 +134,9 @@ new class extends Component {
         if ($this->statusFilter === 'inactive') $q->where('p.active_status', '0');
         if ($this->catFilter !== '')            $q->where('p.cat_id', $this->catFilter);
         if ($this->suppFilter !== '')           $q->where('p.supp_id', $this->suppFilter);
+
+        if ($this->takarFilter === '-')         $q->whereNull('p.takar');
+        elseif ($this->takarFilter !== '')      $q->where('p.takar', $this->takarFilter);
 
         return $q->paginate($this->itemsPerPage);
     }
@@ -170,6 +177,15 @@ new class extends Component {
                                     @endforeach
                                 </x-select-input>
                             </div>
+                            <div class="lg:w-44">
+                                <x-select-input wire:model.live="takarFilter">
+                                    <option value="">Semua Takar</option>
+                                    <option value="-">Takar belum diisi</option>
+                                    @foreach (\App\Support\Options\TakarObatOptions::daftar() as $opsiTakar)
+                                        <option value="{{ $opsiTakar }}">{{ $opsiTakar }}</option>
+                                    @endforeach
+                                </x-select-input>
+                            </div>
                             <div class="lg:w-32">
                                 <x-select-input wire:model.live="statusFilter">
                                     <option value="all">Semua Status</option>
@@ -203,7 +219,7 @@ new class extends Component {
                             <tr>
                                 <th>ID</th>
                                 <th>PRODUK</th>
-                                <th>KATEGORI / UOM</th>
+                                <th>KATEGORI / UOM / TAKAR</th>
                                 <th class="text-right">HPP</th>
                                 <th class="text-right">JUAL</th>
                                 <th class="text-right">MARGIN%</th>
@@ -239,6 +255,11 @@ new class extends Component {
                                     <td class="text-xs">
                                         <div>{{ $row->cat_desc ?? '-' }}</div>
                                         <div class="text-gray-500">{{ $row->uom_desc ?? '-' }}</div>
+                                        @if (filled($row->takar))
+                                            <div class="text-gray-500">Takar: {{ $row->takar }}</div>
+                                        @else
+                                            <div class="text-amber-700 dark:text-amber-400" title="Dianggap Tablet di e-resep">Takar belum diisi</div>
+                                        @endif
                                     </td>
                                     <td class="ds-td-token text-right">
                                         {{ number_format((float) ($row->cost_price ?? 0), 0, ',', '.') }}
