@@ -2,24 +2,30 @@
 
 namespace App\Support\Terminologi;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 5. Obat → Medication.code (KFA, sys-ids.kemkes.go.id/kfa)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : e-resep non-racikan (EresepJson::lembar) · skmst_products.product_id_satusehat
+// │               → daftar obat ber-KFA + signa + waktu lembar
+// │ Dipakai oleh: langkah medication-request RJ/UGD/RI (Kirim/*), langkah medication-dispense RI (Kirim/Ri),
+// │               coding-anamnesa-rj|ugd|ri, RiwayatPengobatan, E03MedicationRequestItem
+// │ Catatan     : JSON e-resep tak menyimpan KFA — selalu lookup master lewat productId
+// └─────────────────────────────────────────────────────────────────────────
+
 use App\Support\EresepJson;
-use App\Support\KolomSatuSehat;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Obat NON-RACIKAN e-resep yang siap dikirim ke SATUSEHAT, sudah ber-kode KFA.
  *
  * JSON e-resep tidak menyimpan kode KFA sama sekali — yang ada `productId`. Kodenya
- * diambil dari master obat (`skmst_products.product_id_satusehat`). Sender lama membaca
- * key `kfaCode` yang TAK PERNAH ADA di JSON, sehingga 0 item terkirim sambil melapor
- * "berhasil" — itu yang dicegah di sini.
+ * diambil dari master obat (`skmst_products.product_id_satusehat`). Sebelum helper ini
+ * ada, MedicationRequest & MedicationDispense masing-masing punya salinan logika ini,
+ * dan salinan RJ/UGD sempat membaca key `kfaCode` yang tak pernah ada di JSON sehingga
+ * 0 item terkirim sambil melapor "berhasil".
  *
  * Urutan keluarannya PENTING: dipakai membangun ulang pasangan resep→penyerahan untuk
- * kunjungan yang dikirim sebelum peta item dicatat (lihat [[E03MedicationRequestItem]]).
- *
- * Kolom KFA ditambahkan lewat SQL manual (`database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 2)`),
- * jadi bisa saja belum ada saat kode ini berjalan — dijaga [[KolomSatuSehat]], dan
- * seluruh item dilaporkan sebagai "tanpa KFA", bukan melempar ORA-00904.
+ * kunjungan yang dikirim sebelum peta item dicatat (lihat E03MedicationRequestItem).
  *
  * Untuk racikan, lihat [[E02MedicationCompoundKfa]].
  */
@@ -29,7 +35,7 @@ class E01MedicationKfa
      * @param  int|null  $obatTanpaKfa  diisi jumlah item yang dilewati (productId kosong
      *                                  atau master belum punya KFA) — WAJIB dilaporkan
      *                                  pemanggil, jangan dibuang diam-diam.
-     * @return array<int, array{code:string, display:string, productId:string, qty:int}>
+     * @return array<int, array{code:string, display:string, productId:string, qty:int, takar:string, signa:string, resepDate:?string, taskIdPelayanan:array}>
      */
     public static function nonRacikanList(array $data, ?int &$obatTanpaKfa = null): array
     {
@@ -45,8 +51,11 @@ class E01MedicationKfa
                 }
                 $itemList[] = [
                     'productId' => $productId,
-                    'productName' => trim((string) ($obat['productName'] ?? '')),
+                    'productName' => (string) ($obat['productName'] ?? ''),
                     'qty' => (int) ($obat['qty'] ?? 1) ?: 1,
+                    'signa' => self::signa($obat),
+                    'resepDate' => $lembar['resepDate'],
+                    'taskIdPelayanan' => $lembar['taskIdPelayanan'],
                 ];
             }
         }
@@ -55,32 +64,30 @@ class E01MedicationKfa
             return [];
         }
 
-        // Kolom KFA belum dibuat → semua item dihitung "tanpa KFA". Jangan query
-        // kolomnya: Oracle membalas ORA-00904 dan kartu mati sebelum sempat melapor.
-        if (!KolomSatuSehat::produkPunyaKfa()) {
-            $obatTanpaKfa += count($itemList);
-
-            return [];
-        }
-
-        $petaKfa = DB::table('skmst_products')
+        $kfaMap = DB::table('skmst_products')
             ->whereIn('product_id', array_values(array_unique(array_column($itemList, 'productId'))))
-            ->get(['product_id', KolomSatuSehat::PRODUK_KFA_KODE, KolomSatuSehat::PRODUK_KFA_NAMA])
+            ->get(['product_id', 'product_id_satusehat', 'product_name_satusehat', 'takar'])
             ->keyBy('product_id');
 
         $obatKfaList = [];
         foreach ($itemList as $obat) {
-            $master = $petaKfa->get($obat['productId']);
-            $kodeKfa = trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_KODE} ?? ''));
-            if ($kodeKfa === '') {
+            $master = $kfaMap->get($obat['productId']);
+            $kfaCode = trim((string) ($master->product_id_satusehat ?? ''));
+            if ($kfaCode === '') {
                 $obatTanpaKfa++;
                 continue;
             }
             $obatKfaList[] = [
-                'code' => $kodeKfa,
-                'display' => trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_NAMA} ?? '')) ?: $obat['productName'],
+                'code' => $kfaCode,
+                'display' => trim((string) ($master->product_name_satusehat ?? '')) ?: $obat['productName'],
                 'productId' => $obat['productId'],
                 'qty' => $obat['qty'],
+                // Bentuk obat & satuan jumlah: E05MedicationFormTakar.
+                'takar' => trim((string) ($master->takar ?? '')),
+                'signa' => $obat['signa'],
+                // RI: waktu per lembar resep (tulis/telaah/serah); RJ/UGD null/[] — pemanggil pakai waktu kunjungan
+                'resepDate' => $obat['resepDate'],
+                'taskIdPelayanan' => $obat['taskIdPelayanan'],
             ];
         }
 
@@ -88,20 +95,34 @@ class E01MedicationKfa
     }
 
     /**
-     * KFA satu obat master (dipilih lewat LOV obat) — dipakai Riwayat Pengobatan di layar Coding
-     * SATUSEHAT (port sirus). null = master belum punya KFA / kolom KFA belum dibuat (pemanggil menolak).
+     * Teks aturan pakai satu item e-resep — konvensi cetak repo (rakitSigna di cetak RM RI):
+     * signaText bila ada, selain itu "signaX x signaHari"; catatan khusus ditempel. '' bila kosong.
+     * Dikirim apa adanya sebagai dosageInstruction.text — arti angka TIDAK ditafsirkan ke timing.
+     */
+    public static function signa(array $obat): string
+    {
+        $signa = trim((string) ($obat['signaText'] ?? ''));
+        if ($signa === '') {
+            $signaX = trim((string) ($obat['signaX'] ?? ''));
+            $signaHari = trim((string) ($obat['signaHari'] ?? ''));
+            $signa = $signaX !== '' || $signaHari !== '' ? trim($signaX . ' x ' . $signaHari) : '';
+        }
+        $catatan = trim((string) ($obat['catatanKhusus'] ?? ''));
+
+        return trim($signa . ($signa !== '' && $catatan !== '' ? ' — ' : '') . $catatan);
+    }
+
+    /**
+     * KFA satu obat master (dipilih lewat LOV obat) — dipakai Riwayat Pengobatan & Alergi Obat
+     * di layar Coding SATUSEHAT. null = master belum punya KFA (pemanggil wajib menolak).
      *
      * @return array{kfaCode: string, kfaDisplay: string}|null
      */
     public static function kfaProduk(string $productId): ?array
     {
-        if (!KolomSatuSehat::produkPunyaKfa()) {
-            return null;
-        }
-        $master = DB::table('skmst_products')->where('product_id', $productId)
-            ->first([KolomSatuSehat::PRODUK_KFA_KODE, KolomSatuSehat::PRODUK_KFA_NAMA]);
-        $kode = trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_KODE} ?? ''));
+        $master = DB::table('skmst_products')->where('product_id', $productId)->first(['product_id_satusehat', 'product_name_satusehat']);
+        $kode = trim((string) ($master->product_id_satusehat ?? ''));
 
-        return $kode !== '' ? ['kfaCode' => $kode, 'kfaDisplay' => trim((string) ($master->{KolomSatuSehat::PRODUK_KFA_NAMA} ?? ''))] : null;
+        return $kode !== '' ? ['kfaCode' => $kode, 'kfaDisplay' => trim((string) ($master->product_name_satusehat ?? ''))] : null;
     }
 }

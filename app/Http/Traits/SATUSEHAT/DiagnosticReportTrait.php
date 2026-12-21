@@ -2,6 +2,18 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 4. Penunjang → DiagnosticReport (LOINC, laporan hasil lab/radiologi)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : hasil lab/radiologi + id Observation/Specimen/ServiceRequest yang sudah terkirim
+// │               → createDiagnosticReport() → POST DiagnosticReport
+// │ Menunjuk ke : Patient (subject) · Encounter (encounter) · Observation (result)
+// │               · ServiceRequest (basedOn) · Specimen (specimen) · performer (referensi dari pemanggil)
+// │ Urutan kirim: PALING AKHIR rantai penunjang: ServiceRequest → Specimen → Observation → ini
+// │ Dipakai oleh: langkah lab RJ/UGD/RI (Kirim/*), langkah radiologi
+// │ Catatan     : radiologi: `result` wajib (10385); `issued` wajib dari data, bukan jam sekarang
+// └─────────────────────────────────────────────────────────────────────────
+
 trait DiagnosticReportTrait
 {
     use SatuSehatTrait;
@@ -89,6 +101,11 @@ trait DiagnosticReportTrait
         }
 
         // Conclusion Code (optional)
+        // Kesimpulan teks (opsional, aditif) — Playbook RJ 10.5/11.6.
+        if (filled($data['conclusion'] ?? null)) {
+            $payload['conclusion'] = $data['conclusion'];
+        }
+
         if (!empty($data['conclusionCode']) && is_array($data['conclusionCode'])) {
             $payload['conclusionCode'] = $data['conclusionCode'];
         }

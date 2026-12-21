@@ -77,6 +77,12 @@ class PenanggungJawabPenunjang
         return null;
     }
 
+    /** Dokter penanggung jawab satu paket lab: dr_id yang tercatat di paketnya, lalu config pj_lab_dr_id. */
+    public static function dokterPaketLab(string $nomorPaket): ?object
+    {
+        return self::dokter(self::UNIT_LABORATORIUM, (string) (DB::table('sktxn_checkuphdrs')->where('checkup_no', $nomorPaket)->value('dr_id') ?? ''));
+    }
+
     /**
      * Referensi FHIR Practitioner untuk dipakai sebagai ServiceRequest.performer.
      *

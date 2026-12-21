@@ -2,6 +2,17 @@
 
 namespace App\Support\Terminologi;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 2. Encounter → Encounter.hospitalization.dischargeDisposition
+// │               (HL7 discharge-disposition; RI: SNOMED dari status pulang)
+// │ Jalur       : RJ
+// │ Arah data   : perencanaan.tindakLanjut (RJ/UGD) · perencanaan.tindakLanjut.tindakLanjutKode (RI)
+// │               · transfer kasir RJ→UGD → cara keluar saat PUT finished
+// │ Dipakai oleh: langkah encounter RJ/UGD/RI (Kirim/*), langkah resume-medis RI (Kirim/Ri),
+// │               coding-perencanaan-rj|ugd|ri, rm-perencanaan-ri, daftar-ri, resume/ringkasan pulang RI
+// │ Catatan     : OPTIONS = sumber tunggal status pulang RI; LEGACY_FIX menambal kode lama salah arti
+// └─────────────────────────────────────────────────────────────────────────
+
 /**
  * Tindak Lanjut Rawat Jalan siklik (`perencanaan.tindakLanjut.tindakLanjut`, kode "Status Pulang
  * RJ" BPJS PCare) → `Encounter.hospitalization.dischargeDisposition` SATUSEHAT.

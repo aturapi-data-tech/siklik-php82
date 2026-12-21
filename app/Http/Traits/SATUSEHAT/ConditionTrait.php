@@ -3,6 +3,21 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 3. Klinis → Condition (diagnosis ICD-10, keluhan, riwayat, kondisi pulang)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : diagnosis[] / anamnesa / perencanaan JSON EMR (dirakit kartu pemanggil)
+// │               → createFinalDiagnosis(), createChiefComplaint(), createKondisiPulang(), …
+// │               → POST Condition (GET/PUT untuk cari ulang & ubah status)
+// │ Menunjuk ke : Patient (subject) · Encounter (encounter) · Practitioner (recorder)
+// │               · ClinicalImpression (stage.assessment, diagnosis akhir)
+// │ Urutan kirim: sesudah Encounter; diagnosis WAJIB ada sebelum Encounter finished (10457)
+// │ Dipakai oleh: langkah condition RJ/UGD/RI (Kirim/*), langkah chief-complaint,
+// │               langkah riwayat-penyakit, langkah kondisi-pulang, rj|langkah keluhan-penyerta RI (Kirim/Ri)
+// │ Terminologi : C08ConditionIcd10Im (kode IM dicegah), C09ConditionKondisiPulang
+// │ Catatan     : duplikat (20002) dicari ulang lewat findExistingConditionId()
+// └─────────────────────────────────────────────────────────────────────────
+
 use Carbon\Carbon;
 
 trait ConditionTrait
@@ -72,12 +87,13 @@ trait ConditionTrait
                     'display' => 'Confirmed',
                 ]],
             ],
+            // 'kategori' => 'chief-complaint' (opt-in, dipakai RJ) = kategori kemkes Keluhan Utama —
+            // disamakan dgn alur Rawat Jalan apikesehatan.com (Playbook RJ bab 3a). Tanpa itu tetap
+            // problem-list-item supaya pengiriman UGD/RI yang memakai method ini tidak berubah diam-diam.
             'category'           => [[
-                'coding' => [[
-                    'system'  => 'http://terminology.hl7.org/CodeSystem/condition-category',
-                    'code'    => 'problem-list-item',
-                    'display' => 'Problem List Item',
-                ]],
+                'coding' => [($data['kategori'] ?? '') === 'chief-complaint'
+                    ? ['system' => 'http://terminology.kemkes.go.id', 'code' => 'chief-complaint', 'display' => 'Chief Complaint']
+                    : ['system' => 'http://terminology.hl7.org/CodeSystem/condition-category', 'code' => 'problem-list-item', 'display' => 'Problem List Item']],
             ]],
             'code'               => [
                 'coding' => [[
@@ -95,6 +111,14 @@ trait ConditionTrait
 
         if (!empty($data['onsetDate'])) {
             $payload['onsetDateTime'] = $data['onsetDate'];
+        }
+
+        // Opsional (dipakai RJ): pencatat & catatan anamnesis (teks keluhan dari EMR).
+        if (!empty($data['recorderId'])) {
+            $payload['recorder'] = ['reference' => 'Practitioner/' . $data['recorderId']];
+        }
+        if (filled($data['note'] ?? null)) {
+            $payload['note'] = [['text' => $data['note']]];
         }
 
         // Optional severity
@@ -352,32 +376,6 @@ trait ConditionTrait
 
 
     /**
-     * Mencari Conditions berdasarkan pasien dan kategori
-     *
-     * @param string $patientId
-     * @param string $category  // 'problem-list-item' atau 'encounter-diagnosis'
-     * @return array
-     */
-    public function searchConditionsByPatient(string $patientId, string $category = 'problem-list-item'): array
-    {
-        $endpoint = "Condition?subject=Patient/{$patientId}";
-        $endpoint .= '&category=' . urlencode('http://terminology.hl7.org/CodeSystem/condition-category|' . $category);
-        return $this->makeRequest('get', $endpoint);
-    }
-
-    /**
-     * Mencari Conditions berdasarkan encounter
-     *
-     * @param string $encounterId
-     * @return array
-     */
-    public function searchConditionsByEncounter(string $encounterId): array
-    {
-        $endpoint = "Condition?encounter=Encounter/{$encounterId}";
-        return $this->makeRequest('get', $endpoint);
-    }
-
-    /**
      * Riwayat penyakit pribadi (Playbook RJ bab 3d) — satu Condition per kode SNOMED.
      * Disamakan dengan alur Rawat Jalan apikesehatan.com: category kemkes `previous-condition`;
      *   jenis 'sekarang' → clinicalStatus active   + onsetPeriod.start (tanggal mulai diderita)
@@ -442,6 +440,7 @@ trait ConditionTrait
         return $this->makeRequest('post', 'Condition', $payload);
     }
 
+
     /**
      * Kondisi Saat Meninggalkan Fasyankes (Playbook RJ bab 25) — Condition problem-list-item,
      * clinicalStatus active, kode SNOMED dari App\Support\Terminologi\C09ConditionKondisiPulang.
@@ -488,6 +487,33 @@ trait ConditionTrait
         }
 
         return $this->makeRequest('post', 'Condition', $payload);
+    }
+
+
+    /**
+     * Mencari Conditions berdasarkan pasien dan kategori
+     *
+     * @param string $patientId
+     * @param string $category  // 'problem-list-item' atau 'encounter-diagnosis'
+     * @return array
+     */
+    public function searchConditionsByPatient(string $patientId, string $category = 'problem-list-item'): array
+    {
+        $endpoint = "Condition?subject=Patient/{$patientId}";
+        $endpoint .= '&category=' . urlencode('http://terminology.hl7.org/CodeSystem/condition-category|' . $category);
+        return $this->makeRequest('get', $endpoint);
+    }
+
+    /**
+     * Mencari Conditions berdasarkan encounter
+     *
+     * @param string $encounterId
+     * @return array
+     */
+    public function searchConditionsByEncounter(string $encounterId): array
+    {
+        $endpoint = "Condition?encounter=Encounter/{$encounterId}";
+        return $this->makeRequest('get', $endpoint);
     }
 
     /**

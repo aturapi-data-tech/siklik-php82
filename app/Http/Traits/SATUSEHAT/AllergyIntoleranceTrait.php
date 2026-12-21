@@ -2,6 +2,16 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 3. Klinis → AllergyIntolerance (SNOMED alergen / 716186003 tidak ada alergi)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : node JSON alergi kunjungan (dirakit langkah AllergyRj)
+// │               → createAllergyIntolerance() → POST AllergyIntolerance
+// │ Menunjuk ke : Patient (patient) · Encounter (encounter) · Practitioner (recorder)
+// │ Urutan kirim: sesudah Encounter
+// │ Dipakai oleh: langkah allergy RJ/UGD/RI (Kirim/*)
+// │ Catatan     : category WAJIB (10075), juga untuk "tidak ada alergi"
+// └─────────────────────────────────────────────────────────────────────────
 
 trait AllergyIntoleranceTrait
 {
@@ -43,13 +53,15 @@ trait AllergyIntoleranceTrait
                     "code"   => "confirmed"
                 ]]
             ],
+            // 'codeSystem' opsional: KFA untuk alergi OBAT (RJ, disamakan dgn alur apikesehatan.com
+            // bab 3c); default SNOMED — UGD/RI yang tak mengirimnya tidak berubah.
             "code"               => [
                 "coding" => [[
-                    "system"  => "http://snomed.info/sct",
+                    "system"  => $data['codeSystem'] ?? "http://snomed.info/sct",
                     "code"    => $data['code'],
                     "display" => $data['display']
                 ]],
-                "text"   => $data['display']
+                "text"   => $data['text'] ?? $data['display']
             ],
             "patient"            => [
                 "reference" => "Patient/{$data['patientId']}"
@@ -66,22 +78,21 @@ trait AllergyIntoleranceTrait
             "note"               => [["text" => $data['note']  ?? '']],
         ];
 
-        // category WAJIB tanpa perkecualian — SATUSEHAT menolak tanpanya:
-        //   "Element not found: AllergyIntolerance.category (RuleNumber: 10075)".
-        // Pemanggil yang menentukan kategorinya (food / environment / medication);
-        // 'medication' hanya nilai jatuhan supaya payload tetap sah.
-        $payload['category'] = [$data['category'] ?? 'medication'];
-
-        // type & criticality SENGAJA opsional — kirim null untuk MENGHILANGKANNYA.
-        // Wajib dihilangkan untuk pernyataan "tidak ada alergi" (mis. SNOMED 716186003):
-        // keduanya atribut alergi yang ADA. Dulu ketiganya di-HARDCODE
-        // ('allergy'/'medication'/'low') sehingga setiap kiriman "tidak ada alergi"
-        // membawa klaim yang tak pernah dibuat siapa pun — dan criticality='low'
-        // untuk pasien yang justru TIDAK punya alergi sama sekali.
-        if (!array_key_exists('type', $data) || $data['type'] !== null) {
+        // type/category/criticality SENGAJA opsional — kirim null utk MENGHILANGKANNYA.
+        // Wajib dihilangkan untuk pernyataan "no known allergy" (mis. SNOMED 716186003):
+        // ketiganya atribut alergi yang ADA. category='medication' bersama 716186003 malah
+        // kontradiktif — "tidak ada alergi obat" punya kode sendiri (409137002). Pola ini
+        // mengikuti contoh "no known allergies" (code + clinicalStatus + verificationStatus
+        // saja, tanpa category/criticality/reaction).
+        // Dulu ketiganya di-HARDCODE ('allergy'/'medication'/'low') sehingga setiap kiriman
+        // "tidak ada alergi" membawa klaim kategori yang tak pernah dibuat siapa pun.
+        if (array_key_exists('type', $data) ? $data['type'] !== null : true) {
             $payload['type'] = $data['type'] ?? 'allergy';
         }
-        if (!array_key_exists('criticality', $data) || $data['criticality'] !== null) {
+        if (array_key_exists('category', $data) ? $data['category'] !== null : true) {
+            $payload['category'] = [$data['category'] ?? 'medication'];
+        }
+        if (array_key_exists('criticality', $data) ? $data['criticality'] !== null : true) {
             $payload['criticality'] = $data['criticality'] ?? 'low';
         }
 

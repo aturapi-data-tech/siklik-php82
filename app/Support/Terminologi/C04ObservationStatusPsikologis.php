@@ -2,6 +2,15 @@
 
 namespace App\Support\Terminologi;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 3. Klinis → Observation.valueCodeableConcept (LOINC 8693-4 + SNOMED, kategori survey)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : anamnesa.statusPsikologis (RJ/UGD) · status emosional Pengkajian Awal (RI)
+// │               → satu Observation per status yang dicentang
+// │ Dipakai oleh: langkah status-psikologis RJ/UGD/RI (Kirim/*), coding-anamnesa-rj|ugd|ri,
+// │               KelengkapanEmr
+// └─────────────────────────────────────────────────────────────────────────
+
 /**
  * Status Psikologis anamnesa RJ (anamnesa.statusPsikologis, toggle "1") → SNOMED, untuk
  * Pemeriksaan Fungsional (Playbook RJ bab 5): Observation category `survey`, code LOINC 8693-4

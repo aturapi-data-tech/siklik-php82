@@ -2,6 +2,18 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 7. Dokumen → Composition (Resume Medis)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : node JSON `satusehat` kunjungan (id resource yang sudah terkirim)
+// │               → buildComposition() / createComposition() → POST Composition
+// │ Menunjuk ke : Patient (subject) · Practitioner (author, attester) · Organization
+// │               (custodian) · Encounter (encounter) · resource kunjungan (section.entry)
+// │ Urutan kirim: PALING AKHIR, sesudah Encounter `finished`
+// │ Dipakai oleh: langkah resume-medis RJ/UGD/RI (Kirim/*)
+// │ Terminologi : G01CompositionResumeMedis (susunan section per jalur)
+// └─────────────────────────────────────────────────────────────────────────
+
 use Carbon\Carbon;
 use App\Support\Terminologi\G01CompositionResumeMedis;
 

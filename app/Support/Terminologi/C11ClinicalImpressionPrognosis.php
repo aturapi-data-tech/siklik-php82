@@ -2,6 +2,14 @@
 
 namespace App\Support\Terminologi;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 3. Klinis → ClinicalImpression.prognosisCodeableConcept (SNOMED; code 20481000)
+// │ Jalur       : RJ
+// │ Arah data   : perencanaan.prognosis.prognosis → kode SNOMED prognosis
+// │ Dipakai oleh: langkah prognosis RJ/RI (Kirim/*), rm-perencanaan-rj|ri (pilihan EMR),
+// │               coding-perencanaan-rj|ri
+// └─────────────────────────────────────────────────────────────────────────
+
 use Illuminate\Support\Facades\DB;
 
 /**

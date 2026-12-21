@@ -2,10 +2,20 @@
 
 namespace App\Support\Terminologi;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 3. Klinis → AllergyIntolerance.code + category (SNOMED)
+// │ Jalur       : RJ
+// │ Arah data   : anamnesa.alergi (RJ/UGD) · alergi Pengkajian Dokter (RI)
+// │               → "tidak ada alergi" 716186003 atau kategori FHIR alergen
+// │ Dipakai oleh: langkah allergy RJ/UGD/RI (Kirim/*), coding-anamnesa-rj|ugd|ri,
+// │               rm-anamnesa-ugd, rm-pengkajian-dokter-ri, gizi-ri, cetak rekam medis RJ/UGD
+// │ Catatan     : default "tidak ada alergi" = keputusan user 2026-07-15 (lihat docblock)
+// └─────────────────────────────────────────────────────────────────────────
+
 /**
  * Kode SNOMED alergi untuk anamnesa RJ (AllergyIntolerance SATUSEHAT).
  *
- * Diport dari sirus-php82 (app/Support/Terminologi/C10AllergyIntoleranceSnomed.php, commit b5049d88 →
+ * Diport dari sirus-php82 (app/Support/Terminologi/AlergiSnomed.php, commit b5049d88 →
  * a39c587c → 7a18501c). Semua kode diverifikasi sirus lewat terminology server
  * tx.fhir.org (CodeSystem/$lookup) — jangan menambah/mengubah dari hafalan.
  *
@@ -168,7 +178,7 @@ class C10AllergyIntoleranceSnomed
      * Apakah TEKS alergi berbunyi "tidak ada"? Hanya untuk keterangan di layar —
      * tidak boleh dipakai memutuskan isi payload.
      *
-     * Masih dipakai kartu ⚡kirim-allergy untuk record LAMA yang belum pernah dibuka
+     * Masih dipakai langkah AllergyRj untuk record LAMA yang belum pernah dibuka
      * ulang di anamnesa (teks "tidak ada" tapi snomedCode kosong): kartu menjelaskan
      * sebab penolakannya di muka, bukan mengarang kodenya.
      */
