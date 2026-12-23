@@ -20,6 +20,7 @@ use App\Services\SatuSehat\Kirim\KeadaanKartu;
 use App\Services\SatuSehat\Kirim\KonteksKirim;
 use App\Services\SatuSehat\Kirim\PrasyaratBelumTerkirim;
 use App\Services\SatuSehat\Kirim\LangkahKirim;
+use App\Support\DiagnosaKunjungan;
 
 /** Impresi klinik RJ: satu ClinicalImpression berisi ringkasan diagnosa. Sudah ada id → tidak dikirim lagi. */
 class ClinicalImpressionRj extends LangkahKirim
@@ -43,17 +44,20 @@ class ClinicalImpressionRj extends LangkahKirim
         return 'Impresi klinik (ringkasan diagnosa).';
     }
 
+    /** Ber-sidik (kirimSatuResourceBerSidik): isi EMR berubah sesudah terkirim → kartu kuning "Kirim Update" → PUT. */
+    protected function bisaPeriksaPerubahan(): bool
+    {
+        return true;
+    }
+
     public function keyMilik(): array
     {
-        return ['clinicalImpressionId'];
+        return ['clinicalImpressionId', 'clinicalImpressionSidik'];
     }
 
     public function kirim(KonteksKirim $konteks): HasilKirim
     {
         $encounterId = (string) $konteks->satuSehat('encounterId', '') ?: throw PrasyaratBelumTerkirim::encounter();
-        if (!empty($konteks->satuSehat('clinicalImpressionId'))) {
-            return HasilKirim::sudahTerkirim('Impresi klinik sudah pernah dikirim.');
-        }
 
         $dataKunjunganRj = $konteks->dataKunjungan;
         $ihsPasien = $this->sumberDataRj->ihsPasien($dataKunjunganRj) ?: throw new \DomainException('Patient IHS Number kosong.');
@@ -65,7 +69,7 @@ class ClinicalImpressionRj extends LangkahKirim
         }
         $waktuKunjungan = $this->sumberDataRj->tanggal((string) ($dataKunjunganRj['rjDate'] ?? ''), 'Tanggal kunjungan')->toIso8601String();
 
-        $responsClinicalImpression = $this->createClinicalImpression([
+        $statusKirimImpresiKlinik = $this->kirimSatuResourceBerSidik((string) $konteks->satuSehat('clinicalImpressionId', ''), $konteks->satuSehat('clinicalImpressionSidik'), [
             'patientId'   => $ihsPasien,
             'encounterId' => $encounterId,
             'assessorId'  => $ihsDokter,
@@ -75,13 +79,11 @@ class ClinicalImpressionRj extends LangkahKirim
             // Playbook RJ 12: tanggal = waktu kunjungan (bukan jam klik), problem = keluhan utama.
             'date'        => $waktuKunjungan,
             'problemIds'  => array_filter([$konteks->satuSehat('chiefComplaintId')]),
-        ]);
-        $clinicalImpressionId = (string) ($responsClinicalImpression['id'] ?? '')
-            ?: throw new \RuntimeException('Impresi klinik gagal: respons tanpa id.');
+        ],
+            fn(array $payloadImpresiKlinik) => $this->createClinicalImpression($payloadImpresiKlinik),
+            fn(string $idImpresiKlinik, string $sidikImpresiKlinik) => $konteks->simpan(['clinicalImpressionId' => $idImpresiKlinik, 'clinicalImpressionSidik' => $sidikImpresiKlinik]));
 
-        $konteks->simpan(['clinicalImpressionId' => $clinicalImpressionId]);
-
-        return HasilKirim::sukses('Impresi klinik berhasil dikirim.');
+        return $this->hasilKirimSatuResource($statusKirimImpresiKlinik, 'Impresi klinik');
     }
 
     public function teksPratinjauKosong(): string
@@ -92,12 +94,8 @@ class ClinicalImpressionRj extends LangkahKirim
     public function pratinjau(KonteksKirim $konteks): array
     {
         $pratinjauClinicalImpressionList = [];
-        foreach ($konteks->dataKunjungan['diagnosis'] ?? [] as $urutanDiagnosa => $diagnosa) {
-            $kodeIcd10 = $diagnosa['icdX'] ?? ($diagnosa['diagId'] ?? '');
-            if (empty($kodeIcd10)) {
-                continue;
-            }
-            $pratinjauClinicalImpressionList[] = ['label' => 'Diagnosa ' . ($urutanDiagnosa + 1), 'nilai' => $kodeIcd10, 'ket' => $diagnosa['diagDesc'] ?? ''];
+        foreach (DiagnosaKunjungan::daftarIcd10UrutPrimer($konteks->dataKunjungan) as $urutanDiagnosa => $diagnosaIcd10Rj) {
+            $pratinjauClinicalImpressionList[] = ['label' => 'Diagnosa ' . ($urutanDiagnosa + 1) . ($diagnosaIcd10Rj['diagnosaPrimer'] ? ' (primer)' : ''), 'nilai' => $diagnosaIcd10Rj['kodeIcd10'], 'ket' => $diagnosaIcd10Rj['namaDiagnosa']];
         }
 
         return $pratinjauClinicalImpressionList;
@@ -118,14 +116,7 @@ class ClinicalImpressionRj extends LangkahKirim
     /** "Kesimpulan klinis: kode - deskripsi; …" dari diagnosis[]; '' bila belum ada diagnosa. */
     private function ringkasanDiagnosa(array $dataDaftarPoliRJ): string
     {
-        $bagianRingkasanDiagnosaList = [];
-        foreach ($dataDaftarPoliRJ['diagnosis'] ?? [] as $diagnosa) {
-            $kodeIcd10 = $diagnosa['icdX'] ?? ($diagnosa['diagId'] ?? '');
-            $deskripsi = $diagnosa['diagDesc'] ?? '';
-            if ($kodeIcd10 !== '' || $deskripsi !== '') {
-                $bagianRingkasanDiagnosaList[] = trim("{$kodeIcd10} - {$deskripsi}", ' -');
-            }
-        }
+        $bagianRingkasanDiagnosaList = DiagnosaKunjungan::teksKodeNamaIcd10(DiagnosaKunjungan::daftarIcd10UrutPrimer($dataDaftarPoliRJ));
 
         return $bagianRingkasanDiagnosaList ? 'Kesimpulan klinis: ' . implode('; ', $bagianRingkasanDiagnosaList) : '';
     }

@@ -29,6 +29,27 @@ terdaftar di `DaftarLangkahKirim::RJ`. Jangan membuat kartu/komponen kirim sendi
 - TaskId 99 menahan semua langkah dan membatalkan Encounter.
 - Pemicu otomatis hanya di `AntreanSatuSehat::PEMICU_RJ`; gagal menaruh → toast `PESAN_TAK_MASUK_ANTREAN`, jangan menggagalkan simpan.
 
+### 0b. Sidik & koreksi sesudah terkirim (port dari sirus 23–24/12/2026)
+
+- **Sidik** (`sidik()` = sha1 isi yang DIKIRIM ke builder) ada di semua langkah; isi berubah → kartu kuning, kirim →
+  **PUT ke id lama** (`perbaruiLewat`, `kirimSatuResourceBerSidik`). Key sidik wajib masuk `keyMilik()`.
+- **Item tanpa sidik** (terkirim sebelum fitur): `LangkahKirim::samakanItemTanpaSidik()` — kiriman MANUAL (kartu,
+  Kirim Semua, Bridging SATUSEHAT → `MesinKirim::jalankan(..., kirimManual: true)`) PUT isi EMR sekarang sekali lalu
+  mencatat sidik; antrean otomatis membiarkannya TANPA mencatat patokan. Kartu menampilkan catatan abu-abu
+  "N item terkirim sebelum ada sidik — tekan Kirim…". Panggilan baru `jalankan()` dari layar petugas WAJIB `kirimManual: true`.
+- **Diagnosa** (`SidikDiagnosaTrait`, sumber `App\Support\DiagnosaKunjungan` = JSON `diagnosis`, primer dulu): kode
+  berubah/urutan berubah → PUT; dihapus/diganti di EMR → kirim manual membuat Condition lama `entered-in-error` dan
+  menyusun ulang `Encounter.diagnosis` (antrean tidak membatalkan).
+- **Encounter awal** (`SidikEncounterAwalTrait`, `encounterIsianAwal`): dokter/poli/jam datang/masuk ruang berubah
+  sesudah terkirim → kartu kuning → Kirim manual GET + PUT (period.start TIDAK dibekukan — staging menerima).
+- **Encounter selesai** (`SidikEncounterSelesaiTrait`, `encounterSelesaiSidik`): jam selesai (`jamSelesaiLayanan`) /
+  cara keluar dikoreksi sesudah finished → GET, `EncounterTrait::koreksiSelesaiEncounter`, PUT.
+- **Lab/Radiologi**: mode periksa menghitung paket yang akan dikirim/dikoreksi tanpa HTTP (kartu kuning).
+- **Keluhan utama** ikut pemicu TTD Dokter hanya bila SNOMED-nya sudah terpasang (Coding) → TTD ulang = update.
+- **Cek di SATUSEHAT** (tombol di sebelah Kirim Semua): `Cek\RiwayatKunjunganSatuSehat` — GET Encounter + pencarian
+  `?encounter=` per resource; AllergyIntolerance & MedicationDispense dicari per pasien lalu disaring (PROD menolak
+  `?encounter=`/`?context=`). Nama lokasi dari `skmst_polis.poli_uuid`. Komponen `pages::transaksi.satu-sehat.cek-satu-sehat`.
+
 ## 1. Verifikasi sumber data ke DATA NYATA, jangan percaya kode lama
 
 Empat kartu pernah membaca key yang **tak pernah ada** di JSON EMR dan gagal SENYAP —

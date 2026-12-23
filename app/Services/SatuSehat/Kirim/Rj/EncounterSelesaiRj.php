@@ -9,6 +9,7 @@ namespace App\Services\SatuSehat\Kirim\Rj;
 // │               (cara keluar) · satusehat.conditionIds / chiefComplaintId (diagnosis)
 // │ Urutan kirim: sesudah Condition (Rule 10457), sebelum resume medis
 // │ Dipakai oleh: kartu umum (kartu penutup modal), Finish Harian — MANUAL, sengaja tidak dipicu antrean.
+// │ Sidik       : encounterSelesaiSidik (jam selesai + cara keluar) — dikoreksi sesudah finished → GET, perbaiki, PUT.
 // │ Catatan     : DITAHAN selama rujukan RBKP belum terbit (BPJS membuat ServiceRequest atas Encounter ini).
 // └─────────────────────────────────────────────────────────────────────────
 
@@ -16,12 +17,15 @@ use App\Services\SatuSehat\HasilKirim;
 use App\Services\SatuSehat\Kirim\KeadaanKartu;
 use App\Services\SatuSehat\Kirim\KonteksKirim;
 use App\Support\Pcare\EmrPcare;
+use App\Services\SatuSehat\Kirim\SidikEncounterSelesaiTrait;
 use App\Support\Terminologi\B01EncounterNovelty;
 use App\Support\Terminologi\B02EncounterDischargeDisposition;
 
 /** Selesaikan Encounter RJ. Turunan EncounterRj: memakai kunci, key, dan kirimMasukRuang yang sama. */
 class EncounterSelesaiRj extends EncounterRj
 {
+    use SidikEncounterSelesaiTrait;
+
     public function nama(): string
     {
         return 'encounter-selesai';
@@ -44,7 +48,15 @@ class EncounterSelesaiRj extends EncounterRj
             throw new \DomainException('Encounter belum dibuat.');
         }
         if ($konteks->satuSehat('encounterFinished')) {
-            return HasilKirim::sudahTerkirim('Encounter sudah finished.');
+            // Sudah finished: jam selesai / cara keluar yang dikoreksi di EMR dikirim ulang (sidik).
+            $waktuSelesaiTerkini = (string) $this->sumberDataRj->jamSelesaiLayanan($konteks->dataKunjungan)['waktu'];
+            if ($waktuSelesaiTerkini === '') {
+                return HasilKirim::sudahTerkirim('Encounter sudah finished.');
+            }
+
+            return $this->perbaruiEncounterSelesai($konteks, $encounterId, $waktuSelesaiTerkini,
+                $this->sumberDataRj->tanggal($waktuSelesaiTerkini, 'Jam selesai layanan')->toIso8601String(),
+                B02EncounterDischargeDisposition::dariKunjungan($konteks->dataKunjungan));
         }
         // Encounter.diagnosis wajib (Rule 10457) — tolak lebih dulu, jangan kirim lalu pasti ditolak.
         $conditionIdList = $konteks->satuSehat('conditionIds', []);
@@ -79,7 +91,8 @@ class EncounterSelesaiRj extends EncounterRj
         }
         $statusPasienBaruLama = $konteks->satuSehat('statusPasienBaruLama') ?? B01EncounterNovelty::rawatJalan($dataKunjunganRj);
         $this->makeRequest('put', "Encounter/{$encounterId}", $this->pasangStatusPasienBaruLama($encounter, $statusPasienBaruLama));
-        $konteks->simpan(['encounterFinished' => true, 'statusPasienBaruLama' => $statusPasienBaruLama]);
+        $konteks->simpan(['encounterFinished' => true, 'statusPasienBaruLama' => $statusPasienBaruLama,
+            'encounterSelesaiSidik' => $this->sidikIsianSelesai($jamSelesai['waktu'], $caraKeluar)]);
 
         if ($caraKeluar === null) {
             return HasilKirim::peringatan('Encounter finished, tapi TANPA cara keluar: Tindak Lanjut di Perencanaan belum diisi.');

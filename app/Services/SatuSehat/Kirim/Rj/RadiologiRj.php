@@ -66,6 +66,12 @@ class RadiologiRj extends LangkahKirim
         return 'Permintaan dan hasil bacaan radiologi.';
     }
 
+    /** Ber-sidik per order (koreksi bacaan/dokter = PUT); kartu kuning menghitung order yang akan dikirim/dikoreksi. */
+    protected function bisaPeriksaPerubahan(): bool
+    {
+        return true;
+    }
+
     public function keyMilik(): array
     {
         return [...self::KEY_ID_LIST, 'radKirim'];
@@ -127,6 +133,16 @@ class RadiologiRj extends LangkahKirim
         $takTerpetakan = 0;       // record lama yang id-nya tak ketemu saat dipulihkan
         $dikoreksi = 0;           // order terkirim yang bacaannya / dokternya berubah → PUT
         $dibatalkan = 0;          // order terhapus yang laporannya dicabut dari SATUSEHAT putaran ini
+        // Mode periksa perubahan (kartu kuning): order yang AKAN dikirim/dikoreksi/dibatalkan hanya dihitung, tanpa HTTP.
+        $jumlahOrderBaruPeriksa = 0;
+        $jumlahOrderBerubahPeriksa = 0;
+        if ($this->modePeriksaPerubahan && $pulihkan) {
+            throw new \RuntimeException('Indeks kirim radiologi lama perlu dipulihkan lewat SATUSEHAT — tidak bisa diperiksa tanpa HTTP.');
+        }
+        if ($this->modePeriksaPerubahan) {
+            $jumlahOrderBerubahPeriksa += count($orderBatalList);
+            $orderBatalList = [];
+        }
 
         try {
             // 0) Pembatalan: DR & Observation → entered-in-error, SR → revoked.
@@ -192,10 +208,14 @@ class RadiologiRj extends LangkahKirim
                 // KOREKSI: sidik isi bacaan saat terakhir dikirim. Order lengkap yang sidiknya sama → dilewati;
                 // order lama tanpa sidik → sidiknya dicatat sebagai patokan, TANPA PUT.
                 $sidikSekarang = $this->sidik($this->isiSidikOrder($orderRadiologi));
-                $sidikLama = $indeksKirimRadiologi[$kunciOrder]['sidik'] ?? null;
-                if ($this->orderTuntas($indeksKirimRadiologi, $kunciOrder, $bagianWajib) && ($sidikLama === null || $sidikLama === $sidikSekarang)) {
+                $sidikOrderRadiologiTerkirim = $indeksKirimRadiologi[$kunciOrder]['sidik'] ?? null;
+                if ($this->orderTuntas($indeksKirimRadiologi, $kunciOrder, $bagianWajib) && ($sidikOrderRadiologiTerkirim === null || $sidikOrderRadiologiTerkirim === $sidikSekarang)) {
                     $indeksKirimRadiologi[$kunciOrder]['sidik'] = $sidikSekarang;
                     $jumlahTuntas++;
+                    continue;
+                }
+                if ($this->modePeriksaPerubahan) {
+                    filled($this->idKirim($indeksKirimRadiologi, $kunciOrder, 'sr')) ? $jumlahOrderBerubahPeriksa++ : $jumlahOrderBaruPeriksa++;
                     continue;
                 }
                 $orderDikoreksi = false;
@@ -285,7 +305,7 @@ class RadiologiRj extends LangkahKirim
                         $this->catatKirim($indeksKirimRadiologi, $kunciOrder, 'dr', $diagnosticReport['id']);
                         $indeksKirimRadiologi[$kunciOrder]['sidik'] = $sidikSekarang;
                     }
-                } elseif ($sidikLama !== null && $sidikLama !== $sidikSekarang) {
+                } elseif ($sidikOrderRadiologiTerkirim !== null && $sidikOrderRadiologiTerkirim !== $sidikSekarang) {
                     // Bacaan / LOINC / dokter radiolog berubah sesudah terkirim → PUT ke id yang sama, status 'corrected'.
                     $observationId = $this->idKirim($indeksKirimRadiologi, $kunciOrder, 'obs');
                     if (!empty($observationId)) {
@@ -296,7 +316,7 @@ class RadiologiRj extends LangkahKirim
                     $indeksKirimRadiologi[$kunciOrder]['sidik'] = $sidikSekarang;
                     $indeksKirimRadiologi[$kunciOrder]['dikoreksi'] = now()->format('d/m/Y H:i:s');
                     $orderDikoreksi = true;
-                } elseif ($sidikLama === null) {
+                } elseif ($sidikOrderRadiologiTerkirim === null) {
                     $indeksKirimRadiologi[$kunciOrder]['sidik'] = $sidikSekarang;   // record lama: patokan, tanpa PUT
                 }
 
@@ -314,6 +334,10 @@ class RadiologiRj extends LangkahKirim
             } catch (\Throwable) {
             }
             throw $exception;
+        }
+
+        if ($this->modePeriksaPerubahan) {
+            $this->laporPemeriksaan($jumlahOrderBaruPeriksa, $jumlahOrderBerubahPeriksa);
         }
 
         // Selalu disimpan (indeks juga) — record lama tak perlu dipulihkan lagi.

@@ -344,15 +344,15 @@ new class extends Component {
      */
     public function kodeBarisEmr(string $jenis, string $id): void
     {
-        $baris = collect($this->koding[$jenis]['daftarEmr'] ?? [])->firstWhere('id', $id);
-        if (!$baris) {
+        $riwayatEmr = collect($this->koding[$jenis]['daftarEmr'] ?? [])->firstWhere('id', $id);
+        if (!$riwayatEmr) {
             return;
         }
-        $penyakit = (string) ($baris['penyakit'] ?? '');
+        $penyakit = (string) ($riwayatEmr['penyakit'] ?? '');
         if ($jenis === 'keluarga') {
             $this->resetFormKeluarga();
-            $this->formKeluarga = [...$this->formKeluarga, 'hubungan' => (string) ($baris['hubungan'] ?? ''),
-                'keterangan' => trim($penyakit . (filled($baris['keterangan'] ?? null) ? ', ' . $baris['keterangan'] : '')),
+            $this->formKeluarga = [...$this->formKeluarga, 'hubungan' => (string) ($riwayatEmr['hubungan'] ?? ''),
+                'keterangan' => trim($penyakit . (filled($riwayatEmr['keterangan'] ?? null) ? ', ' . $riwayatEmr['keterangan'] : '')),
                 'idEmr' => $id, 'penyakitEmr' => $penyakit];
             $this->incrementVersion('lov-coding-riwayat-keluarga');
             return;
@@ -363,7 +363,7 @@ new class extends Component {
         $this->resetFormRiwayat($jenis);
         $sekarang = $jenis === RiwayatPenyakitPribadi::JENIS_SEKARANG;
         $this->formRiwayat[$jenis] = [...$this->formRiwayat[$jenis],
-            ...($sekarang ? ['tglMulai' => (string) ($baris['tglMulai'] ?? '')] : ['usiaTahun' => (string) ($baris['usiaTahun'] ?? '')]),
+            ...($sekarang ? ['tglMulai' => (string) ($riwayatEmr['tglMulai'] ?? '')] : ['usiaTahun' => (string) ($riwayatEmr['usiaTahun'] ?? '')]),
             'idEmr' => $id, 'penyakitEmr' => $penyakit];
         $this->incrementVersion($sekarang ? 'lov-coding-riwayat-sekarang' : 'lov-coding-riwayat-dahulu');
     }

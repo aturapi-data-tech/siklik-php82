@@ -64,7 +64,7 @@ bukan gagal. Rencana Tindak Lanjut berangkat bila **Tanggal Kontrol** diisi di E
 
 | Langkah | Catatan |
 |---|---|
-| **1 Encounter** | Wajib pertama; waktu mulai = jam pendaftaran, dibekukan di SATUSEHAT begitu terkirim |
+| **1 Encounter** | Wajib pertama; waktu mulai = jam pendaftaran. Dokter/poli/jam dikoreksi sesudah terkirim → kartu kuning, tekan Kirim |
 | **2 Condition** | Wajib sebelum Encounter diselesaikan (SATUSEHAT mensyaratkan diagnosa) |
 | **Medication Request / Dispense** | Hanya obat ber-KFA; Dispense menunggu resep terkirim |
 | **Telaah Resep** | Apoteker yang TTD wajib punya IHS (User Control → NIK → Ambil IHS) |
@@ -85,6 +85,15 @@ ada tombol **Hentikan** (langkah yang sudah berangkat tidak dibatalkan).
 ditekan sendiri sesudah semua langkah benar.
 
 Kartu berlabel **Perlu update** = isi EMR berubah sesudah terkirim; tekan **Kirim** untuk memperbarui (bukan menggandakan).
+Berlaku juga untuk diagnosa yang dihapus/diganti (diagnosa lama dibatalkan di SATUSEHAT) dan jam selesai / cara keluar
+yang dikoreksi sesudah **Selesaikan Encounter**.
+
+Catatan abu-abu **"N item terkirim sebelum ada sidik"** = data lama yang dikirim sebelum fitur pembanding ada; isinya di
+SATUSEHAT tidak diketahui. Tekan **Kirim** sekali supaya disamakan dengan EMR.
+
+**Cek di SATUSEHAT** (sebelah Kirim Semua) membuka isi yang benar-benar tersimpan di SATUSEHAT untuk kunjungan ini —
+tanda vital, keluhan, diagnosa, obat, dan lainnya — untuk memastikan kiriman / pembaruan sudah sampai. Hanya membaca,
+tidak mengirim apa pun; ikon ⟳ memuat ulang, ikon `</>` menampilkan detail teknis (jam, status, waktu diperbarui, id).
 
 ---
 

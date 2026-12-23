@@ -25,7 +25,7 @@ new class extends Component {
     public ?string $rjNo = null;
 
     /** [['label', 'isi', 'kode'], ...] siap tampil. */
-    public array $baris = [];
+    public array $isiPerencanaanList = [];
 
     public function mount(?string $rjNo = null): void
     {
@@ -43,7 +43,7 @@ new class extends Component {
         $kondisiPulang = trim((string) ($perencanaan['kondisiPulang']['kondisiPulang'] ?? ''));
         $kodeKondisiPulang = C09ConditionKondisiPulang::kode($kondisiPulang);
 
-        $this->baris = [
+        $this->isiPerencanaanList = [
             ['label' => 'Terapi', 'isi' => (string) ($perencanaan['terapi']['terapi'] ?? ''), 'kode' => null],
             ['label' => 'Tindak Lanjut',
              'isi' => trim(($namaTindakLanjut !== '' && $namaTindakLanjut !== $kdStatusPulang ? $namaTindakLanjut : '')
@@ -67,8 +67,8 @@ new class extends Component {
 
 <x-border-form title="Perencanaan">
     <div class="space-y-2.5">
-        @foreach ($baris as $item)
-            <x-satu-sehat.baris-baca :label="$item['label']" :isi="$item['isi']" :kode="$item['kode']" />
+        @foreach ($isiPerencanaanList as $isiPerencanaan)
+            <x-satu-sehat.baris-baca :label="$isiPerencanaan['label']" :isi="$isiPerencanaan['isi']" :kode="$isiPerencanaan['kode']" />
         @endforeach
         <p class="text-xs text-muted dark:text-gray-400">Prognosis & Kondisi Saat Pulang dipilih dokter di EMR Perencanaan.</p>
     </div>

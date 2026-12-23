@@ -216,6 +216,9 @@ new class extends Component {
 
                 {{-- KIRIM SEMUA — menjalankan seluruh langkah berurutan, satu per putaran. --}}
                 <div class="flex flex-wrap items-center justify-end gap-2 px-6 py-2 border-b border-hairline dark:border-gray-700">
+                    {{-- Cek di SATUSEHAT: baca isi yang tersimpan di SATUSEHAT untuk kunjungan ini (GET saja). --}}
+                    <livewire:pages::transaksi.satu-sehat.cek-satu-sehat jalur="RJ" :noKunjungan="$rjNo"
+                        wire:key="cek-satusehat-rj-{{ $rjNo ?? 'none' }}" />
                     @if (!empty($antrianKirim) || $langkahAktif !== '')
                         {{-- Spinner dirender apa adanya, TIDAK lewat wire:loading: tiap langkah
                              dijalankan oleh komponen ANAK, jadi wadah ini sendiri tidak sedang
@@ -282,7 +285,7 @@ new class extends Component {
 
                             {{-- Resume medis dikirim SESUDAH encounter finished (playbook Bab 28),
                                  jadi kartunya di bawah kartu penutup di atas. --}}
-                            <livewire:pages::transaksi.satu-sehat.kartu-kirim jalur="RJ" langkah="resume-medis" nomorUrut="15" :noKunjungan="$rjNo"
+                            <livewire:pages::transaksi.satu-sehat.kartu-kirim jalur="RJ" langkah="resume-medis" nomorUrut="25" :noKunjungan="$rjNo"
                                 wire:key="ss-resume-medis-rj-{{ $rjNo ?? 'none' }}" />
                         </div>
                     </div>

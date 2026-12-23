@@ -129,7 +129,8 @@ new class extends Component {
             return;
         }
 
-        $hasilKirim = app(MesinKirim::class)->jalankan($jalur, $langkahKirim, (string) $noKunjungan);
+        // Kirim dari monitoring = kiriman petugas (manual): boleh membatalkan diagnosa & menyamakan item tanpa sidik.
+        $hasilKirim = app(MesinKirim::class)->jalankan($jalur, $langkahKirim, (string) $noKunjungan, kirimManual: true);
         $judulLangkah = DaftarLangkahKirim::buat($jalur, $langkahKirim)->judul();
         $this->dispatch('toast', type: $hasilKirim->tipe, message: "{$jalur} {$noKunjungan} · {$judulLangkah}: {$hasilKirim->pesan}");
     }

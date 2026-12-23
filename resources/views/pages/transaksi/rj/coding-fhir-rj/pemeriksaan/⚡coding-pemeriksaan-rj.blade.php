@@ -21,7 +21,7 @@ new class extends Component {
     public ?string $rjNo = null;
 
     /** [['label', 'isi', 'kode'], ...] siap tampil. */
-    public array $baris = [];
+    public array $isianPemeriksaanList = [];
 
     public function mount(?string $rjNo = null): void
     {
@@ -34,7 +34,7 @@ new class extends Component {
         // Sama dengan kirim-observation: empty() — nilai 0/"0" dianggap kosong.
         $adaTekananDarah = !empty($tandaVital['sistolik']) && !empty($tandaVital['distolik']);
 
-        $baris = [
+        $isianPemeriksaanList = [
             ['label' => 'Keadaan Umum', 'isi' => (string) ($tandaVital['keadaanUmum'] ?? ''), 'kode' => 'tidak dikirim ke Satu Sehat'],
             ['label' => 'Tekanan Darah',
              'isi' => $adaTekananDarah ? $tandaVital['sistolik'] . ' / ' . $tandaVital['distolik'] . ' mmHg' : '',
@@ -44,7 +44,7 @@ new class extends Component {
 
         foreach (C01ObservationTandaVital::VITAL_TUNGGAL as $kunci => $peta) {
             $ada = !empty($tandaVital[$kunci]);
-            $baris[] = [
+            $isianPemeriksaanList[] = [
                 'label' => $peta['label'],
                 'isi' => $ada ? trim((string) $tandaVital[$kunci]) . ' ' . $peta['satuanTampil'] : '',
                 'kode' => 'LOINC ' . $peta['loinc'] . ' · ' . $peta['display'] . ($ada ? '' : ' — kosong, tidak dikirim'),
@@ -54,7 +54,7 @@ new class extends Component {
         $kesadaran = trim((string) ($tandaVital['tingkatKesadaran'] ?? ''));
         $observasiKesadaran = C03ObservationNyeriKesadaran::kesadaran($kesadaran)[0] ?? null;
         $nilaiKesadaran = $observasiKesadaran['valueCodeableConcept'] ?? [];
-        $baris[] = [
+        $isianPemeriksaanList[] = [
             'label' => 'Tingkat Kesadaran',
             'isi' => $kesadaran !== '' ? C03ObservationNyeriKesadaran::labelKesadaran($kesadaran) . ' (kode BPJS ' . $kesadaran . ')' : '',
             'kode' => $observasiKesadaran === null
@@ -63,15 +63,15 @@ new class extends Component {
                     . (isset($nilaiKesadaran['code']) ? ' · nilai SNOMED ' . $nilaiKesadaran['code'] . ' ' . $nilaiKesadaran['display'] : ' · nilai dikirim sebagai teks (belum ada kode SNOMED)'),
         ];
 
-        $this->baris = $baris;
+        $this->isianPemeriksaanList = $isianPemeriksaanList;
     }
 };
 ?>
 
 <x-border-form title="Tanda Vital & Kesadaran">
     <div class="space-y-2.5">
-        @foreach ($baris as $item)
-            <x-satu-sehat.baris-baca :label="$item['label']" :isi="$item['isi']" :kode="$item['kode']" />
+        @foreach ($isianPemeriksaanList as $isianPemeriksaan)
+            <x-satu-sehat.baris-baca :label="$isianPemeriksaan['label']" :isi="$isianPemeriksaan['isi']" :kode="$isianPemeriksaan['kode']" />
         @endforeach
         <p class="text-xs text-muted dark:text-gray-400">Nilai diisi perawat/dokter di EMR Pemeriksaan; kodenya otomatis.</p>
     </div>

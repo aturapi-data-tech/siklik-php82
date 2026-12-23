@@ -79,6 +79,8 @@ final class AntreanSatuSehat
             'procedure', 'clinical-impression', 'prognosis', 'rencana-rawat', 'rencana-tindak-lanjut', 'kondisi-pulang', 'medication-request',
             // "Tidak ada alergi" (716186003) tidak butuh Coding — jangan menunggu Simpan Coding yang belum tentu terjadi.
             'allergy',
+            // Hanya bila SNOMED-nya sudah terpasang (Coding): buka kunci → keluhan diubah → TTD ulang = update (PUT).
+            'chief-complaint',
         ],
         // Kode SNOMED/KFA baru terpasang lewat layar Coding — keluhan/riwayat/alergi menunggu ini.
         'simpan-coding' => [
@@ -164,6 +166,8 @@ final class AntreanSatuSehat
             // Di TTD Dokter alergi hanya ditaruh bila sudah bisa dikirim tanpa Coding. "Ya" tanpa alergen tetap
             // ditaruh saat Simpan Coding — di sana penolakannya (alergen belum diisi) memang perlu terlihat.
             'allergy' => $pemicu !== 'ttd-dokter' || self::alergiSiapTanpaCoding($dataKunjungan),
+            // Di TTD Dokter keluhan utama hanya ditaruh bila kode SNOMED-nya sudah diisi lewat Coding SATUSEHAT.
+            'chief-complaint' => $pemicu !== 'ttd-dokter' || trim((string) ($dataKunjungan['anamnesa']['keluhanUtama']['snomedCode'] ?? '')) !== '',
             'procedure' => !empty($dataKunjungan['procedure']),
             'clinical-impression' => !empty($dataKunjungan['diagnosis']),
             'medication-request', 'medication-dispense' => EresepJson::adaObat($dataKunjungan),

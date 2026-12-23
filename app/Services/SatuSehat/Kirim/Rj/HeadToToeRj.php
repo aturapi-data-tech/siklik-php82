@@ -92,24 +92,23 @@ class HeadToToeRj extends LangkahKirim
                 'valueString'   => $petaBagian['nilai'],
             ];
             $sidikBagian = $this->sidik($observation);
-            $idLama = (string) ($bagianTerkirim[$kunciAnatomi] ?? '');
-            if ($idLama !== '') {
+            $idObservationAnatomiTerkirim = (string) ($bagianTerkirim[$kunciAnatomi] ?? '');
+            if ($idObservationAnatomiTerkirim !== '') {
                 if (($sidikPerBagian[$kunciAnatomi] ?? '') === $sidikBagian) {
                     continue;
                 }
-                if (!isset($sidikPerBagian[$kunciAnatomi])) {
-                    $sidikPerBagian[$kunciAnatomi] = $sidikBagian; // terkirim sebelum ada sidik: patokan awal, tanpa PUT
-                    continue;
+                if (!isset($sidikPerBagian[$kunciAnatomi]) && !$this->samakanItemTanpaSidik()) {
+                    continue;   // terkirim sebelum ada sidik: hanya kiriman manual yang menyamakannya (PUT)
                 }
             }
             if ($this->modePeriksaPerubahan) {
-                $idLama !== '' ? $jumlahDiperbarui++ : $jumlahBaru++;   // hanya dihitung (periksaPerubahan)
+                $idObservationAnatomiTerkirim !== '' ? $jumlahDiperbarui++ : $jumlahBaru++;   // hanya dihitung (periksaPerubahan)
                 continue;
             }
             try {
-                if ($idLama !== '') {
+                if ($idObservationAnatomiTerkirim !== '') {
                     // Temuan dokter berubah sesudah terkirim → PUT ke Observation yang sama.
-                    $this->perbaruiLewat($idLama, fn() => $this->createObservation($observation));
+                    $this->perbaruiLewat($idObservationAnatomiTerkirim, fn() => $this->createObservation($observation));
                     $sidikPerBagian[$kunciAnatomi] = $sidikBagian;
                     $jumlahDiperbarui++;
                     continue;

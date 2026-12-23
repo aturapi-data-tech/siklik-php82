@@ -65,7 +65,8 @@ new class extends Component {
         Gate::authorize('satusehat.kirim');
         $berhasil = false;
         if (!empty($this->noKunjungan)) {
-            $hasilKirim = app(MesinKirim::class)->jalankan($this->jalur, $this->langkah, (string) $this->noKunjungan);
+            // Tombol petugas (termasuk rantai Kirim Semua) = kirim manual: pembatalan isian EMR yang dihapus boleh jalan.
+            $hasilKirim = app(MesinKirim::class)->jalankan($this->jalur, $this->langkah, (string) $this->noKunjungan, kirimManual: true);
             $berhasil = $hasilKirim->berhasil;
             $this->dispatch('toast', type: $hasilKirim->tipe, message: $hasilKirim->pesan);
             if ($hasilKirim->berhasil) {
