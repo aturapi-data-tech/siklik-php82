@@ -8,6 +8,7 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Services\SatuSehat\AntreanSatuSehat;
 
 /**
  * KOMPONEN AKSI Task ID tahap POLI RJ (TaskId4 Masuk Poli, TaskId5 Panggil
@@ -125,6 +126,11 @@ new class extends Component {
 
             $this->dispatch('toast', type: 'success', message: "Berhasil masuk poli pada {$waktuSekarang}", title: 'Berhasil');
             $this->dispatch('refresh-after-rj.saved');
+
+            // SATUSEHAT otomatis (saklar SATUSEHAT_ANTREAN): pasien masuk ruang periksa → Encounter.
+            if (!AntreanSatuSehat::jadwalkanKirimRj((string) $this->rjNo, 'encounter')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage(), title: 'Error');
         } catch (\Exception $e) {

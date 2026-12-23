@@ -2759,6 +2759,87 @@ COMMIT;
 -- SELECT * FROM SKACC_CARABAYARS WHERE CB_ID = 'KAP';  SELECT * FROM SKACC_TUCICOS WHERE TUCICO_ID = 'KAP';
 
 -- =============================================================================
+-- BAGIAN 4k — E-resep racikan, Takar master obat, NIK/IHS user & status kirim SATUSEHAT
+-- =============================================================================
+PROMPT
+PROMPT === BAGIAN 4k: Takar obat, ambil racikan, NIK/IHS user, status kirim SATUSEHAT ===
+
+-- Tujuan : port model e-resep & SATUSEHAT terbaru sirus (21 Des 2026).
+--   SKMST_PRODUCTS.TAKAR                 satuan pakai bawaan obat (Tablet, Kapsul, Sendok Teh, ...) - dipakai e-resep & dosis SATUSEHAT
+--   SKTXN_RJOBATRACIKANS.ADMIN_RJOBAT_DTL  baris Administrasi Obat hasil "Ambil dari Racikan" (kosong = belum diambil)
+--   USERS.MYUSER_NIK / MYUSER_IHS        identitas SATUSEHAT petugas (perawat, apoteker) sebagai pelaku resource
+--   SKMST_CLABITEMS.SPESIMEN_KODE/DISPLAY  jenis sampel SNOMED per item lab (kosong = darah)
+--   WEB_LOG_STATUS.HTTP_PAYLOAD          isi kiriman SATUSEHAT - melacak kiriman yang ditolak
+--   SKTXN_SATUSEHAT_KIRIMS               hasil kirim TERAKHIR per kunjungan + langkah (1 baris, ditimpa)
+-- Idempoten - kolom/tabel/indeks yang sudah ada dilewati.
+DECLARE
+  PROCEDURE tambah(p_tabel VARCHAR2, p_kolom VARCHAR2, p_tipe VARCHAR2) IS
+    v_ada NUMBER;
+  BEGIN
+    SELECT COUNT(*) INTO v_ada FROM user_tab_columns
+     WHERE table_name = p_tabel AND column_name = p_kolom;
+    IF v_ada = 0 THEN
+      EXECUTE IMMEDIATE 'ALTER TABLE ' || p_tabel || ' ADD (' || p_kolom || ' ' || p_tipe || ')';
+      DBMS_OUTPUT.PUT_LINE('   kolom ' || p_tabel || '.' || p_kolom || ' ditambahkan');
+    ELSE
+      DBMS_OUTPUT.PUT_LINE('   dilewati: ' || p_tabel || '.' || p_kolom || ' sudah ada');
+    END IF;
+  END;
+
+  FUNCTION ada(p_jenis VARCHAR2, p_nama VARCHAR2) RETURN BOOLEAN IS
+    n NUMBER;
+  BEGIN
+    SELECT COUNT(*) INTO n FROM user_objects WHERE object_type = p_jenis AND object_name = p_nama;
+    RETURN n > 0;
+  END;
+BEGIN
+  tambah('SKMST_PRODUCTS', 'TAKAR', 'VARCHAR2(25)');
+  tambah('SKTXN_RJOBATRACIKANS', 'ADMIN_RJOBAT_DTL', 'NUMBER(10)');
+  tambah('USERS', 'MYUSER_NIK', 'VARCHAR2(20)');
+  tambah('USERS', 'MYUSER_IHS', 'VARCHAR2(50)');
+  tambah('SKMST_CLABITEMS', 'SPESIMEN_KODE', 'VARCHAR2(20)');
+  tambah('SKMST_CLABITEMS', 'SPESIMEN_DISPLAY', 'VARCHAR2(100)');
+  tambah('WEB_LOG_STATUS', 'HTTP_PAYLOAD', 'CLOB');
+
+  IF NOT ada('TABLE', 'SKTXN_SATUSEHAT_KIRIMS') THEN
+    EXECUTE IMMEDIATE 'CREATE TABLE SKTXN_SATUSEHAT_KIRIMS (
+        JALUR           VARCHAR2(3)     NOT NULL,
+        NO_KUNJUNGAN    NUMBER          NOT NULL,
+        LANGKAH         VARCHAR2(40)    NOT NULL,
+        STATUS_KIRIM    VARCHAR2(10)    NOT NULL,
+        JENIS_GAGAL     VARCHAR2(10),
+        PESAN           VARCHAR2(1000),
+        PERCOBAAN       NUMBER          DEFAULT 1 NOT NULL,
+        SUMBER          VARCHAR2(10)    NOT NULL,
+        USER_NAME       VARCHAR2(100),
+        ULANG_BERIKUT   DATE,
+        WAKTU_PERTAMA   DATE            NOT NULL,
+        WAKTU_TERAKHIR  DATE            NOT NULL,
+        CONSTRAINT PK_SATUSEHAT_KIRIMS PRIMARY KEY (JALUR, NO_KUNJUNGAN, LANGKAH))';
+    DBMS_OUTPUT.PUT_LINE('   tabel SKTXN_SATUSEHAT_KIRIMS dibuat');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('   dilewati: SKTXN_SATUSEHAT_KIRIMS sudah ada');
+  END IF;
+
+  -- Halaman Status Kirim: saring status + tanggal
+  IF NOT ada('INDEX', 'IX_SATUSEHAT_KIRIMS_STATUS') THEN
+    EXECUTE IMMEDIATE 'CREATE INDEX IX_SATUSEHAT_KIRIMS_STATUS ON SKTXN_SATUSEHAT_KIRIMS (STATUS_KIRIM, WAKTU_TERAKHIR)';
+  END IF;
+  -- Hitungan per status dalam rentang tanggal (dijawab dari indeks saja)
+  IF NOT ada('INDEX', 'IX_SATUSEHAT_KIRIMS_WAKTU') THEN
+    EXECUTE IMMEDIATE 'CREATE INDEX IX_SATUSEHAT_KIRIMS_WAKTU ON SKTXN_SATUSEHAT_KIRIMS (WAKTU_TERAKHIR, STATUS_KIRIM, JENIS_GAGAL)';
+  END IF;
+END;
+/
+
+-- TAKAR tidak diisi otomatis: RJ_TAKAR resep lama hampir semuanya 'Tablet' karena itu nilai bawaan form,
+-- bukan pilihan dokter. Isi di Master Produk Apotek (saring Takar = belum diisi); kosong = dianggap Tablet.
+
+-- CEK:
+-- SELECT takar, COUNT(*) FROM SKMST_PRODUCTS GROUP BY takar ORDER BY 2 DESC;
+-- SELECT column_name FROM user_tab_columns WHERE table_name = 'SKTXN_SATUSEHAT_KIRIMS' ORDER BY column_id;
+
+-- =============================================================================
 -- BAGIAN 5 — Primary key 12 tabel (racikan sementara RJ_NO + RJOBAT_DTL)
 -- Asal: 2026_12_03_primary_key_tabel_sisa.sql
 -- =============================================================================

@@ -1,9 +1,10 @@
 <?php
 // resources/views/pages/transaksi/rj/coding-fhir-rj/diagnosa/coding-diagnosa-rj.blade.php
 // Coding SATUSEHAT — kelompok A (Diagnosis). Baca saja: ICD-10 & ICD-9-CM diisi dokter di EMR
-// (diagnosis[] icdX/diagDesc, procedure[] procedureId/procedureDesc — sumber kirim-condition &
-// kirim-procedure). Bila yang ada hanya teks bebas, ditandai supaya coder tahu kodenya belum diisi.
+// (diagnosis[] icdX/diagDesc, procedure[] procedureId/procedureDesc — sumber langkah ConditionRj &
+// ProcedureRj). Bila yang ada hanya teks bebas, ditandai supaya coder tahu kodenya belum diisi.
 
+use App\Support\DiagnosaKunjungan;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ new class extends Component {
     public ?string $rjNo = null;
 
     /** [label => teks] siap tampil. */
-    public array $baris = [];
+    public array $teksKodingPerLabel = [];
 
     public function mount(?string $rjNo = null): void
     {
@@ -24,8 +25,8 @@ new class extends Component {
         $this->rjNo = $rjNo;
         $dataRJ = !empty($rjNo) ? ($this->findDataRJ($rjNo) ?? []) : [];
 
-        $this->baris = [
-            'Diagnosis (ICD-10)' => $this->kodeAtauTeks((array) ($dataRJ['diagnosis'] ?? []), 'icdX', 'diagDesc', (string) ($dataRJ['diagnosisFreeText'] ?? ''), 'ICD-10'),
+        $this->teksKodingPerLabel = [
+            'Diagnosis (ICD-10)' => $this->kodeAtauTeks(DiagnosaKunjungan::daftarIcd10UrutPrimer($dataRJ), 'kodeIcd10', 'namaDiagnosa', (string) ($dataRJ['diagnosisFreeText'] ?? ''), 'ICD-10'),
             'Prosedur (ICD-9-CM)' => $this->kodeAtauTeks((array) ($dataRJ['procedure'] ?? []), 'procedureId', 'procedureDesc', (string) ($dataRJ['procedureFreeText'] ?? ''), 'ICD-9-CM'),
         ];
     }
@@ -47,7 +48,7 @@ new class extends Component {
 
 <x-border-form title="Diagnosis & Prosedur">
     <div class="space-y-2.5">
-        @foreach ($baris as $label => $isi)
+        @foreach ($teksKodingPerLabel as $label => $isi)
             <x-satu-sehat.baris-baca :label="$label" :isi="$isi" />
         @endforeach
         <p class="text-xs text-muted dark:text-gray-400">ICD-10 / ICD-9-CM diisi dokter di EMR.</p>

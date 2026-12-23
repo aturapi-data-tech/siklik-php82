@@ -10,7 +10,7 @@ use App\Http\Traits\WithValidationToast\WithValidationToastTrait;
 use Illuminate\Support\Facades\DB;
 use App\Http\Traits\Master\MasterPasien\MasterPasienTrait;
 use App\Http\Traits\BPJS\PcareTrait;
-use App\Support\Terminologi\AlergiSnomed;
+use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
 use App\Support\Terminologi\AlergiPcare;
 use App\Support\RiwayatPenyakitPribadi;
 use App\Support\RiwayatPenyakitKeluarga;
@@ -124,10 +124,10 @@ new class extends Component {
         // 716186003). Record lama tak punya key adaAlergi -> diturunkan dari teksnya, jadi
         // tak perlu migrasi data. Dipasang di sini (form DIBUKA) supaya petugas MELIHAT
         // jawabannya & bisa mengubah — bukan disisipkan diam-diam saat simpan.
-        // Key BPJS PCare di node yang sama dibiarkan utuh. Lihat App\Support\Terminologi\AlergiSnomed.
+        // Key BPJS PCare di node yang sama dibiarkan utuh. Lihat App\Support\Terminologi\C10AllergyIntoleranceSnomed.
         // Key legacy siklik-lite `alergiMakanan` → `alergiMakan` (harus SEBELUM default '00' di-merge
         // oleh rendering()). Lihat App\Support\Terminologi\AlergiPcare.
-        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = AlergiSnomed::normalisasi(
+        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = C10AllergyIntoleranceSnomed::normalisasi(
             AlergiPcare::normalisasiKey($this->dataDaftarPoliRJ['anamnesa']['alergi'] ?? []),
         );
 
@@ -150,7 +150,7 @@ new class extends Component {
      */
     public function updatedDataDaftarPoliRJAnamnesaAlergiAdaAlergi(): void
     {
-        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = self::alergiBpjsTidakAda(AlergiSnomed::normalisasi(
+        $this->dataDaftarPoliRJ['anamnesa']['alergi'] = self::alergiBpjsTidakAda(C10AllergyIntoleranceSnomed::normalisasi(
             $this->dataDaftarPoliRJ['anamnesa']['alergi'] ?? [],
         ));
     }
@@ -969,10 +969,10 @@ new class extends Component {
 
         // Alergi "Ya": kode zat milik Coding, TAPI menempel pada teksnya (pola sirus) — teks diganti perawat =
         // kode lama tak berlaku, kecuali teks baru itu prefill master pasien (kodenya ikut terbawa saat dibuka).
-        // "Tidak": 716186003 dipasang otomatis oleh AlergiSnomed::normalisasi — form dipakai apa adanya.
+        // "Tidak": 716186003 dipasang otomatis oleh C10AllergyIntoleranceSnomed::normalisasi — form dipakai apa adanya.
         $alergiForm = $anamnesaForm['alergi'] ?? [];
         if (($alergiForm['adaAlergi'] ?? '') === 'Ya') {
-            $alergiDb = AlergiSnomed::normalisasi($anamnesaDb['alergi'] ?? []);
+            $alergiDb = C10AllergyIntoleranceSnomed::normalisasi($anamnesaDb['alergi'] ?? []);
             $teksForm = trim((string) ($alergiForm['alergi'] ?? ''));
             $teksSama = ($alergiDb['adaAlergi'] ?? '') === 'Ya' && trim((string) ($alergiDb['alergi'] ?? '')) === $teksForm;
             $teksMaster = trim((string) ($this->findDataMasterPasien($this->dataDaftarPoliRJ['regNo'] ?? '')['pasien']['alergi'] ?? ''));
@@ -985,6 +985,8 @@ new class extends Component {
             foreach (['snomedCode', 'snomedDisplayEn', 'snomedDisplayId'] as $kunci) {
                 $alergiForm[$kunci] = (string) ($sumberKode[$kunci] ?? '');
             }
+            // Daftar alergen (Coding SATUSEHAT) — aturan sama: berlaku selama teksnya sama.
+            $alergiForm['alergenList'] = $teksSama ? array_values((array) ($alergiDb['alergenList'] ?? [])) : [];
             $anamnesaForm['alergi'] = $alergiForm;
         }
 

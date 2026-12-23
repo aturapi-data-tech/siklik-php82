@@ -8,6 +8,7 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
+use App\Services\SatuSehat\AntreanSatuSehat;
 
 /**
  * KOMPONEN AKSI Task ID apotek RJ (TaskId6 Masuk Apotek, TaskId7 Keluar Apotek,
@@ -226,6 +227,11 @@ new class extends Component {
 
             $this->dispatch('toast', type: 'success', message: "Berhasil keluar apotek pada {$waktuSekarang}", title: 'Berhasil');
             $this->dispatch('refresh-after-rj.saved');
+
+            // SATUSEHAT otomatis: obat diserahkan → resep (pengaman) lalu penyerahan obat.
+            if (!AntreanSatuSehat::jadwalkanPemicuRj((string) $this->rjNo, 'obat-diserahkan')) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage(), title: 'Error');
         } catch (\Exception $e) {

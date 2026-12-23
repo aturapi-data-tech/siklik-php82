@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use Carbon\Carbon;
-use App\Support\Terminologi\AlergiSnomed;
+use App\Support\Terminologi\C10AllergyIntoleranceSnomed;
 
 /**
  * SUMBER TUNGGAL baris alergen (Playbook RJ bab 3c, AllergyIntolerance) — dipakai bila EMR
@@ -55,11 +55,11 @@ final class AlergiAlergen
     public static function dariKodeLama(array $alergi): ?array
     {
         $kode = trim((string) ($alergi['snomedCode'] ?? ''));
-        if ($kode === '' || AlergiSnomed::adalahTidakAdaAlergi($kode)) {
+        if ($kode === '' || C10AllergyIntoleranceSnomed::adalahTidakAdaAlergi($kode)) {
             return null;
         }
 
-        $jenis = AlergiSnomed::kategoriFhir($kode);
+        $jenis = C10AllergyIntoleranceSnomed::kategoriFhir($kode);
 
         return [
             'jenis' => array_key_exists($jenis, self::JENIS) ? $jenis : 'environment',
@@ -75,19 +75,19 @@ final class AlergiAlergen
         ];
     }
 
-    public static function kunci(array $baris): string
+    public static function kunci(array $alergen): string
     {
-        return ($baris['jenis'] ?? '') . ':' . ($baris['kode'] ?? '');
+        return ($alergen['jenis'] ?? '') . ':' . ($alergen['kode'] ?? '');
     }
 
     public static function sudahAda(array $alergenList, string $jenis, string $kode): bool
     {
-        return collect($alergenList)->contains(fn($baris) => self::kunci($baris) === $jenis . ':' . trim($kode));
+        return collect($alergenList)->contains(fn($alergen) => self::kunci($alergen) === $jenis . ':' . trim($kode));
     }
 
-    public static function namaBaris(array $baris): string
+    public static function namaBaris(array $alergen): string
     {
-        return trim((string) (($baris['nama'] ?? '') ?: ($baris['display'] ?? ($baris['kode'] ?? ''))));
+        return trim((string) (($alergen['nama'] ?? '') ?: ($alergen['display'] ?? ($alergen['kode'] ?? ''))));
     }
 
     public static function labelJenis(?string $jenis): string

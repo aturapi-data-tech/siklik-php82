@@ -48,7 +48,7 @@
                 <x-select-input wire:model.live="dataDaftarPoliRJ.perencanaan.prognosis.kdPrognosa"
                     :disabled="$isFormLocked" class="w-full mt-1">
                     <option value="">— Pilih Prognosa —</option>
-                    @foreach (\App\Support\Terminologi\Prognosis::pilihan() as $kdPrognosa => $nmPrognosa)
+                    @foreach (\App\Support\Terminologi\C11ClinicalImpressionPrognosis::pilihan() as $kdPrognosa => $nmPrognosa)
                         <option value="{{ $kdPrognosa }}">{{ $kdPrognosa }} — {{ $nmPrognosa }}</option>
                     @endforeach
                 </x-select-input>
@@ -60,7 +60,7 @@
             <div>
                 <x-input-label value="Kondisi Saat Pulang" />
                 <div class="grid grid-cols-2 gap-2 mt-1">
-                    @foreach (array_keys(\App\Support\Terminologi\KondisiPulang::OPTIONS) as $kondisi)
+                    @foreach (array_keys(\App\Support\Terminologi\C09ConditionKondisiPulang::OPTIONS) as $kondisi)
                         <x-radio-button :label="$kondisi" :value="$kondisi" name="kondisiPulang-rj"
                             wire:model.live="dataDaftarPoliRJ.perencanaan.kondisiPulang.kondisiPulang" :disabled="$isFormLocked" />
                     @endforeach

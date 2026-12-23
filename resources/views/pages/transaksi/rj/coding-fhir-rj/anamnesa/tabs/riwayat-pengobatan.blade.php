@@ -30,28 +30,28 @@
             class="justify-center w-full"><x-ikon nama="tambah" /> Tambah</x-primary-button>
 
         <x-modul-dokumen.tabel-daftar :kolom="['Obat (KFA)', 'Status' => 'w-36', 'Petugas' => 'w-44', 'Aksi' => 'text-center w-14']">
-            @forelse ($koding['pengobatan']['obatList'] ?? [] as $index => $baris)
-                <tbody wire:key="coding-obat-baris-{{ $rjNo }}-{{ $baris['productId'] ?? $index }}" class="border-b border-hairline dark:border-gray-700">
+            @forelse ($koding['pengobatan']['obatList'] ?? [] as $index => $riwayatPengobatan)
+                <tbody wire:key="coding-obat-baris-{{ $rjNo }}-{{ $riwayatPengobatan['productId'] ?? $index }}" class="border-b border-hairline dark:border-gray-700">
                     <tr class="align-top hover:bg-surface-soft dark:hover:bg-gray-800/60">
                         <td class="px-4 py-3">
-                            <div class="ds-td-strong">{{ $baris['namaObat'] ?? '-' }}</div>
-                            <div class="text-muted dark:text-gray-400">KFA <span class="font-mono">{{ $baris['kfaCode'] ?? '' }}</span> · {{ $baris['kfaDisplay'] ?? '' }}</div>
-                            @if (filled($baris['aturanPakai'] ?? null))
-                                <div class="text-muted dark:text-gray-400">{{ $baris['aturanPakai'] }}</div>
+                            <div class="ds-td-strong">{{ $riwayatPengobatan['namaObat'] ?? '-' }}</div>
+                            <div class="text-muted dark:text-gray-400">KFA <span class="font-mono">{{ $riwayatPengobatan['kfaCode'] ?? '' }}</span> · {{ $riwayatPengobatan['kfaDisplay'] ?? '' }}</div>
+                            @if (filled($riwayatPengobatan['aturanPakai'] ?? null))
+                                <div class="text-muted dark:text-gray-400">{{ $riwayatPengobatan['aturanPakai'] }}</div>
                             @endif
                         </td>
-                        <td class="px-4 py-3">{{ RiwayatPengobatan::labelStatus($baris['status'] ?? '') }}</td>
+                        <td class="px-4 py-3">{{ RiwayatPengobatan::labelStatus($riwayatPengobatan['status'] ?? '') }}</td>
                         <td class="px-4 py-3">
-                            @if (filled($baris['petugasCatat'] ?? null))
-                                <div class="ds-td-strong">{{ $baris['petugasCatat'] }}</div>
-                                <div class="text-muted dark:text-gray-400">{{ $baris['tglCatat'] ?? '' }}</div>
+                            @if (filled($riwayatPengobatan['petugasCatat'] ?? null))
+                                <div class="ds-td-strong">{{ $riwayatPengobatan['petugasCatat'] }}</div>
+                                <div class="text-muted dark:text-gray-400">{{ $riwayatPengobatan['tglCatat'] ?? '' }}</div>
                             @else
                                 <span class="text-muted-soft">-</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-center">
                             <x-hapus-button :action="'hapusObat(' . $index . ')'" title="Hapus Obat"
-                                :message="'Hapus ' . ($baris['namaObat'] ?? 'obat ini') . ' dari daftar riwayat pengobatan?'" />
+                                :message="'Hapus ' . ($riwayatPengobatan['namaObat'] ?? 'obat ini') . ' dari daftar riwayat pengobatan?'" />
                         </td>
                     </tr>
                 </tbody>

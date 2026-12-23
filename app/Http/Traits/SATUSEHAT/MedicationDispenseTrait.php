@@ -2,6 +2,19 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 5. Obat → MedicationDispense (obat diserahkan, Medication KFA contained)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : e-resep JSON + KFA master obat + id MedicationRequest tersimpan
+// │               → createMedicationDispense() → POST MedicationDispense
+// │ Menunjuk ke : Patient (subject) · Encounter (context) · Location (destination)
+// │               · MedicationRequest (authorizingPrescription) · performer · Organization
+// │ Urutan kirim: sesudah MedicationRequest
+// │ Dipakai oleh: langkah medication-dispense RJ/UGD/RI (Kirim/*)
+// │ Terminologi : E01MedicationKfa, E02MedicationCompoundKfa, E03MedicationRequestItem
+// │ Catatan     : obat kronis BPJS belum dipecah 7 hari INA-CBG + 23 hari apotek online
+// └─────────────────────────────────────────────────────────────────────────
+
 trait MedicationDispenseTrait
 {
     use SatuSehatTrait;
@@ -52,9 +65,8 @@ trait MedicationDispenseTrait
                 'use'    => 'official',
                 'value'  => $data['registrationId']
             ]],
-            // Racikan (compound) tidak punya kode KFA untuk campurannya — yang ber-KFA
-            // adalah bahan-bahannya (lihat 'ingredient'). Untuk kasus itu pemanggil
-            // mengirim medicationCode kosong, dan code cukup berisi teks.
+            // Racikan tak punya kode KFA untuk campurannya — yang ber-KFA bahan-bahannya
+            // (lihat 'ingredient'). Untuk itu pemanggil mengirim medicationCode kosong.
             'code'   => trim((string) ($data['medicationCode'] ?? '')) !== ''
                 ? [
                     'coding' => [[
@@ -76,7 +88,6 @@ trait MedicationDispenseTrait
                     'display' => $data['medicationFormDisplay']
                 ]]
             ],
-            // 'ingredient' => $data['ingredient'],
             'extension' => [[
                 'url' => 'https://fhir.kemkes.go.id/r4/StructureDefinition/MedicationType',
                 'valueCodeableConcept' => [
@@ -132,7 +143,7 @@ trait MedicationDispenseTrait
         ];
 
         // Racikan: bahan-bahannya yang membawa kode KFA
-        // (App\Support\Terminologi\RacikanKfa::fhirIngredient()).
+        // (App\Support\Terminologi\E02MedicationCompoundKfa::fhirIngredient()).
         if (!empty($data['ingredient'])) {
             $payload['contained'][0]['ingredient'] = $data['ingredient'];
         }

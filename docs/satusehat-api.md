@@ -5,7 +5,8 @@ Kemenkes, FHIR R4) dan **standarisasi data** tiap resource. Berbasis implementas
 bukan teori.
 
 - Lapisan trait: `app/Http/Traits/SATUSEHAT/*.php`
-- Lapisan UI (aktif): `resources/views/pages/transaksi/rj/satu-sehat/⚡kirim-*.blade.php`
+- Lapisan kirim: `app/Services/SatuSehat/*` (model langkah — **§1a, baca dulu**)
+- Lapisan UI: satu kartu umum `resources/views/pages/transaksi/satu-sehat/⚡kartu-kirim.blade.php`,
   dibuka dari `resources/views/pages/transaksi/rj/daftar-rj/⚡satu-sehat-rj-actions.blade.php`
 - Konfigurasi: `config/satusehat.php` (SATUSEHAT) & `config/txfhir.php` (terminology server)
 
@@ -32,19 +33,15 @@ bukan teori.
    (Loinc/Snomed = lookup terminologi ke tx.fhir.org)
 
   Helper terminologi & pembaca JSON (app/Support):
-   EresepJson (normalisasi node e-resep) · Terminologi\ObatKfa (non-racikan → KFA) ·
-   Terminologi\RacikanKfa (compound → ingredient[] ber-KFA) ·
-   Terminologi\MedicationRequestItem (peta resep → penyerahan) ·
+   EresepJson (normalisasi node e-resep) · Terminologi\E01MedicationKfa (non-racikan → KFA) ·
+   Terminologi\E02MedicationCompoundKfa (compound → ingredient[] ber-KFA) ·
+   Terminologi\E03MedicationRequestItem (peta resep → penyerahan) ·
    KolomSatuSehat (penjaga kolom yang datang dari SQL manual) ·
    PenanggungJawabPenunjang (performer ServiceRequest lab/radiologi) ·
    PenunjangKirimTrait (indeks kirim per-order)
 
-  UI RJ (Livewire/Volt SFC, satu tombol per resource):
-   ⚡satu-sehat-rj-actions ──buka modal──▶ ⚡kirim-encounter │ ⚡kirim-condition │
-                                          ⚡kirim-observation │ ⚡kirim-procedure │
-                                          ⚡kirim-medication-request │
-                                          ⚡kirim-medication-dispense │ ⚡kirim-lab │
-                                          ⚡kirim-radiologi
+  Mesin kirim (App\Services\SatuSehat): lihat §1a
+   tombol kartu │ Kirim Semua │ antrean │ Kirim ulang di Bridging ──▶ MesinKirim::jalankan('RJ', langkah, rjNo)
 ```
 
 Hasil kiriman disimpan di node JSON `satusehat` pada `sktxn_rjhdrs.datadaftarpolirj_json`:
@@ -60,6 +57,56 @@ Hasil kiriman disimpan di node JSON `satusehat` pada `sktxn_rjhdrs.datadaftarpol
 > tak pernah di-`use` siapa pun dan masih memuat bug key JSON yang sudah dibetulkan di
 > kartu (`diagnpinaList`, `tindakanList`, `kfaCode`). Jangan dihidupkan lagi dari git
 > history tanpa membetulkan key-nya lebih dulu.
+
+---
+
+## 1a. Model langkah (21 Des 2026, port sirus) — satu mesin untuk semua cara kirim
+
+25 kartu lama `rj/satu-sehat/⚡kirim-*` **dihapus**. Bagian §5 di bawah yang menyebut "kartu X" kini berarti
+langkah X: aturan sumber data & payload-nya tetap berlaku, tempat kodenya yang pindah.
+
+| Bagian | Isi |
+|---|---|
+| `Kirim\LangkahKirim` → `Kirim\Rj\*Rj` | HANYA aturan satu resource: `kirim()`, `pratinjau()`, `keadaan()`, `keyMilik()`. Tak boleh toast/dispatch |
+| `Kirim\DaftarLangkahKirim::RJ` | satu-satunya daftar nama langkah → kelas (28 langkah) |
+| `Kirim\MesinKirim::jalankan()` | kunci per kunjungan+langkah (tabel cache_locks) → baca JSON sesudah kunci → jalankan → golongkan galat → catat status |
+| `Kirim\Rj\SumberDataRj` | baca/simpan JSON kunjungan, IHS pasien/dokter/poli/perawat, jam selesai layanan |
+| `StatusKirimSatuSehat` | hasil terakhir tiap langkah di `SKTXN_SATUSEHAT_KIRIMS` (BERHASIL / GAGAL DATA / GAGAL SEMENTARA / MENUNGGU / DILEWATI) |
+| `AntreanSatuSehat` + job `KirimSatuSehatRj` | kirim otomatis lewat antrean database |
+
+Aturan:
+- **Peta per item**: langkah banyak item menyimpan peta kunci → id (mis. `medicationRequestIdPerItem`); kirim ulang hanya
+  mengirim yang belum ada. Item yang isinya berubah di EMR → **PUT ke id lama** (sidik isi), kartu berlabel "Perlu update".
+- Data belum lengkap → `\DomainException` (gagal data, tidak dicoba ulang); syarat belum terkirim →
+  `PrasyaratBelumTerkirim` (antrean menunda); galat HTTP → dicoba ulang antrean.
+- Data opsional kosong → `HasilKirim::dilewati()`, bukan sukses.
+- **Finish Encounter & Resume Medis manual** — tidak ikut Kirim Semua maupun antrean. Per pasien lewat kartu, atau
+  **Finish Harian** di Bridging SATUSEHAT → Capaian Kirim.
+- **TaskId 99** = kunjungan batal: semua langkah ditahan, langkah `encounter` membatalkan Encounter yang sudah terkirim.
+- Radiologi hanya dikirim bila sudah ada hasilnya (bacaan / PDF); siklik belum punya layar pengisi hasil radiologi.
+
+### Antrean otomatis (saklar `SATUSEHAT_ANTREAN`, bawaan mati)
+
+| Kejadian | Langkah |
+|---|---|
+| TaskId 4 (masuk poli) | `encounter` |
+| Tambah ICD-10 di EMR (+3 menit) | `condition` |
+| TTD-E dokter | `ttd-dokter` = seluruh isi EMR poli + resep |
+| Simpan Coding SATUSEHAT | `simpan-coding` = keluhan, riwayat, alergi |
+| Hasil lab selesai / dibatalkan sesudah terkirim | `hasil-lab` |
+| TTD-E telaah resep | `telaah-resep` |
+| TaskId 7 (obat diserahkan) | `obat-diserahkan` = resep lalu penyerahan |
+| TaskId 99 sesudah Encounter terkirim | `encounter` (membatalkan) |
+
+Daftar langkah tiap pemicu: `AntreanSatuSehat::PEMICU_RJ`. Menyalakan di server: `SATUSEHAT_ANTREAN=true` + proses
+tetap (supervisor/systemd) `php artisan queue:work database --queue=satusehat,default --timeout=85`; sesudah deploy
+jalankan `php artisan queue:restart`.
+
+### Layar Bridging SATUSEHAT (`/bridging/satusehat`, hak lihat `bridging.satusehat.lihat`)
+
+- **Capaian Kirim** — tiap kunjungan × 13 kelompok langkah, rekap per resource sebulan, tombol Finish Harian.
+- **Status Kirim** — daftar gagal/tertahan beserta sebab dan tempat mengisinya, tombol Kirim ulang (`satusehat.kirim`).
+- **Antrean** — isi tabel JOBS / FAILED_JOBS dan tanda bila worker tidak berjalan.
 
 ---
 
@@ -164,37 +211,11 @@ Siklus status Encounter: `arrived` (POST) → `in-progress` (PUT `startRoomEncou
 distolik `8462-4`), Nadi `8867-4`, Suhu `8310-5`, Pernapasan `9279-1`, SpO2 `59408-5`.
 `LoincTrait`/`SnomedTrait` (lookup live ke tx.fhir.org) tidak dipakai di alur ini.
 
-### 5.2 Rencana potongan B — orkestrasi "Kirim Semua"
-
-Setiap kartu sudah disiapkan: method publik dipecah jadi `kirim()` (pembungkus) dan
-`kirimInti()` (kerja sesungguhnya), dan `kirim()` **selalu** membalas
-`dispatch('rj-satu-sehat.langkah-selesai', langkah: '<nama>')` — berhasil, ditolak server,
-atau berhenti di guard. Orkestrator tinggal mendengarkan event itu dan memanggil langkah
-berikutnya; tanpa balasan wajib itu rantai menggantung diam-diam pada langkah pertama yang
-gagal dan petugas cuma melihat modal membeku.
-
-Nama langkah yang dibalas: `encounter`, `condition`, `observation`, `procedure`,
-`medication-request`, `chief-complaint`, `allergy`, `nyeri-kesadaran`, `telaah-resep`,
-`medication-dispense`, `lab`, `radiologi`, `encounter-selesai`.
-
-`medication-dispense` **wajib sesudah** `medication-request` (ia merujuk
-`MedicationRequest` yang sudah terbit). `lab` & `radiologi` bebas urutannya asal sesudah
-`encounter`.
-
-Event pemicunya `ss-<nama langkah>-rj.kirim` (payload `rjNo`), dan tag komponennya
-`<livewire:pages::transaksi.rj.satu-sehat.kirim-<nama langkah> :rjNo="$rjNo" />`
-(berkasnya `⚡kirim-<nama langkah>.blade.php`), kecuali `encounter-selesai` yang
-memakai kartu Encounter dengan parameter `bagian="selesai"`.
-
-Kartu Encounter juga sudah menerima parameter `bagian` (`'kirim'` | `'selesai'` | `'semua'`,
-default `'semua'`) supaya kartu "Selesaikan Encounter" bisa dipindah ke urutan paling bawah
-tanpa memecah logikanya ke berkas lain.
-
 ### 5.3 Potongan C — status prasyarat
 
 | Kartu | Prasyarat | Status |
 |---|---|---|
-| MedicationRequest (racikan) | pemetaan bahan racikan → KFA | ✅ `App\Support\Terminologi\RacikanKfa` (§5.5) |
+| MedicationRequest (racikan) | pemetaan bahan racikan → KFA | ✅ `App\Support\Terminologi\E02MedicationCompoundKfa` (§5.5) |
 | MedicationDispense | kolom KFA di master obat | ⏳ kode & UI siap, **SQL belum dijalankan** (§5.5) |
 | Lab | LOINC per pemeriksaan + performer penunjang | ✅ `skmst_clabitems.loinc_code` terisi 108/152; performer lihat §5.6 |
 | Radiologi | LOINC per pemeriksaan | ✅ `skmst_radiologis.loinc_code` terisi 127/136 (dari `install_bundle_satusehat.sql`) |
@@ -213,12 +234,12 @@ Empat kartu diport dari sirus-php82 lalu **diadaptasi ke key siklik yang sudah
 diverifikasi ke data nyata** (24.001 baris `sktxn_rjhdrs`, diperiksa 11/09/2026).
 Menyalin kartu sirus apa adanya akan gagal senyap — beda key-nya bukan kosmetik.
 
-| Kartu | Node hasil di `satusehat` | Langkah | Event |
-|---|---|---|---|
-| Chief Complaint | `chiefComplaintId` (skalar) | `chief-complaint` | `ss-chief-complaint-rj.kirim` |
-| Allergy | `allergyId` (skalar) | `allergy` | `ss-allergy-rj.kirim` |
-| Nyeri & Kesadaran | `nyeriKesadaranObservationIds[]` | `nyeri-kesadaran` | `ss-nyeri-kesadaran-rj.kirim` |
-| Telaah Resep | `telaahResepQuestionnaireId` (skalar) | `telaah-resep` | `ss-telaah-resep-rj.kirim` |
+| Langkah | Node hasil di `satusehat` | Nama |
+|---|---|---|
+| Chief Complaint | `chiefComplaintId` (skalar) | `chief-complaint` |
+| Allergy | `allergyId` (skalar) | `allergy` |
+| Nyeri & Kesadaran | `nyeriKesadaranObservationIds[]` | `nyeri-kesadaran` |
+| Telaah Resep | `telaahResepQuestionnaireId` (skalar) | `telaah-resep` |
 
 **Chief Complaint.** `anamnesa.keluhanUtama.snomedCode` diisi LOV SNOMED
 (`lov.selected.keluhanUtamaSnomed`). Per 11/09/2026 **belum ada satu pun record
@@ -227,7 +248,7 @@ di muka, bukan menunggu tombol ditekan. Kode TIDAK pernah diturunkan dari teks b
 
 **Allergy.** `category` **WAJIB** juga untuk "tidak ada alergi" (RuleNumber 10075);
 `type` & `criticality` justru harus DIHILANGKAN di situ. Semua pemetaan ada di
-`App\Support\Terminologi\AlergiSnomed` (sumber tunggal — jangan menyalin petanya).
+`App\Support\Terminologi\C10AllergyIntoleranceSnomed` (sumber tunggal — jangan menyalin petanya).
 
 *Radio "Ada Alergi?" (selaras sirus, 11/09/2026).* Node `anamnesa.alergi` kini punya key
 status **`adaAlergi`** (`'Ya'` / `'Tidak'`), diisi radio eksplisit di tab *Riwayat & Alergi*:
@@ -241,7 +262,7 @@ Alasan dipisah: **716186003 "No known allergy" itu konsep SNOMED *situation*, bu
 ia ditolak valueset `substance-code` yang dipakai LOV, jadi tak akan pernah bisa dipilih di
 situ. "Punya alergi atau tidak?" dan "alergi terhadap apa?" memang dua pertanyaan.
 
-`AlergiSnomed::normalisasi()` dipanggil saat anamnesa **DIBUKA** dan saat radio diubah —
+`C10AllergyIntoleranceSnomed::normalisasi()` dipanggil saat anamnesa **DIBUKA** dan saat radio diubah —
 bukan saat simpan, supaya petugas melihat jawabannya & bisa mengubah. Record lama tanpa
 `adaAlergi` **tidak perlu migrasi**: statusnya diturunkan dari teks (lihat tabel di bawah).
 Struktur default anamnesa TIDAK boleh preset `adaAlergi => 'Tidak'` — nilai itu tak bisa
@@ -275,7 +296,7 @@ Aturannya asimetris dan itu disengaja:
   diturunkan ulang dari teksnya lewat `normalisasi()`, jadi menyimpannya cuma menambah
   sumber kebenaran kedua yang bisa menyimpang.
 
-*Cetak & preview.* `AlergiSnomed::untukCetak($node)` — dipakai viewer & cetak Rekam Medis RJ
+*Cetak & preview.* `C10AllergyIntoleranceSnomed::untukCetak($node)` — dipakai viewer & cetak Rekam Medis RJ
 supaya "pasien tak punya alergi" tidak lagi tertulis sama dengan "petugas lupa mengisi":
 
 | keadaan | tampil |
@@ -300,7 +321,7 @@ bukan dari `adaAlergi` — kode itulah yang masuk payload.
 1. Kesadaran ada di `pemeriksaan.tandaVital.tingkatKesadaran`, **bukan**
    `screening.kesadaran` (node itu tidak ada di siklik), dan isinya **kode BPJS PCare**
    `kdSadar` — 200/200 kunjungan terbaru memakai `'01'` (Compos mentis), bukan teks AVPU
-   yang masih terdaftar di `tingkatKesadaranOptions` form perawat. `NyeriKesadaranObservationMap`
+   yang masih terdaftar di `tingkatKesadaranOptions` form perawat. `C03ObservationNyeriKesadaran`
    menerjemahkan kodenya ke teks + SNOMED AVPU (port sirus 3 Des 2026: Compos mentis 248234008,
    Somnolence 300202002, Sopor 450847001, Coma 422768004; kategori `vital-signs`). Gelisah/bingung
    tanpa padanan → teks saja (sah di FHIR).
@@ -330,7 +351,7 @@ mengikuti contoh resmi: grup `2`, grup `3`, dan butir `4` berada **di DALAM** gr
 Dua penghalang kirim yang disengaja:
 - **Kode "Tidak Sesuai" belum ada.** Koleksi Postman resmi cuma memuat `OV000052`
   ("Sesuai"); `Coding` tak punya field `text` sehingga tak bisa diakali. Selama
-  `TelaahResepQ0007::TIDAK_SESUAI` masih `null`, telaah yang memuat jawaban "Tidak" pada
+  `E04QuestionnaireResponseQ0007::TIDAK_SESUAI` masih `null`, telaah yang memuat jawaban "Tidak" pada
   butir ber-`valueCoding` **ditolak kirim** beserta sebutan butirnya. Melewatinya berarti
   telaah bermasalah terkirim tanpa masalahnya.
 - **Butir kosong ditolak** (`butirBelumDijawab()`) — kalau lolos, ia terkirim sebagai
@@ -338,15 +359,15 @@ Dua penghalang kirim yang disengaja:
 
 `penanggungJawab.userLogCode` di siklik adalah `users.myuser_code`, sedangkan satu-satunya
 pemetaan ke `Practitioner` IHS adalah `skmst_doctors.dr_uuid` — apoteker praktis tak pernah
-ada di sana, jadi `author` hampir selalu kosong. Kuesioner tetap dikirim tanpa `author`
-(elemen objek kosong justru ditolak validator) dan kekurangan itu disebut di toast.
+ada di sana. **Sejak 21 Des 2026** IHS apoteker diisi di User Control (NIK → Ambil IHS, `users.myuser_ihs`);
+telaah yang apotekernya belum punya IHS **ditolak kirim**, tidak dikirim tanpa penulis.
 
 ### 5.5 Kartu potongan C-b — obat (KFA, racikan, penyerahan)
 
-| Kartu | Node hasil di `satusehat` | Langkah | Event | Tag Livewire |
-|---|---|---|---|---|
-| MedicationRequest | `medicationRequestIds[]` + `medicationRequestItems[]` | `medication-request` | `ss-medication-request-rj.kirim` | `pages::transaksi.rj.satu-sehat.kirim-medication-request` |
-| MedicationDispense | `medicationDispenseIds[]` | `medication-dispense` | `ss-medication-dispense-rj.kirim` | `pages::transaksi.rj.satu-sehat.kirim-medication-dispense` |
+| Langkah | Node hasil di `satusehat` | Nama |
+|---|---|---|
+| MedicationRequest | `medicationRequestIds[]` + `medicationRequestItems[]` | `medication-request` |
+| MedicationDispense | `medicationDispenseIds[]` | `medication-dispense` |
 
 **KFA datang dari master obat, bukan dari JSON.** `skmst_products.product_id_satusehat`
 (kode) + `product_name_satusehat` (display). Diisi manual dari Kamus Farmasi & Alkes
@@ -363,22 +384,25 @@ melapor. Pola yang sama dipakai untuk `skmst_radiologis.loinc_code`.
 
 **Racikan = compound, KFA ada di BAHANNYA.** Baris `eresepRacikan[]` siklik **tidak punya
 `productId` sama sekali** (probe 11/09/2026, RJ 23977 dkk — hanya `productName`, `dosis`,
-`qty`, `noRacikan`). `App\Support\Terminologi\RacikanKfa` karena itu memetakan lewat dua
+`qty`, `noRacikan`). `App\Support\Terminologi\E02MedicationCompoundKfa` karena itu memetakan lewat dua
 jalur: `productId` bila ada, kalau tidak **nama** yang cocok **tepat satu** produk ber-KFA.
 Nama kembar DITOLAK, bukan diambil yang pertama — menebak berarti salah obat. Grup yang
 tak lolos dilaporkan beserta nama bahan yang gagal.
 
 Untuk compound, `medicationCode` dikirim **kosong** sehingga `contained.Medication.code`
-berisi `text` saja (tanpa `coding`), dan `ingredient[]` (`RacikanKfa::fhirIngredient()`)
+berisi `text` saja (tanpa `coding`), dan `ingredient[]` (`E02MedicationCompoundKfa::fhirIngredient()`)
 yang membawa kode KFA per bahan; `medicationType` = `SD`/Compound. `strength` sengaja
 tidak diisi: dosis racikan siklik teks bebas ("1/2", "3", "sesuai bb") — menebak angkanya
 berisiko salah takar.
+
+**Sejak 21 Des 2026** e-resep racikan menyimpan dosis bersatuan + "Dosis untuk" (`pembagianDosis`: `perUnit` /
+`dibagiRata`) → `ingredient[].strength` ikut terkirim; resep lama tanpa isian itu tetap dikirim tanpa `strength`.
 
 **`medicationRequestItems[]` adalah peta resep→penyerahan**, ditulis saat
 MedicationRequest dikirim: `{id, jenis(nonRacikan|racikan), kunci(productId|noRacikan),
 kode, display, qty}`. Tanpa peta ini MedicationDispense harus menebak pasangannya lewat
 urutan daftar — geser satu item, obat tertaut ke resep yang salah.
-`App\Support\Terminologi\MedicationRequestItem::ambil()` memulihkan kunjungan lama dari
+`App\Support\Terminologi\E03MedicationRequestItem::ambil()` memulihkan kunjungan lama dari
 urutan pengiriman (non-racikan dulu, lalu racikan yang siap) dan **menolak** bila
 jumlahnya tak cocok; dispense lalu membatalkan diri, bukan memasangkan sembarangan.
 
@@ -389,10 +413,10 @@ dokter karena apoteker belum punya pemetaan ke `Practitioner`. Satuan quantity m
 
 ### 5.6 Kartu potongan C-b — penunjang per-order & indeks kirim ulang
 
-| Kartu | Node hasil di `satusehat` | Langkah | Event | Tag Livewire |
-|---|---|---|---|---|
-| Lab | `labServiceRequestIds[]`, `labSpecimenIds[]`, `labObservationIds[]`, `labDiagnosticReportIds[]`, `labKirim{}` | `lab` | `ss-lab-rj.kirim` | `pages::transaksi.rj.satu-sehat.kirim-lab` |
-| Radiologi | `radServiceRequestIds[]`, `radObservationIds[]`, `radDiagnosticReportIds[]`, `radKirim{}` | `radiologi` | `ss-radiologi-rj.kirim` | `pages::transaksi.rj.satu-sehat.kirim-radiologi` |
+| Langkah | Node hasil di `satusehat` | Nama |
+|---|---|---|
+| Lab | `labServiceRequestIds[]`, `labSpecimenIds[]`, `labObservationIds[]`, `labDiagnosticReportIds[]`, `labKirim{}` | `lab` |
+| Radiologi | `radServiceRequestIds[]`, `radObservationIds[]`, `radDiagnosticReportIds[]`, `radKirim{}` | `radiologi` |
 
 **Indeks per-order (`labKirim` / `radKirim`) di samping array datar.**
 Array datar saja tidak cukup: begitu satu order gagal di tengah (SR terbentuk, DR belum),
@@ -453,19 +477,19 @@ Port dari sirus (pola sama, key dicocokkan ke JSON EMR siklik nyata — template
 
 | # | Kartu | Resource | Sumber EMR siklik | Status id (`satusehat.*`) |
 |---|---|---|---|---|
-| 4 | Head to Toe | Observation exam (LOINC per bagian, `HeadToToeMap`) | `pemeriksaan.anatomi` (`payudarah` dirapikan `AnatomiPemeriksaan`) | `headToToeIds` |
+| 4 | Head to Toe | Observation exam (LOINC per bagian, `C02ObservationHeadToToe`) | `pemeriksaan.anatomi` (`payudarah` dirapikan `AnatomiPemeriksaan`) | `headToToeIds` |
 | 8 | Riwayat Perjalanan | ClinicalImpression 312850006 | `anamnesa.riwayatPenyakitSekarangUmum` | `riwayatPerjalananId` |
 | 13 | Clinical Impression | ClinicalImpression | `diagnosis[]` | `clinicalImpressionId` |
-| 14 | Penilaian | Observation Morse + BB/TB/IMT (`PenilaianObservationMap`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
-| 16 | Status Psikologis | Observation 8693-4 (`StatusPsikologisMap`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
+| 14 | Penilaian | Observation Morse + BB/TB/IMT (`C05ObservationPenilaian`) | `penilaian.resikoJatuh[]`, `penilaian.gizi[]` | `penilaianObservationIds` |
+| 16 | Status Psikologis | Observation 8693-4 (`C04ObservationStatusPsikologis`) | `anamnesa.statusPsikologis` | `statusPsikologisIds` |
 | 18 | Rencana Tindak Lanjut | ServiceRequest kontrol | `kontrol.tglKontrol` (form kontrol ditambah di Tahap B, §5.8) | `rencanaTindakLanjutId` |
-| 20 | Resume Medis | Composition (`ResumeMedisSection`) | resource yang sudah terkirim | `compositionId` |
+| 20 | Resume Medis | Composition (`G01CompositionResumeMedis`) | resource yang sudah terkirim | `compositionId` |
 
 Trait baru: `ClinicalImpressionTrait`, `CompositionTrait`, `FamilyMemberHistoryTrait`. Diuji dry-run dengan
 `Http::fake()` + `Http::preventStrayRequests()` (semua kartu → payload valid, tanggal dari data, tanpa `[]`).
 
 Belum (Tahap B/C — butuh kolom/LOV SNOMED di form EMR): Keluhan Penyerta, Riwayat Penyakit (SNOMED per
-penyakit), Riwayat Keluarga (`kirim-riwayat-keluarga` sudah diport, belum disambung: blok
+penyakit), Riwayat Keluarga (langkah `riwayat-keluarga` sudah diport, belum disambung: blok
 `penyakitKeluarga` di form anamnesa siklik dinonaktifkan), Riwayat Pengobatan (rekonsiliasi obat belum
 dipakai), Prognosis, Kondisi Pulang.
 
@@ -609,11 +633,10 @@ Yang wajib diperiksa pada tiap payload:
 - `identifier` prescription-item **unik** antar item;
 - `period.end >= period.start`.
 
-Render kartunya sendiri diuji dengan `Livewire\Livewire::test('pages::transaksi.rj.satu-sehat.kirim-…', ['rjNo' => $rjNo])`
-— aman karena `mount()` hanya membaca JSON, tidak memanggil SATUSEHAT.
+Uji satu langkah utuh: `Http::fake()` + `Http::preventStrayRequests()` di dalam `DB::beginTransaction()` … `rollBack()`,
+lalu `app(MesinKirim::class)->jalankan('RJ', '<langkah>', $rjNo)`.
 
-**Jangan panggil `saveResult()` atau `kirim()` nyata dalam uji** — keduanya menulis CLOB
-dan (untuk `kirim()`) menembak produksi.
+**Jangan menjalankan mesin tanpa `Http::fake()`** — ia menembak produksi.
 
 ---
 
@@ -689,20 +712,16 @@ bisa di-finish. Keduanya ditulis
     record lama yang belum pernah dibuka ulang (node-nya di DB masih apa adanya).
 11. **Kode "Tidak Sesuai" Q0007 belum diketahui** (§5.4) — telaah yang memuat jawaban
     "Tidak" pada butir ber-`valueCoding` belum bisa dikirim. Begitu kodenya didapat dari
-    Lampiran Terminologi SATUSEHAT, cukup isi konstanta `TelaahResepQ0007::TIDAK_SESUAI`.
+    Lampiran Terminologi SATUSEHAT, cukup isi konstanta `E04QuestionnaireResponseQ0007::TIDAK_SESUAI`.
 12. ~~Lima pertanyaan Q0007 tak punya sumber data~~ — **selesai 3 Des 2026**: butirnya ditambah
     ke form Telaah Resep (= sirus).
 13. ~~Padanan SNOMED tingkat kesadaran~~ — **selesai 3 Des 2026**: kode AVPU sirus
-    (`NyeriKesadaranObservationMap::KESADARAN`).
+    (`C03ObservationNyeriKesadaran::KESADARAN`).
 14. **VAS, FLACC, BPS belum punya kode Observation resmi** — entri nyeri yang memakainya
     tidak ikut terkirim (dilaporkan di kartu, bukan disembunyikan).
-15. **IHS apoteker belum ada pemetaannya** — `telaahResep.penanggungJawab.userLogCode` =
-    `users.myuser_code`, sedangkan Practitioner hanya bisa diresolusi dari
-    `skmst_doctors.dr_uuid`. QuestionnaireResponse karena itu terkirim tanpa `author`,
-    dan `MedicationDispense.performer` memakai IHS DOKTER, bukan apoteker.
-16. **Kartu 10–12 belum disambung ke "Kirim Semua"** — `medication-dispense`, `lab`,
-    `radiologi` (§5.5, §5.6) belum ada di `URUTAN_KIRIM` maupun grid
-    `⚡satu-sehat-rj-actions.blade.php`. Tombol per kartu sudah berfungsi.
+15. ~~IHS apoteker belum ada pemetaannya~~ — **selesai 21 Des 2026**: NIK/IHS di User Control. `MedicationDispense.performer`
+    masih memakai IHS dokter.
+16. ~~Kartu 10–12 belum disambung ke Kirim Semua~~ — **selesai** (§1a).
 17. **Petugas penunjang belum punya IHS** (§5.6) — `ServiceRequest.performer` lab &
     radiologi praktis selalu jatuh ke dokter pengirim. Isi `SATUSEHAT_PJ_LAB_DR_ID` /
     `SATUSEHAT_PJ_RADIOLOGI_DR_ID` bila ada dokter penanggung jawab ber-`dr_uuid`, atau
@@ -711,12 +730,10 @@ bisa di-finish. Keduanya ditulis
     `skmst_radiologis.loinc_code` 127/136 (11/09/2026). Item lab tanpa LOINC **dilewati**
     (hasilnya tak sampai ke SATUSEHAT); pemeriksaan radiologi tanpa LOINC tetap terkirim
     tapi dengan kode generik `18748-4`. Keduanya dilaporkan di kartu, bukan disembunyikan.
-19. **Specimen lab selalu diasumsikan darah** (SNOMED `119297000`, venipuncture) — siklik
-    tak menyimpan jenis spesimen per paket. Urine/swab karena itu terkirim salah jenis;
-    butuh kolom jenis spesimen di master/transaksi lab.
-20. **Bentuk sediaan obat di-hardcode `BS066`/Tablet** pada MedicationRequest &
-    MedicationDispense (termasuk `quantity.code` `TAB`) — `skmst_uoms` belum dipetakan ke
-    CodeSystem `medication-form`. Sirup & injeksi karena itu terkirim sebagai tablet.
+19. ~~Specimen lab selalu diasumsikan darah~~ — **selesai 21 Des 2026**: Jenis Spesimen per item di Master Laborat
+    (`skmst_clabitems.spesimen_kode`; kosong = darah).
+20. ~~Bentuk sediaan obat di-hardcode Tablet~~ — **selesai 21 Des 2026**: kolom Takar di Master Produk Apotek
+    (`E05MedicationFormTakar`); produk yang Takar-nya belum diisi masih dikirim sebagai Tablet.
 21. **`serialize_precision = 100` di PHP server ini** → setiap `valueQuantity.value` **→ SELESAI 11 Sep 2026: `SatuSehatTrait::encodeJsonFhir()` (serialize_precision=-1) dipakai `makeRequest()` untuk semua body POST/PUT.**
     bertipe float terkirim sebagai ekspansi biner 50 digit:
     `10.4` menjadi `10.4000000000000003552713678800500929355621337890625`. Terlihat pada
@@ -729,17 +746,11 @@ bisa di-finish. Keduanya ditulis
 
 ---
 
-## 10. Cara menambah kartu baru
+## 10. Cara menambah langkah baru
 
-1. **Trait sudah ada** → buat SFC `⚡kirim-<resource>.blade.php` meniru
-   `⚡kirim-procedure.blade.php`: state (`rjNo`, `hasEncounter`, `count`, `tersedia`),
-   `kirim()`/`kirimInti()`, `saveResult()` ke node `satusehat`, gate
-   `:disabled="!$hasEncounter"`. Lalu render di `⚡satu-sehat-rj-actions.blade.php`.
-2. **Trait belum ada** → buat `App\Http\Traits\SATUSEHAT\<Resource>Trait` meniru
-   `ProcedureTrait` (bangun payload FHIR R4, `makeRequest('post', '/<Resource>', $payload)`),
-   pastikan `encounter` + `subject` merujuk IHS yang benar.
-3. Uji payload tanpa mengirim (§7) **sebelum** menyentuh tombol Kirim.
-4. Verifikasi lewat tabel `web_log_status`.
-
-> Lihat juga: skill `satusehat-kirim`, `docs/trait-template-api-eksternal.md`,
-> skill `diagnosa-flow` (kode ICD-10), `docs/struktur-tabel.md`.
+1. Trait resource di `app/Http/Traits/SATUSEHAT` (bila belum ada): bangun payload FHIR R4, `makeRequest('post', '/<Resource>', $payload)`.
+2. Kelas di `app/Services/SatuSehat/Kirim/Rj/<Nama>Rj.php` meniru `ProcedureRj` (banyak item) atau `PrognosisRj` (satu
+   resource); tulis semua key JSON-nya di `keyMilik()`.
+3. Daftarkan di `DaftarLangkahKirim::RJ`, `LokasiIsianLangkah`, `KARTU_GRID` + `URUTAN_KIRIM` modal, kelompok kolom di
+   tab Capaian, dan `AntreanSatuSehat::PEMICU_RJ` bila perlu otomatis.
+4. Uji dengan `Http::fake()` (§7): kirim, kirim ulang (tak ada POST), isi berubah (PUT).

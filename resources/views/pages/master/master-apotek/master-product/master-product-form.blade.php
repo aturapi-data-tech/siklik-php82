@@ -83,6 +83,18 @@
                             <x-input-error :messages="$errors->get('form.uom_id')" class="mt-1" />
                         </div>
                         <div>
+                            <x-input-label value="Takar (aturan pakai)" />
+                            <x-select-input wire:model.live="form.takar"
+                                :error="$errors->has('form.takar')"
+                                class="w-full mt-1">
+                                <option value="">— Belum diisi (dianggap Tablet) —</option>
+                                @foreach (\App\Support\Options\TakarObatOptions::daftar() as $opsiTakar)
+                                    <option value="{{ $opsiTakar }}">{{ $opsiTakar }}</option>
+                                @endforeach
+                            </x-select-input>
+                            <x-input-error :messages="$errors->get('form.takar')" class="mt-1" />
+                        </div>
+                        <div>
                             <x-input-label value="Supplier" />
                             <x-select-input wire:model.live="form.supp_id"
                                 :error="$errors->has('form.supp_id')"

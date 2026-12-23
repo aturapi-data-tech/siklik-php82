@@ -2,6 +2,17 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 5. Obat → MedicationRequest (resep, Medication KFA contained)
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : e-resep JSON (non-racikan & racikan) + KFA master obat
+// │               → createMedicationRequest() → POST MedicationRequest
+// │ Menunjuk ke : Patient (subject) · Encounter (encounter) · Practitioner (requester)
+// │ Urutan kirim: sesudah Encounter; sebelum MedicationDispense
+// │ Dipakai oleh: langkah medication-request RJ/UGD/RI (Kirim/*)
+// │ Terminologi : E01MedicationKfa, E02MedicationCompoundKfa, E03MedicationRequestItem
+// └─────────────────────────────────────────────────────────────────────────
+
 trait MedicationRequestTrait
 {
     use SatuSehatTrait;
@@ -203,7 +214,7 @@ trait MedicationRequestTrait
         ];
 
         // Racikan (compound): kode KFA-nya ada di tiap bahan, bukan di campurannya.
-        // Pemanggil yang menyusun daftar ingredient bergaya FHIR.
+        // Pemanggil menyusunnya lewat App\Support\Terminologi\E02MedicationCompoundKfa::fhirIngredient().
         if (!empty($data['ingredient'])) {
             $containedMedication['ingredient'] = $data['ingredient'];
         }
@@ -222,8 +233,7 @@ trait MedicationRequestTrait
                     'system' => "http://sys-ids.kemkes.go.id/prescription-item/{$orgId}",
                     'use'    => 'official',
                     // Satu resep bisa berisi banyak item; tanpa nomor item sendiri semua
-                    // MedicationRequest-nya memakai identifier yang sama persis — dan
-                    // SATUSEHAT tak bisa membedakan obat kedua dari obat pertama.
+                    // MedicationRequest-nya memakai identifier yang sama persis.
                     'value'  => $data['prescriptionItemId'] ?? "{$data['prescriptionId']}-1"
                 ]
             ],
@@ -256,8 +266,8 @@ trait MedicationRequestTrait
         ];
 
         // Field opsional HANYA dikirim bila ada isinya. dispenseRequest itu OBJEK
-        // (kardinalitas 0..1) — mengirimnya sebagai array kosong ditolak SATUSEHAT
-        // dengan "invalid value (expected a DispenseRequest object): []".
+        // (0..1) — mengirimnya sebagai array kosong ditolak SATUSEHAT dengan
+        // "invalid value (expected a DispenseRequest object): []".
         foreach (['reasonReference', 'dosageInstruction', 'dispenseRequest'] as $kunciOpsional) {
             if (!empty($data[$kunciOpsional])) {
                 $payload[$kunciOpsional] = $data[$kunciOpsional];

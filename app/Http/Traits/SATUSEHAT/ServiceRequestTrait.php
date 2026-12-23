@@ -2,6 +2,18 @@
 
 namespace App\Http\Traits\SATUSEHAT;
 
+// ┌─ SATUSEHAT ─────────────────────────────────────────────────────────────
+// │ Peta        : 4. Penunjang → ServiceRequest lab/radiologi; 6. Rencana → ServiceRequest kontrol/rujukan
+// │ Jalur       : RJ · UGD · RI
+// │ Arah data   : order lab/radiologi, rencana tindak lanjut, tautan rujukan (dari pemanggil)
+// │               → postServiceRequest() POST · getServiceRequest() / searchServiceRequest() GET
+// │ Menunjuk ke : Patient (subject) · Encounter (encounter) · Practitioner (requester, performer)
+// │ Urutan kirim: sesudah Encounter; sebelum Specimen / ImagingStudy / Observation hasil
+// │ Dipakai oleh: langkah lab RJ/UGD/RI (Kirim/*) · langkah radiologi · langkah rencana-tindak-lanjut;
+// │               RujukanIgdTrait · RujukanRawatInapTrait · KirimRawatJalanTrait (lama)
+// │               · App\Support\PenanggungJawabPenunjang
+// └─────────────────────────────────────────────────────────────────────────
+
 trait ServiceRequestTrait
 {
     use SatuSehatTrait;
@@ -58,13 +70,13 @@ trait ServiceRequestTrait
         //
         // Menurut koleksi Postman resmi, isinya praktisi yang MENGERJAKAN pemeriksaan
         // (Practitioner_Id_Lab / Practitioner_Id_Rad), bukan dokter pengirim. Masalahnya
-        // kita belum punya IHS untuk petugas penunjang: satu-satunya pemetaan ke
+        // kita belum punya IHS untuk petugas lab/radiologi: satu-satunya pemetaan ke
         // Practitioner di basis data adalah skmst_doctors.dr_uuid, sementara petugas
-        // penunjang tersimpan tanpa uuid.
+        // penunjang tersimpan sebagai emp_id tanpa uuid.
         //
         // Jadi bila pemanggil tidak menyebut performer, dokter pengirim dipakai sebagai
         // penggantinya — kiriman jalan, tapi nilainya BELUM AKURAT. Begitu ada master
-        // dokter penanggung jawab penunjang (atau pemetaan petugas → IHS), pemanggil
+        // dokter penanggung jawab lab/radiologi (atau pemetaan emp_id → IHS), pemanggil
         // tinggal mengirim performer sendiri dan baris ini tidak perlu diubah.
         $performer = $data['performer'] ?? $data['requester'];
         $performerDisplay = $data['performerDisplay'] ?? ($data['requesterDisplay'] ?? null);
@@ -77,7 +89,7 @@ trait ServiceRequestTrait
             $payload['reasonCode'] = $data['reasonCode'];
         }
 
-        // Opsional (aditif, port sirus) — instruksi untuk pasien, mis. rencana kontrol (Playbook RJ bab 23).
+        // Opsional (aditif) — instruksi untuk pasien, mis. rencana kontrol (Playbook RJ bab 23).
         if (filled($data['patientInstruction'] ?? null)) {
             $payload['patientInstruction'] = $data['patientInstruction'];
         }
@@ -127,5 +139,26 @@ trait ServiceRequestTrait
         }
 
         return $this->makeRequest('get', $endpoint);
+    }
+
+    /**
+     * Cabut ServiceRequest yang sudah terkirim: GET → buang meta → status `revoked` → PUT.
+     *
+     * Dipakai saat Batal Transfer RJ → UGD / UGD → RI: rujukan internal yang ditunjuk Encounter tujuan
+     * tak berlaku lagi. Pola sama dengan PenunjangKirimTrait::ubahStatusResource (SR lab/radiologi
+     * `revoked` diterima staging 2026-12-19). Sudah `revoked` → tidak dikirim ulang.
+     */
+    public function cabutServiceRequest(string $serviceRequestId): void
+    {
+        $serviceRequestTersimpan = $this->makeRequest('get', "/ServiceRequest/{$serviceRequestId}");
+        if (($serviceRequestTersimpan['resourceType'] ?? '') !== 'ServiceRequest') {
+            throw new \RuntimeException("ServiceRequest/{$serviceRequestId} tidak terbaca dari SATUSEHAT — pencabutan ditunda.");
+        }
+        if (($serviceRequestTersimpan['status'] ?? '') === 'revoked') {
+            return;
+        }
+        unset($serviceRequestTersimpan['meta']);
+        $serviceRequestTersimpan['status'] = 'revoked';
+        $this->makeRequest('put', "/ServiceRequest/{$serviceRequestId}", $serviceRequestTersimpan);
     }
 }

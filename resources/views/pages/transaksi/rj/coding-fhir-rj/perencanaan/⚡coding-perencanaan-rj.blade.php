@@ -2,9 +2,9 @@
 // resources/views/pages/transaksi/rj/coding-fhir-rj/perencanaan/coding-perencanaan-rj.blade.php
 // Coding SATUSEHAT — kelompok P (Perencanaan). BACA SAJA: terapi, tindak lanjut + cara keluar
 // (Encounter.hospitalization.dischargeDisposition, otomatis dari Tindak Lanjut lewat
-// DischargeDispositionRJ — sama dengan kirim-encounter), prognosis & kondisi saat pulang.
-// Prognosis (perencanaan.prognosis.kdPrognosa, kode PCare 01..05 → SNOMED lewat Prognosis::snomed()) & Kondisi Pulang
-// (perencanaan.kondisiPulang.kondisiPulang, label KondisiPulang) dipilih dokter di EMR Perencanaan
+// B02EncounterDischargeDisposition — sama dengan langkah encounter-selesai), prognosis & kondisi saat pulang.
+// Prognosis (perencanaan.prognosis.kdPrognosa, kode PCare 01..05 → SNOMED lewat C11ClinicalImpressionPrognosis::snomed()) & Kondisi Pulang
+// (perencanaan.kondisiPulang.kondisiPulang, label C09ConditionKondisiPulang) dipilih dokter di EMR Perencanaan
 // saat pelayanan (PCare butuh kdPrognosa saat kirim kunjungan) — tak diisi di layar ini.
 // Siklik tak punya form kontrol/SKDP, jadi baris Tanggal Kontrol sirus tidak ada.
 
@@ -13,8 +13,8 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Support\Pcare\EmrPcare;
-use App\Support\Terminologi\DischargeDispositionRJ;
-use App\Support\Terminologi\KondisiPulang;
+use App\Support\Terminologi\B02EncounterDischargeDisposition;
+use App\Support\Terminologi\C09ConditionKondisiPulang;
 
 new class extends Component {
     use EmrRJTrait;
@@ -25,7 +25,7 @@ new class extends Component {
     public ?string $rjNo = null;
 
     /** [['label', 'isi', 'kode'], ...] siap tampil. */
-    public array $baris = [];
+    public array $isiPerencanaanList = [];
 
     public function mount(?string $rjNo = null): void
     {
@@ -37,13 +37,13 @@ new class extends Component {
         $keterangan = trim((string) ($tindakLanjut['keteranganTindakLanjut'] ?? ''));
         $kdStatusPulang = EmrPcare::statusPulang($dataRJ);
         $namaTindakLanjut = trim((string) ($tindakLanjut['tindakLanjut'] ?? ''));
-        $caraKeluar = DischargeDispositionRJ::dariKunjungan($dataRJ);
+        $caraKeluar = B02EncounterDischargeDisposition::dariKunjungan($dataRJ);
 
-        $prognosis = \App\Support\Terminologi\Prognosis::snomed($dataRJ);
+        $prognosis = \App\Support\Terminologi\C11ClinicalImpressionPrognosis::snomed($dataRJ);
         $kondisiPulang = trim((string) ($perencanaan['kondisiPulang']['kondisiPulang'] ?? ''));
-        $kodeKondisiPulang = KondisiPulang::kode($kondisiPulang);
+        $kodeKondisiPulang = C09ConditionKondisiPulang::kode($kondisiPulang);
 
-        $this->baris = [
+        $this->isiPerencanaanList = [
             ['label' => 'Terapi', 'isi' => (string) ($perencanaan['terapi']['terapi'] ?? ''), 'kode' => null],
             ['label' => 'Tindak Lanjut',
              'isi' => trim(($namaTindakLanjut !== '' && $namaTindakLanjut !== $kdStatusPulang ? $namaTindakLanjut : '')
@@ -67,8 +67,8 @@ new class extends Component {
 
 <x-border-form title="Perencanaan">
     <div class="space-y-2.5">
-        @foreach ($baris as $item)
-            <x-satu-sehat.baris-baca :label="$item['label']" :isi="$item['isi']" :kode="$item['kode']" />
+        @foreach ($isiPerencanaanList as $isiPerencanaan)
+            <x-satu-sehat.baris-baca :label="$isiPerencanaan['label']" :isi="$isiPerencanaan['isi']" :kode="$isiPerencanaan['kode']" />
         @endforeach
         <p class="text-xs text-muted dark:text-gray-400">Prognosis & Kondisi Saat Pulang dipilih dokter di EMR Perencanaan.</p>
     </div>

@@ -8,7 +8,7 @@
 
 Setelah pelayanan selesai dan kode dilengkapi ([Bagian 12](12-coding-satusehat.md)), data kunjungan dikirim ke
 SATUSEHAT sebagai rangkaian **resource FHIR**: Encounter (kunjungan), Condition (diagnosa), Observation (tanda vital),
-obat, riwayat, dan seterusnya — **26 langkah**, diakhiri Resume Medis.
+obat, riwayat, dan seterusnya — **28 langkah**, diakhiri Resume Medis.
 
 > ⚠️ Kiriman yang sudah berangkat **tidak bisa ditarik**. Periksa data di EMR & layar Coding **sebelum** mengirim.
 
@@ -25,7 +25,7 @@ Encounter — langkah pertama yang menjadi induk semua kiriman — **ditolak** b
 | **UUID** poli (Location) | Master Poli |
 
 Lihat [Bagian 5](05-dokter-poli-pasien.md) dan [ceklis sebelum operasional](99-ceklis-data-sebelum-operasional.md).
-Obat butuh **kode KFA** di master obat; pemeriksaan lab/radiologi butuh **kode LOINC**.
+Obat butuh **kode KFA** dan **Takar** di master obat; apoteker butuh **NIK & IHS** di User Control; pemeriksaan lab/radiologi butuh **kode LOINC**.
 
 ---
 
@@ -64,32 +64,58 @@ bukan gagal. Rencana Tindak Lanjut berangkat bila **Tanggal Kontrol** diisi di E
 
 | Langkah | Catatan |
 |---|---|
-| **1 Encounter** | Wajib pertama; waktu mulai = jam pendaftaran, dibekukan di SATUSEHAT begitu terkirim |
+| **1 Encounter** | Wajib pertama; waktu mulai = jam pendaftaran. Dokter/poli/jam dikoreksi sesudah terkirim → kartu kuning, tekan Kirim |
 | **2 Condition** | Wajib sebelum Encounter diselesaikan (SATUSEHAT mensyaratkan diagnosa) |
-| **6 / 14 Medication Request / Dispense** | Hanya obat ber-KFA; Dispense menunggu resep terkirim |
-| **21 Telaah Resep** | Butir yang tidak punya padanan di formulir siklik tidak dikirim (disebutkan di kartu) |
-| **25 Selesaikan Encounter** | Muncul setelah Encounter terkirim; menutup kunjungan + cara keluar |
-| **26 Resume Medis** | Terakhir — merangkum resource yang sudah terkirim |
+| **Medication Request / Dispense** | Hanya obat ber-KFA; Dispense menunggu resep terkirim |
+| **Telaah Resep** | Apoteker yang TTD wajib punya IHS (User Control → NIK → Ambil IHS) |
+| **Selesaikan Encounter** | Muncul setelah Encounter terkirim; menutup kunjungan + cara keluar |
+| **Resume Medis** | Terakhir — merangkum resource yang sudah terkirim |
 
 ---
 
-## 4. Kirim Semua
+## 4. Kirim Semua, lalu tutup kunjungan
 
-Tombol **Kirim Semua** (kanan atas) menjalankan 26 langkah **berurutan, satu per satu**, mulai dari Encounter.
-Langkah yang datanya belum lengkap ditolak dan dilewati — rantai tetap lanjut. Selama berjalan ada tombol **Hentikan**
-(langkah yang sudah berangkat tidak dibatalkan).
+Tombol **Kirim Semua** (kanan atas) menjalankan 26 langkah **berurutan, satu per satu**, mulai dari Encounter. Bila
+Encounter gagal, rantai berhenti; langkah lain yang datanya belum lengkap dilewati dan rantai lanjut. Selama berjalan
+ada tombol **Hentikan** (langkah yang sudah berangkat tidak dibatalkan).
 
 ![Konfirmasi Kirim Semua](img/141-satusehat-kirim-semua.jpg)
 
-Selesai → toast *Kirim Semua selesai*. Periksa kartu yang masih oranye/abu-abu, betulkan datanya (EMR, Coding, atau
-master), lalu tekan **Kirim** pada kartu itu saja.
+**Selesaikan Encounter** dan **Resume Medis** sengaja **tidak ikut** Kirim Semua: keduanya menutup kunjungan, jadi
+ditekan sendiri sesudah semua langkah benar.
+
+Kartu berlabel **Perlu update** = isi EMR berubah sesudah terkirim; tekan **Kirim** untuk memperbarui (bukan menggandakan).
+Berlaku juga untuk diagnosa yang dihapus/diganti (diagnosa lama dibatalkan di SATUSEHAT) dan jam selesai / cara keluar
+yang dikoreksi sesudah **Selesaikan Encounter**.
+
+Catatan abu-abu **"N item terkirim sebelum ada sidik"** = data lama yang dikirim sebelum fitur pembanding ada; isinya di
+SATUSEHAT tidak diketahui. Tekan **Kirim** sekali supaya disamakan dengan EMR.
+
+**Cek di SATUSEHAT** (sebelah Kirim Semua) membuka isi yang benar-benar tersimpan di SATUSEHAT untuk kunjungan ini —
+tanda vital, keluhan, diagnosa, obat, dan lainnya — untuk memastikan kiriman / pembaruan sudah sampai. Hanya membaca,
+tidak mengirim apa pun; ikon ⟳ memuat ulang, ikon `</>` menampilkan detail teknis (jam, status, waktu diperbarui, id).
 
 ---
 
-## 5. Ringkas
+## 5. Bridging SATUSEHAT — memantau semua kunjungan
 
-1. Sekali saja: UUID pasien/dokter/poli, KFA obat, LOINC lab
+Menu **Rujukan → Bridging SATUSEHAT** (`/bridging/satusehat`):
+
+| Tab | Isi |
+|---|---|
+| **Capaian Kirim** | Tiap kunjungan × kelompok langkah (hijau terkirim, merah gagal, oranye perlu update); tombol **Finish Harian** menutup semua kunjungan satu tanggal |
+| **Status Kirim** | Daftar kiriman yang gagal beserta sebabnya, tempat mengisi datanya, dan tombol **Kirim** ulang; bisa disaring menurut penyebab |
+| **Antrean** | Isi antrean kirim otomatis |
+
+Bila **kirim otomatis** dinyalakan di server, langkah-langkah di atas berangkat sendiri saat pasien masuk poli, dokter
+TTD, hasil lab selesai, telaah resep, dan obat diserahkan. Yang gagal tinggal dikerjakan dari tab Status Kirim.
+
+---
+
+## 6. Ringkas
+
+1. Sekali saja: UUID pasien/dokter/poli, NIK & IHS apoteker (User Control), KFA & Takar obat, LOINC & jenis spesimen lab
 2. Pelayanan selesai → lengkapi kode di **Coding SATUSEHAT**
 3. Daftar RJ → chip **SATU SEHAT** → periksa peringatan oranye & **Lihat detail**
-4. **Kirim Semua** (atau Kirim per kartu, mulai Encounter)
-5. Chip hijau = terkirim; yang gagal dibetulkan lalu dikirim ulang per kartu
+4. **Kirim Semua** (atau Kirim per kartu, mulai Encounter), lalu **Selesaikan Encounter** dan **Resume Medis**
+5. Yang gagal: betulkan datanya, kirim ulang per kartu atau dari **Bridging SATUSEHAT → Status Kirim**

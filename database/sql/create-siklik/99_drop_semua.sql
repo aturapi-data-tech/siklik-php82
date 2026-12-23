@@ -1,6 +1,6 @@
 -- ============================================================
 -- HAPUS SEMUA objek yang dibuat 01–06 (kebalikan urutan)
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-21 15:30)
 -- !!! MENGHAPUS TABEL BESERTA DATANYA. Hanya untuk membatalkan instalasi
 -- !!! di schema uji. JANGAN dijalankan di schema yang sudah berisi data.
 -- ============================================================
@@ -269,6 +269,7 @@ ALTER TABLE SKTXN_TUCASHOUTS DROP CONSTRAINT TUCASHOUTS_KASIR_FK;
 ALTER TABLE SKTXN_TUCASHOUTS DROP CONSTRAINT TUCASHOUTS_TUCICO_FK;
 
 -- Tabel (index & constraint ikut terhapus)
+DROP TABLE SKTXN_SATUSEHAT_KIRIMS CASCADE CONSTRAINTS PURGE;
 DROP TABLE USERS CASCADE CONSTRAINTS PURGE;
 DROP TABLE SESSIONS CASCADE CONSTRAINTS PURGE;
 DROP TABLE ROLE_HAS_PERMISSIONS CASCADE CONSTRAINTS PURGE;

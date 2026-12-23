@@ -1,6 +1,6 @@
 -- ============================================================
 -- LANGKAH 3 — Index lepas (bukan pendukung PK/UK)
--- Dibuat  : php artisan siklik:ddl-create  (2026-12-03 05:31)
+-- Dibuat  : php artisan siklik:ddl-create  (2026-12-21 15:30)
 -- Sumber  : data dictionary schema yang terhubung saat generate
 -- Termasuk index fungsi UPPER(...) untuk pencarian LOINC/SNOMED.
 -- ============================================================
@@ -9,7 +9,7 @@ SET SQLBLANKLINES ON
 SET ECHO ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
--- Index lepas (170)
+-- Index lepas (172)
 
 -- JOBS
 CREATE INDEX IDX_JOBS_QUEUE ON JOBS (QUEUE);
@@ -305,6 +305,10 @@ CREATE INDEX SALDOAWALSTOCKS_PRODUCT_IX ON SKTXN_SALDOAWALSTOCKS (PRODUCT_ID);
 
 -- SKTXN_SALDOAWALSTOCKSNON
 CREATE INDEX SALDOAWALSTOCKSNON_PRODUCT_IX ON SKTXN_SALDOAWALSTOCKSNON (PRODUCT_ID);
+
+-- SKTXN_SATUSEHAT_KIRIMS
+CREATE INDEX IX_SATUSEHAT_KIRIMS_STATUS ON SKTXN_SATUSEHAT_KIRIMS (STATUS_KIRIM, WAKTU_TERAKHIR);
+CREATE INDEX IX_SATUSEHAT_KIRIMS_WAKTU ON SKTXN_SATUSEHAT_KIRIMS (WAKTU_TERAKHIR, STATUS_KIRIM, JENIS_GAGAL);
 
 -- SKTXN_SLSDTLS
 CREATE INDEX SLSDTLS_PRODUCT_IX ON SKTXN_SLSDTLS (PRODUCT_ID);

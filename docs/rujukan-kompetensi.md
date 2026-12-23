@@ -46,7 +46,7 @@ Tidak ada tahap setuju/tolak untuk rawat jalan (itu hanya ada di jalur FKRTL raw
 | Rujukan dibatalkan | `pcareKunjungan` & `pcarePendaftaran` di-reset code 0 (BPJS menghapus sampai pendaftaran) |
 | Daftar RJ kirim/edit/hapus kunjungan | ditolak bila `EmrPcare::dirujukVertikal()` (Tindak Lanjut 4 **atau** rujukan terbit) → diarahkan ke panel |
 | Panel, prasyarat | ditolak bila kunjungan sudah terkirim lewat jalur `kunjungan` biasa — hapus dulu, cegah kunjungan ganda |
-| SATUSEHAT Finish Encounter | **ditahan** selama Tindak Lanjut = 4 tapi rujukan belum terbit (Encounter dirujuk oleh ketiga langkah Sisrute); saat finish diisi `hospitalization.dischargeDisposition` `other-hcf` + teks no. rujukan (`DischargeDispositionRJ`) |
+| SATUSEHAT Finish Encounter | **ditahan** selama Tindak Lanjut = 4 tapi rujukan belum terbit (Encounter dirujuk oleh ketiga langkah Sisrute); saat finish diisi `hospitalization.dischargeDisposition` `other-hcf` + teks no. rujukan (`B02EncounterDischargeDisposition`) |
 | SATUSEHAT ServiceRequest rujukan | **tidak** dikirim siklik — dibuat BPJS; kartu Encounter menampilkan no. rujukan SATUSEHAT |
 
 Urutan kerja yang benar: Kirim Encounter (+Condition) → panel Rujukan (kriteria → faskes → kirim)
@@ -354,7 +354,7 @@ Berkas: `app/Http/Traits/SATUSEHAT/SatuSehatRujukanTrait.php`, panel
 
 Beda dengan sirus: `config('satusehat.*')` bukan `env()`; log `web_log_status` tanpa `http_payload` (payload di kolom
 `response`); Kelompok Layanan dipilih manual (saran per diagnosa sirus berasal dari VClaim/FKRTL); wilayah bawaan
-dari `bpjs.sisrute.wilayah_*`; cara keluar Encounter (`DischargeDispositionRJ::dariKunjungan`) = `other-hcf` bila
+dari `bpjs.sisrute.wilayah_*`; cara keluar Encounter (`B02EncounterDischargeDisposition::dariKunjungan`) = `other-hcf` bila
 nomor rujukan FHIR sudah terbit.
 
 **Simulasi:** `satusehat.rujukan_simulasi` (env `SATUSEHAT_RUJUKAN_SIMULASI`, juga di Pengaturan Integrasi) →

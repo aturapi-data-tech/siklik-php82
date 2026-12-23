@@ -3,6 +3,7 @@
 use Livewire\Component;
 use Livewire\Attributes\Authorize;
 use Illuminate\Support\Facades\Gate;
+use App\Services\SatuSehat\AntreanSatuSehat;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use Illuminate\Support\Facades\DB;
@@ -222,6 +223,11 @@ new class extends Component {
             });
 
             $this->afterSave('Diagnosa berhasil ditambahkan.');
+
+            // SATUSEHAT otomatis, ditunda 3 menit: beberapa ICD-10 beruntun terkumpul jadi satu kiriman.
+            if (!AntreanSatuSehat::jadwalkanKirimRj((string) $this->rjNo, 'condition', 180)) {
+                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
+            }
         } catch (\RuntimeException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         } catch (\Exception $e) {
