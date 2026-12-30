@@ -2,134 +2,124 @@
 
 use Livewire\Component;
 use Livewire\Attributes\Authorize;
-use Illuminate\Support\Facades\Gate;
-use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
-use App\Services\SatuSehat\AntreanSatuSehat;
+use App\Services\Bpjs\BatalLayananBpjsRj;
+use App\Services\SatuSehat\BatalLayanan\LangkahBatalLayanan;
+use App\Services\SatuSehat\HasilKirim;
+use App\Services\SatuSehat\Kirim\MesinKirim;
+use App\Services\SatuSehat\StatusKirimSatuSehat;
+use App\Support\TaskIdAntrean;
 
 /**
- * KOMPONEN AKSI Batal antrian RJ (TaskId99) — berisi fungsi.
+ * KOMPONEN AKSI Batal Layanan RJ (stempel lokal taskId99).
  *
- * Cetak-pattern: di-mount SEKALI sebagai sibling di antrian-apotek-rj & daftar-rj.
- * Tombol Batal tiap baris ada di list dan memicu komponen ini via
- * wire:click="$dispatch('task-id-batal-proses-rj', { rjNo })" (aksi Livewire).
- * Nol komponen Livewire per baris. Logika prosesTaskId99 IDENTIK versi lama.
+ * Dipasang SEKALI di Daftar RJ dan di menu Batal Layanan. Tombolnya memicu dialog konfirmasi lewat event
+ * 'batal-layanan-konfirmasi-rj' { no, pesan }, lalu dialog memanggil proses().
+ *
+ * Alur (aman diklik ulang, yang sudah berhasil tidak dikirim lagi):
+ *  1. Syarat: transaksi sudah Batal ('F') di kasir dan tidak ada rujukan yang masih terbit.
+ *  2. Stempel taskId99. Sejak ini kasir tidak bisa mengembalikan kunjungan & semua kirim BPJS / SATUSEHAT ditolak.
+ *  3. BPJS: hapus kunjungan PCare, pendaftaran PCare, lalu batal antrean (BatalLayananBpjsRj).
+ *  4. SATUSEHAT: Encounter dibatalkan, atau ditunda bila masih ada layanan terkirim yang harus dipilih petugas.
  */
 new class extends Component {
     use EmrRJTrait;
 
-    #[Locked] // diisi server di proses(); dipakai WHERE update
+    #[Locked] // diisi server di proses()
     public ?int $rjNo = null;
 
-    /* ===============================
-     | ROUTER — dipicu tombol Batal baris via wire:click $dispatch
-     =============================== */
-    #[On('task-id-batal-proses-rj')]
-    #[Authorize('antrean.batal')]
+    #[Authorize('bridging.batal-layanan.batalkan')]
     public function proses(int $rjNo): void
     {
         $this->rjNo = $rjNo;
-        $this->prosesTaskId99();
-    }
-
-    /* ===============================
-     | PROSES TASK ID 99 (Batal Antrian)
-     |
-     | Alur:
-     | 1. Guard rjNo + data kosong + noBooking
-     | 2. Guard: tidak bisa batal jika taskId4 atau taskId5 sudah ada
-     | 3. Set taskId99 timestamp jika belum ada
-     | 4. lockRJRow + patch hanya key taskIdPelayanan — ATOMIK
-    =============================== */
-    public function prosesTaskId99(): void
-    {
-        Gate::authorize('antrean.batal');
-        // 1. Guard: rjNo belum di-set
-        if (empty($this->rjNo)) {
-            $this->dispatch('toast', type: 'warning', message: 'Nomor RJ tidak boleh kosong', title: 'Peringatan');
+        try {
+            $dataKunjungan = $this->tandaiBatalLayanan();
+        } catch (\DomainException $exception) {
+            $this->dispatch('toast', type: 'error', message: $exception->getMessage());
+            return;
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->dispatch('toast', type: 'error', message: 'Batal Layanan belum tersimpan, belum ada yang dibatalkan. Coba lagi.');
             return;
         }
 
+        $this->batalkanDiBpjs();
+        $this->batalkanDiSatuSehat($dataKunjungan);
+        $this->dispatch('refresh-after-rj.saved');
+    }
+
+    /**
+     * Periksa syarat lalu stempel taskId99, di dalam satu kunci baris supaya tidak berebut dengan
+     * Kembalikan ke Antrian di kasir. Sudah berstempel → waktu lamanya dipertahankan.
+     */
+    private function tandaiBatalLayanan(): array
+    {
+        return DB::transaction(function (): array {
+            $this->lockRJRow($this->rjNo);
+            $dataKunjungan = $this->findDataRJ($this->rjNo) ?: [];
+            if (empty($dataKunjungan['rjNo'])) {
+                throw new \DomainException('Data RJ tidak ditemukan.');
+            }
+            if (($dataKunjungan['rjStatus'] ?? '') !== 'F') {
+                throw new \DomainException('Transaksi belum berstatus Batal. Batalkan dulu di kasir (Administrasi RJ).');
+            }
+            // Ditahan SEBELUM distempel: panel rujukan dan kasir masih bisa dipakai untuk membereskannya.
+            $alasanDitahan = BatalLayananBpjsRj::alasanDitahanRujukan($dataKunjungan);
+            if ($alasanDitahan !== '') {
+                throw new \DomainException($alasanDitahan);
+            }
+            if (TaskIdAntrean::waktuTask99($dataKunjungan) === '') {
+                $dataKunjungan['taskIdPelayanan'] ??= [];
+                $dataKunjungan['taskIdPelayanan']['taskId99'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
+                $this->updateJsonRJ($this->rjNo, $dataKunjungan);
+                $this->appendAdminLogRJ($this->rjNo, 'Batal Layanan - ' . TaskIdAntrean::keterangan(99, $dataKunjungan['taskIdPelayanan']['taskId99']));
+            }
+
+            return $dataKunjungan;
+        });
+    }
+
+    private function batalkanDiBpjs(): void
+    {
         try {
-            // 2. Ambil data RJ — tanpa lock dulu, hanya untuk baca awal
-            $data = $this->findDataRJ($this->rjNo);
-
-            if (empty($data)) {
-                $this->dispatch('toast', type: 'error', message: 'Data RJ tidak ditemukan', title: 'Error');
-                return;
-            }
-
-            // 3. Guard: tidak bisa batal jika taskId4 sudah ada
-            if (!empty($data['taskIdPelayanan']['taskId4'] ?? null)) {
-                $this->dispatch('toast', type: 'error', message: 'Tidak dapat membatalkan antrian karena TaskId4 (Masuk Poli) sudah tercatat', title: 'Gagal');
-                return;
-            }
-
-            // 4. Guard: tidak bisa batal jika taskId5 sudah ada
-            if (!empty($data['taskIdPelayanan']['taskId5'] ?? null)) {
-                $this->dispatch('toast', type: 'error', message: 'Tidak dapat membatalkan antrian karena TaskId5 (Panggil Antrian) sudah tercatat', title: 'Gagal');
-                return;
-            }
-
-            // 5. Validasi noBooking
-            $noBooking = $data['noBooking'] ?? null;
-            if (empty($noBooking)) {
-                $this->dispatch('toast', type: 'error', message: 'No Booking tidak ditemukan', title: 'Error');
-                return;
-            }
-
-            // 6. Inisialisasi taskIdPelayanan jika belum ada
-            $data['taskIdPelayanan'] ??= [];
-
-            // 7. Notifikasi jika taskId99 sudah pernah tercatat
-            if (!empty($data['taskIdPelayanan']['taskId99'])) {
-                $this->dispatch('toast', type: 'warning', message: "TaskId99 sudah tercatat: {$data['taskIdPelayanan']['taskId99']}", title: 'Info');
-            }
-
-            // 8. Set taskId99 jika belum ada
-            if (empty($data['taskIdPelayanan']['taskId99'])) {
-                $data['taskIdPelayanan']['taskId99'] = Carbon::now(config('app.timezone'))->format('d/m/Y H:i:s');
-            }
-
-            // 9. Simpan ke DB — lock + patch hanya key taskIdPelayanan
-            DB::transaction(function () use ($data) {
-                $this->lockRJRow($this->rjNo);
-
-                // Re-fetch setelah lock — patch hanya key taskIdPelayanan
-                $existingData = $this->findDataRJ($this->rjNo) ?? [];
-
-                if (empty($existingData)) {
-                    throw new \RuntimeException('Data RJ tidak ditemukan saat akan disimpan.');
-                }
-
-                $existingData['taskIdPelayanan'] = $data['taskIdPelayanan'];
-                $this->updateJsonRJ($this->rjNo, $existingData);
-            });
-
-            $this->dispatch('refresh-after-rj.saved');
-
-            // SATUSEHAT: kunjungan batal yang Encounter-nya sudah terkirim → dibatalkan juga di sana.
-            if (!empty($data['satusehat']['encounterId']) && !AntreanSatuSehat::jadwalkanKirimRj((string) $this->rjNo, 'encounter')) {
-                $this->dispatch('toast', type: 'warning', message: AntreanSatuSehat::PESAN_TAK_MASUK_ANTREAN, title: 'SATUSEHAT');
-            }
-        } catch (\RuntimeException $e) {
-            $this->dispatch('toast', type: 'error', message: $e->getMessage(), title: 'Error');
-        } catch (\Exception $e) {
-            $this->dispatch('toast', type: 'error', message: 'Terjadi kesalahan: ' . $e->getMessage(), title: 'Error');
+            $hasilBpjs = app(BatalLayananBpjsRj::class)->jalankan((string) $this->rjNo);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $hasilBpjs = HasilKirim::gagalSementara('Pembatalan di BPJS belum selesai. Klik Batal Layanan lagi.');
+            StatusKirimSatuSehat::catat('RJ', (string) $this->rjNo, StatusKirimSatuSehat::BATAL_BPJS, $hasilBpjs);
         }
+        $this->dispatch('toast', type: $hasilBpjs->tipe, message: "BPJS: {$hasilBpjs->pesan}");
+    }
+
+    /** Langsung, tanpa antrean, supaya petugas tahu hasilnya dan bisa mengulang. */
+    private function batalkanDiSatuSehat(array $dataKunjungan): void
+    {
+        $rjNo = (string) $this->rjNo;
+        // Pernah dicoba tanpa id tersimpan (balasan terputus) tetap dijalankan: id-nya dicari dulu.
+        if (empty($dataKunjungan['satusehat']) && !StatusKirimSatuSehat::encounterPernahDicoba('RJ', $rjNo)) {
+            $hasilSatuSehat = HasilKirim::sukses('Belum pernah dikirim ke SATUSEHAT, tidak ada yang dibatalkan.');
+            StatusKirimSatuSehat::catat('RJ', $rjNo, LangkahBatalLayanan::NAMA, $hasilSatuSehat);
+        } else {
+            $hasilSatuSehat = app(MesinKirim::class)->jalankan('RJ', 'encounter', $rjNo, kirimManual: true);
+        }
+        $gagalDibatalkan = !$hasilSatuSehat->berhasil && !$hasilSatuSehat->sedangDikirim;
+        $this->dispatch('toast', type: $hasilSatuSehat->tipe, message: 'SATUSEHAT: ' . ($gagalDibatalkan
+            ? "Belum berhasil dibatalkan. Klik Batal Layanan lagi. ({$hasilSatuSehat->pesan})"
+            : $hasilSatuSehat->pesan));
     }
 };
 ?>
 
-{{-- Indikator proses global (host tak punya tombol sendiri — tombol Batal ada di baris list). --}}
+{{-- Dialog konfirmasi + indikator proses global. Pemicunya di menu titik-3 Daftar RJ dan di menu Batal Layanan. --}}
 <div wire:key="task-id-99-rj-host">
-    <div wire:loading wire:target="proses, prosesTaskId99"
+    <x-konfirmasi-batal-layanan event="batal-layanan-konfirmasi-rj" method="proses" />
+    <div wire:loading wire:target="proses"
         class="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 text-sm font-medium
                text-white bg-rose-600 rounded-xl shadow-lg dark:bg-rose-500">
         <x-loading />
-        Membatalkan antrian…
+        Memproses Batal Layanan…
     </div>
 </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Traits\Txn\Rj;
 
 use App\Support\HariIndonesia;
+use App\Support\TaskIdAntrean;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  *     'tambah'  => {ok, code, message, sentAt, nomorAntrean},
  *     'panggil' => {status 1=Hadir|2=Tidak Hadir, ok, code, message, sentAt},
  * ]
+ * Pembatalan antrean ada di App\Services\Bpjs\BatalLayananBpjsRj (Batal Layanan).
  * TaskId 3–7 & 99 TIDAK dikirim (milik Antrean RS) — tetap dicatat lokal untuk evaluasi waktu per pos.
  *
  * Pemakai wajib memakai EmrRJTrait (findDataRJ, lockRJRow, updateJsonRJ) dan AntrianTrait.
@@ -94,6 +96,11 @@ trait AntreanFktpRJTrait
     protected function kirimTambahAntreanFktp(string $rjNo): void
     {
         $data = $this->findDataRJ($rjNo) ?: [];
+        $alasanTolak = TaskIdAntrean::tolakKirimBpjs($data);
+        if ($alasanTolak !== '') {
+            $this->dispatch('toast', type: 'warning', message: $alasanTolak, title: 'Antrean BPJS');
+            return;
+        }
         if (($data['klaimId'] ?? '') !== 'JM') {
             $this->dispatch('toast', type: 'info', message: 'Bukan pasien BPJS — antrean BPJS tidak dikirim.');
             return;
@@ -129,6 +136,11 @@ trait AntreanFktpRJTrait
             return;
         }
         $data = $this->findDataRJ($rjNo) ?: [];
+        $alasanTolak = TaskIdAntrean::tolakKirimBpjs($data);
+        if ($alasanTolak !== '') {
+            $this->dispatch('toast', type: 'warning', message: $alasanTolak, title: 'Antrean BPJS');
+            return;
+        }
         if (($data['klaimId'] ?? '') !== 'JM') {
             $this->dispatch('toast', type: 'info', message: 'Bukan pasien BPJS — status antrean tidak dikirim.');
             return;

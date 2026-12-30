@@ -32,8 +32,8 @@ use Illuminate\Support\Facades\Validator;
  *
  * Semua panggilan keluar lewat App\Support\Bpjs\BpjsHttp (proxy whitelist IP BPJS).
  *
- * Method lain (tambah_antrean, batal_antrean, dst.) sengaja TIDAK di-port
- * karena siklik klinik pratama murni inbound — gak push ke BPJS.
+ * Kiriman ke BPJS (WS Antrean FKTP): tambah_antrean, panggil_antrean, batal_antrean. Task ID (update waktu)
+ * tidak ada di sini karena itu milik Antrean RS.
  */
 trait AntrianTrait
 {
@@ -229,6 +229,51 @@ trait AntrianTrait
         ];
 
         $url = rtrim((string) config('bpjs.antrian.url'), '/') . '/antrean/panggil';
+
+        try {
+            $signature = self::antrianSignature();
+            $response  = BpjsHttp::mulai()->timeout((int) config('bpjs.antrian.timeout'))->withHeaders($signature)->post($url, $payload);
+            $transfer  = $response->transferStats?->getTransferTime();
+
+            if ($response->failed()) {
+                self::logWebStatus($response->status(), $url, ['payload' => $payload, 'response' => $response->json()], $transfer);
+                return ['ok' => false, 'code' => $response->status(), 'msg' => $response->reason() ?: 'HTTP error'];
+            }
+
+            $code = (int) $response->json('metadata.code');
+            $msg  = (string) ($response->json('metadata.message') ?? '');
+            $okCodes = [200, 1];
+
+            self::logWebStatus($code, $url, ['payload' => $payload, 'metadata' => ['code' => $code, 'message' => $msg]], $transfer);
+
+            return [
+                'ok'   => in_array($code, $okCodes, true),
+                'code' => $code,
+                'msg'  => $msg,
+            ];
+        } catch (Exception $e) {
+            self::logWebStatus(408, $url, ['payload' => $payload, 'error' => $e->getMessage()], null);
+            return ['ok' => false, 'code' => 408, 'msg' => $e->getMessage()];
+        }
+    }
+
+    /* =========================================================
+     | ENDPOINT: batal_antrean ("Batal Antrean New", WS Antrean FKTP)
+     | POST {ANTRIAN_URL}/antrean/batal
+     |
+     | Body: tanggalperiksa (Y-m-d), kodepoli, nomorkartu, alasan
+     | Dipakai hanya oleh App\Services\Bpjs\BatalLayananBpjsRj.
+     * ========================================================= */
+    public static function batal_antrean(string $tanggalperiksa, string $kodepoli, string $nomorkartu, string $alasan): array
+    {
+        $payload = [
+            'tanggalperiksa' => $tanggalperiksa,
+            'kodepoli'       => $kodepoli,
+            'nomorkartu'     => $nomorkartu,
+            'alasan'         => $alasan,
+        ];
+
+        $url = rtrim((string) config('bpjs.antrian.url'), '/') . '/antrean/batal';
 
         try {
             $signature = self::antrianSignature();

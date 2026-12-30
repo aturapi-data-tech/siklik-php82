@@ -310,6 +310,12 @@ Route::middleware(['auth', 'akses.halaman'])->group(function () {
         ->name('bridging.satusehat');
 
     // ===========================================
+    // BATAL LAYANAN - kunjungan Batal di kasir: batalkan data BPJS (PCare + antrean) & SATUSEHAT
+    // ===========================================
+    Route::livewire('/bridging/batal-layanan', 'pages::transaksi.batal-layanan.batal-layanan')
+        ->name('bridging.batal-layanan');
+
+    // ===========================================
     // DATABASE MONITOR - MONITORING DASHBOARD
     // ===========================================
     Route::livewire('/database-monitor/monitoring-dashboard', 'pages::database-monitor.monitoring-dashboard.monitoring-dashboard')

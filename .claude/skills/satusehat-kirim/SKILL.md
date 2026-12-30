@@ -26,7 +26,7 @@ terdaftar di `DaftarLangkahKirim::RJ`. Jangan membuat kartu/komponen kirim sendi
 - Banyak item → `kirimPerItem()` dengan kunci STABIL (kode, productId), bukan nomor urut; isi berubah → PUT (sidik).
 - Data kurang → `\DomainException`; syarat belum terkirim → `PrasyaratBelumTerkirim`; opsional kosong → `HasilKirim::dilewati()`.
 - Finish Encounter & Resume Medis MANUAL — jangan ditambahkan ke Kirim Semua atau pemicu antrean.
-- TaskId 99 menahan semua langkah dan membatalkan Encounter.
+- TaskId 99 (Batal Layanan, hanya kunjungan F) menahan semua langkah kecuali `encounter` & `batal-layanan`; Encounter dibatalkan terakhir. Key id layanan baru WAJIB didaftarkan di `LayananTerkirim`.
 - Pemicu otomatis hanya di `AntreanSatuSehat::PEMICU_RJ`; gagal menaruh → toast `PESAN_TAK_MASUK_ANTREAN`, jangan menggagalkan simpan.
 
 ### 0b. Sidik & koreksi sesudah terkirim (port dari sirus 23–24/12/2026)

@@ -11,6 +11,7 @@ use App\Http\Traits\WithRenderVersioning\WithRenderVersioningTrait;
 use App\Http\Traits\Txn\Rj\JsonKunjunganRJTrait;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Support\OracleLob;
+use App\Support\TaskIdAntrean;
 
 new class extends Component {
     use WithPagination, WithRenderVersioningTrait, JsonKunjunganRJTrait, EmrRJTrait;
@@ -96,7 +97,8 @@ new class extends Component {
 
     /* -------------------------
      | Kembalikan Batal → Antrian (F → A) — kebalikan kasir-rj::batalKunjungan (port sirus).
-     | Data layanan memang tak pernah dihapus saat batal; Task ID 99 yang sudah tercatat tidak ditarik.
+     | Data layanan memang tak pernah dihapus saat batal. Sesudah Batal Layanan (Task ID 99) DITOLAK: datanya
+     | di BPJS & SATUSEHAT sudah dibatalkan dan tidak bisa dihidupkan lagi (keputusan user 2026-12-30).
      * ------------------------- */
     #[Authorize('administrasi.kembalikanBatal')]
     public function kembalikanKeAntrian(string $rjNo): void
@@ -110,6 +112,9 @@ new class extends Component {
                     ->where('rj_no', $rjNo)->first();
                 if (!$hdr || $hdr->rj_status !== 'F') {
                     throw new \RuntimeException('Kunjungan tidak berstatus Batal.');
+                }
+                if (TaskIdAntrean::waktuTask99($this->findDataRJ($rjNo) ?: []) !== '') {
+                    throw new \RuntimeException('Kunjungan ini sudah Batal Layanan (BPJS & SATUSEHAT), tidak bisa dikembalikan. Daftarkan pasien sebagai kunjungan baru.');
                 }
 
                 // Jangan sampai pasien punya dua kunjungan aktif di dokter yang sama pada hari yang sama.

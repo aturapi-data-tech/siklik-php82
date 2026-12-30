@@ -82,7 +82,10 @@ Aturan:
 - Data opsional kosong → `HasilKirim::dilewati()`, bukan sukses.
 - **Finish Encounter & Resume Medis manual** — tidak ikut Kirim Semua maupun antrean. Per pasien lewat kartu, atau
   **Finish Harian** di Bridging SATUSEHAT → Capaian Kirim.
-- **TaskId 99** = kunjungan batal: semua langkah ditahan, langkah `encounter` membatalkan Encounter yang sudah terkirim.
+- **TaskId 99** = **Batal Layanan** sudah ditekan (hanya kunjungan berstatus `F` di kasir): semua langkah ditahan kecuali
+  `encounter` dan `batal-layanan`. Masih ada layanan terkirim → Encounter ditunda dan petugas memilih layanannya di menu
+  Batal Layanan; sesudah semuanya beres barulah Encounter dibatalkan. Key id baru di langkah mana pun wajib didaftarkan di
+  `LayananTerkirim` (dijaga `LayananTerkirimTest`).
 - Radiologi hanya dikirim bila sudah ada hasilnya (bacaan / PDF); siklik belum punya layar pengisi hasil radiologi.
 
 ### Antrean otomatis (saklar `SATUSEHAT_ANTREAN`, bawaan mati)
@@ -96,7 +99,6 @@ Aturan:
 | Hasil lab selesai / dibatalkan sesudah terkirim | `hasil-lab` |
 | TTD-E telaah resep | `telaah-resep` |
 | TaskId 7 (obat diserahkan) | `obat-diserahkan` = resep lalu penyerahan |
-| TaskId 99 sesudah Encounter terkirim | `encounter` (membatalkan) |
 
 Daftar langkah tiap pemicu: `AntreanSatuSehat::PEMICU_RJ`. Menyalakan di server: `SATUSEHAT_ANTREAN=true` + proses
 tetap (supervisor/systemd) `php artisan queue:work database --queue=satusehat,default --timeout=85`; sesudah deploy
@@ -109,6 +111,19 @@ jalankan `php artisan queue:restart`.
 - **Antrean** — isi tabel JOBS / FAILED_JOBS dan tanda bila worker tidak berjalan.
 
 ---
+
+### Menu Batal Layanan (`/bridging/batal-layanan`, hak `bridging.batal-layanan.lihat` / `.batalkan`)
+
+Daftar = transaksi `sktxn_rjhdrs.rj_status = 'F'`, termasuk yang tidak punya No. Encounter. Tombol **Batal Layanan**
+(juga di titik-3 Daftar RJ) memakai komponen `task-id-99`, langsung tanpa antrean dan aman diklik ulang:
+
+| Urutan | Isi | Kode |
+|---|---|---|
+| 1. Syarat & stempel | status `F`, tidak ada rujukan yang masih terbit → stempel `taskId99`; sejak ini kasir tidak bisa mengembalikan kunjungan | `task-id-99` |
+| 2. BPJS | hapus kunjungan PCare → pendaftaran PCare → batal antrean FKTP | `App\Services\Bpjs\BatalLayananBpjsRj` |
+| 3. SATUSEHAT | layanan yang dipilih petugas, lalu Encounter | `LangkahBatalLayanan`, `EncounterRj` |
+
+Selesai = SATUSEHAT beres **dan** baris `batal-bpjs` di `SKTXN_SATUSEHAT_KIRIMS` BERHASIL. Rincian sisi BPJS: `PCARE_INTEGRATION.md`.
 
 ## 2. Autentikasi & environment
 

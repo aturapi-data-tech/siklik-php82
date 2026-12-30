@@ -433,8 +433,8 @@ new class extends Component {
      | BATAL KUNJUNGAN → status 'F' (Aktif → Batal) — konsep sirus kasir-rj::batalKunjungan
      | Soft-cancel: baris tetap ada, laporan & antrean mengecualikan 'F'. Hanya bila BELUM ada layanan
      | (jasa, obat, lab, radiologi, lain-lain, pembayaran) — kunjungan yang sudah dilayani tidak dibatalkan.
-     | TERPISAH dari Task ID 99 (batal antrean BPJS di Daftar RJ) yang tak mengubah status kunjungan.
-     | Dikembalikan lewat Antrian Kasir → Kembalikan ke Antrian (administrasi.kembalikanBatal).
+     | TERPISAH dari Batal Layanan (Task ID 99): data BPJS & SATUSEHAT dibatalkan sesudahnya lewat menu itu.
+     | Dikembalikan lewat Antrian Kasir → Kembalikan ke Antrian (administrasi.kembalikanBatal), selama belum Batal Layanan.
      =============================== */
     #[Authorize('administrasi.batalKunjungan')]
     public function batalKunjungan(): void
@@ -755,7 +755,7 @@ new class extends Component {
                 </div>
             @endif
 
-            {{-- Batal Kunjungan (Aktif → Batal 'F') — hanya bila belum ada layanan. Terpisah dari Task ID 99 (BPJS). --}}
+            {{-- Batal Kunjungan (Aktif → Batal 'F') — hanya bila belum ada layanan. Terpisah dari Batal Layanan (Task ID 99). --}}
             @if ($txnStatus === null || $txnStatus === 'A')
                 @can('administrasi.batalKunjungan')
                     <div class="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">

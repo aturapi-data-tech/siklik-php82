@@ -1060,14 +1060,16 @@ new class extends Component {
                                                                 class="my-1 border-t border-gray-200 dark:border-gray-700">
                                                             </div>
 
-                                                            {{-- Batal Antrean (Task ID 99) — Admin only. Tombol Blade → host task-id-99. --}}
-                                                            @can('antrean.batal')
-                                                                <x-danger-button type="button"
-                                                                    wire:click="$dispatch('task-id-batal-proses-rj', { rjNo: {{ $row->rj_no }} })"
-                                                                    class="!px-2 !py-1 text-xs" title="Batal antrean BPJS (Task ID 99) — hanya sebelum TaskId4/5. Bukan batal kunjungan (itu di Administrasi/Kasir).">
-                                                                    Batal Antrean (Task 99)
-                                                                </x-danger-button>
-                                                            @endcan
+                                                            {{-- Batal Layanan (BPJS + SATUSEHAT) — hanya kunjungan yang sudah Batal di kasir.
+                                                                 Dialog konfirmasinya ada di host task-id-99 di bawah. --}}
+                                                            @if ($row->rj_status === 'F')
+                                                                @can('bridging.batal-layanan.batalkan')
+                                                                    <x-danger-button type="button" class="!px-2 !py-1 text-xs"
+                                                                        x-on:click="$dispatch('batal-layanan-konfirmasi-rj', { no: {{ (int) $row->rj_no }}, pesan: {{ \Illuminate\Support\Js::from('Batal Layanan ' . $row->reg_name . ' (RJ ' . $row->rj_no . ')? Data yang sudah terkirim ke BPJS dan SATUSEHAT dibatalkan. TIDAK bisa dikembalikan.') }} })">
+                                                                        <x-ikon nama="batalkan" /> Batal Layanan
+                                                                    </x-danger-button>
+                                                                @endcan
+                                                            @endif
 
                                                             {{-- Hapus pendaftaran sengaja TIDAK ada (konsep sirus): kunjungan tidak dihapus.
                                                                  Pasien tak jadi berobat → Administrasi → Batal Kunjungan (status Batal). --}}
@@ -1159,8 +1161,8 @@ new class extends Component {
             <livewire:pages::transaksi.rj.task-id-pelayanan.task-id-poli-actions
                 wire:key="task-id-poli-actions-rj-host" />
 
-            {{-- Host aksi Batal antrian (task-id-99) — mount 1×, Admin only. --}}
-            @can('antrean.batal')
+            {{-- Host aksi Batal Layanan (task-id-99) — mount 1×. --}}
+            @can('bridging.batal-layanan.batalkan')
                 <livewire:pages::transaksi.rj.task-id-pelayanan.task-id-99
                     wire:key="task-id-99-rj-host" />
             @endcan

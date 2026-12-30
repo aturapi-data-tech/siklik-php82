@@ -143,9 +143,6 @@ class AksiRole
     /** Kirim/lihat data kunjungan ke SATUSEHAT dari titik-3 Daftar RJ. */
     public const SATUSEHAT_KIRIM = ['Admin'];
 
-    /** Batal antrean (task-id 99) di Daftar RJ & Antrian Apotek. */
-    public const ANTREAN_BATAL = ['Admin'];
-
     /**
      * Katalog aksi khusus dari berkas program (kunci 'aksiKhusus'): nama Gate => label, roles
      * awal, program, kelompok. Dibaca AksesHalaman::bolehKhusus(), akses:sinkron, Role Control.

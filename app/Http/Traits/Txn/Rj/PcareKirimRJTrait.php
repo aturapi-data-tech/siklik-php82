@@ -3,6 +3,7 @@
 namespace App\Http\Traits\Txn\Rj;
 
 use App\Support\Pcare\EmrPcare;
+use App\Support\TaskIdAntrean;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,18 @@ use Illuminate\Support\Facades\DB;
  */
 trait PcareKirimRJTrait
 {
+    /** Kunjungan yang sudah Batal Layanan tidak boleh dikirim lagi. Dibaca ulang dari DB: layar bisa sudah basi. */
+    private function ditolakBatalLayanan(string|int $rjNo): bool
+    {
+        $alasanTolak = TaskIdAntrean::tolakKirimBpjs($this->findDataRJ($rjNo) ?: []);
+        if ($alasanTolak === '') {
+            return false;
+        }
+        $this->dispatch('toast', type: 'warning', message: $alasanTolak, title: 'BPJS');
+
+        return true;
+    }
+
     protected function pushPendaftaranBPJS(bool $manual = false): void
     {
         if (($this->dataDaftarPoliRJ['klaimId'] ?? '') !== 'JM') {
@@ -27,7 +40,7 @@ trait PcareKirimRJTrait
         }
 
         $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
+        if (!$rjNo || $this->ditolakBatalLayanan($rjNo)) {
             return;
         }
 
@@ -102,7 +115,7 @@ trait PcareKirimRJTrait
         }
 
         $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
+        if (!$rjNo || $this->ditolakBatalLayanan($rjNo)) {
             return;
         }
 
@@ -186,7 +199,7 @@ trait PcareKirimRJTrait
         }
 
         $rjNo = $this->dataDaftarPoliRJ['rjNo'] ?? null;
-        if (!$rjNo) {
+        if (!$rjNo || $this->ditolakBatalLayanan($rjNo)) {
             return;
         }
 

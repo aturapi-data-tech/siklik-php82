@@ -12,6 +12,7 @@ use App\Http\Traits\SATUSEHAT\SatuSehatRujukanTrait;
 use App\Support\Rujukan\RujukanFhirTampil as RujukanKompetensiTampil;
 use App\Support\Rujukan\RujukanFhirOptions as RujukanKompetensiOptions;
 use App\Support\Rujukan\RujukanKompetensiStatus;
+use App\Support\TaskIdAntrean;
 use App\Support\Rujukan\JejaringWilayah;
 
 new class extends Component {
@@ -86,6 +87,10 @@ new class extends Component {
     private function tolakBilaAdaRujukanLain(): bool
     {
         $data = $this->findDataRJ($this->rjNo) ?? [];
+        if (TaskIdAntrean::waktuTask99($data) !== '') {
+            $this->dispatch('toast', type: 'error', message: 'Kunjungan ini sudah Batal Layanan, tidak bisa dirujuk.');
+            return true;
+        }
         if (!RujukanKompetensiStatus::rujukanPoliSudahAda($data['rujukanKompetensi'] ?? [])) {
             return false;
         }

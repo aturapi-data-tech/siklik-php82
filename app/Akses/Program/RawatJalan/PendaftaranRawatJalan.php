@@ -15,7 +15,6 @@ return [
     'aksiKhusus' => [
         'daftar.edit' => ['label' => 'Daftar RJ: ubah pendaftaran', 'roles' => AksiRole::DAFTAR_EDIT],
         'antrean.taskId' => ['label' => 'Antrean FKTP: kirim task ID', 'roles' => AksiRole::ANTREAN_TASK_ID],
-        'antrean.batal' => ['label' => 'Antrean FKTP: batal antrean (Task ID 99, bukan batal kunjungan)', 'roles' => AksiRole::ANTREAN_BATAL],
         'pcare.kirimPendaftaran' => ['label' => 'PCare: kirim pendaftaran', 'roles' => AksiRole::PCARE_KIRIM_PENDAFTARAN],
         // Dulu literal: Mr boleh Task ID poli di Daftar RJ hanya bila kunjungan punya order lab/rad.
         'antrean.taskIdPenunjang' => ['label' => 'Antrean FKTP: kirim task ID (kunjungan ber-order lab/rad saja)', 'roles' => ['Mr']],

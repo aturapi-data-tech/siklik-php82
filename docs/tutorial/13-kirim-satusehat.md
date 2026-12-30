@@ -110,6 +110,18 @@ Menu **Rujukan → Bridging SATUSEHAT** (`/bridging/satusehat`):
 Bila **kirim otomatis** dinyalakan di server, langkah-langkah di atas berangkat sendiri saat pasien masuk poli, dokter
 TTD, hasil lab selesai, telaah resep, dan obat diserahkan. Yang gagal tinggal dikerjakan dari tab Status Kirim.
 
+### Batal Layanan — kunjungan batal yang datanya sudah terkirim
+
+Menu **Rujukan → Batal Layanan** memuat semua kunjungan yang sudah *Batal* di kasir (harian / bulanan).
+
+1. Klik **Batal Layanan**. Data BPJS (kunjungan & pendaftaran PCare, antrean) dibatalkan, lalu SATUSEHAT.
+2. Muncul **Pilih Layanan**? Buka, periksa daftarnya, matikan yang ingin dibiarkan, lalu **Batalkan**.
+3. Tulisan *BPJS tidak bisa dihubungi* → klik **Batal Layanan** lagi. Yang sudah beres tidak dikirim ulang.
+4. BPJS menjawab lain → periksa di PCare web, bereskan di sana, lalu klik **Sudah dibereskan di PCare web** dan isi alasannya.
+
+Kunjungan pindah ke **Sudah selesai** bila BPJS dan SATUSEHAT sama-sama beres. Sesudah Batal Layanan, kunjungan
+**tidak bisa dikembalikan** dari kasir. Rujukan yang masih terbit harus dibatalkan dulu di EMR.
+
 ---
 
 ## 6. Ringkas

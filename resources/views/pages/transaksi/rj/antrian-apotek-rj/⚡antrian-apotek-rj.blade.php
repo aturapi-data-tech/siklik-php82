@@ -599,13 +599,6 @@ new class extends Component {
                                                     TaskId Antrean
                                                 </x-primary-button>
                                                 @endcan
-                                                @can('antrean.batal')
-                                                    <x-danger-button type="button"
-                                                        wire:click="$dispatch('task-id-batal-proses-rj', { rjNo: {{ $row->rj_no }} })"
-                                                        class="!px-2 !py-1 text-xs" title="Klik untuk membatalkan antrian (hanya bisa sebelum TaskId4/5)">
-                                                        Batal
-                                                    </x-danger-button>
-                                                @endcan
                                             </div>
 
                                             {{-- Telaah Resep & Obat (unified) --}}
@@ -742,12 +735,6 @@ new class extends Component {
              dispatch 'task-id-apotek-proses-rj' ke sini via wire:click. --}}
         <livewire:pages::transaksi.rj.task-id-pelayanan.task-id-apotek-actions
             wire:key="task-id-apotek-actions-rj-host" />
-
-        {{-- Host aksi Batal antrian (task-id-99) — mount 1×, Admin only. --}}
-        @can('antrean.batal')
-            <livewire:pages::transaksi.rj.task-id-pelayanan.task-id-99
-                wire:key="task-id-99-rj-host" />
-        @endcan
 
         <livewire:pages::transaksi.rj.antrian-apotek-rj.antrian-apotek-rj-actions
             wire:key="antrian-apotek-rj-actions" />
