@@ -52,6 +52,12 @@ final class StatusKirimSatuSehat
 
     public const TABEL = 'sktxn_satusehat_kirims';
 
+    /**
+     * Baris hasil pembatalan di BPJS (PCare + antrean FKTP), ditulis task-id-99 RJ dan dibaca menu Batal Layanan.
+     * Bukan langkah kirim SATUSEHAT, jadi tidak ikut tab Status Kirim & Capaian.
+     */
+    public const BATAL_BPJS = 'batal-bpjs';
+
     public const BERHASIL = 'BERHASIL';
     public const GAGAL = 'GAGAL';
     public const MENUNGGU = 'MENUNGGU';
@@ -118,7 +124,13 @@ final class StatusKirimSatuSehat
         ], false);
     }
 
-    private static function statusTerakhir(string $jalur, string $noKunjungan, string $langkahKirim): ?string
+    /** Encounter pernah dicoba kirim? Id-nya bisa tak tersimpan (balasan terputus), jadi pembatalannya tetap perlu dijalankan. */
+    public static function encounterPernahDicoba(string $jalur, string $noKunjungan): bool
+    {
+        return self::statusTerakhir($jalur, $noKunjungan, 'encounter') !== null;
+    }
+
+    public static function statusTerakhir(string $jalur, string $noKunjungan, string $langkahKirim): ?string
     {
         try {
             return DB::table(self::TABEL)

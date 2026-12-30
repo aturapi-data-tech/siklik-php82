@@ -159,7 +159,7 @@ apotek, obat diserahkan — beserta selisih menitnya. Ini untuk **evaluasi waktu
 | **•••** → Kirim BPJS / Waktu Layanan | Panel bagian 4 |
 | **•••** → Kirim Satu Sehat | Pengiriman data kunjungan ke SATUSEHAT (Bagian 12) |
 | **•••** → Coding SATUSEHAT | Memberi kode SNOMED/KFA sesudah pelayanan (Bagian 9) |
-| **•••** → Batal Antrean (Task 99) | Mencatat antrean batal sebelum pasien masuk poli. Pasien BPJS: kirim juga **Tidak Hadir** di panel |
+| **•••** → Batal Layanan | Muncul hanya pada kunjungan berstatus *Batal*: membatalkan data yang sudah terkirim ke BPJS dan SATUSEHAT |
 
 ### Pasien tidak jadi berobat: dibatalkan, tidak dihapus
 
@@ -169,7 +169,8 @@ Kunjungan **tidak pernah dihapus**, supaya nomor RJ dan riwayatnya utuh.
 |---|---|---|
 | **Batal Kunjungan** → status **Batal** | **Administrasi** pasien → tab Kasir → **Batal Kunjungan** | Admin |
 | Syaratnya | Belum ada layanan apa pun: jasa, obat, lab (termasuk order lab), radiologi, lain-lain, atau pembayaran | |
-| **Kembalikan ke Antrian** (bila keliru) | **Antrian Kasir** → baris *Batal* → **Kembalikan ke Antrian** | Admin |
+| **Kembalikan ke Antrian** (bila keliru) | **Antrian Kasir** → baris *Batal* → **Kembalikan ke Antrian**. Tidak bisa lagi sesudah Batal Layanan | Admin |
+| **Batal Layanan** (bila data sudah terkirim) | **•••** di Daftar RJ, atau menu **Rujukan → Batal Layanan** (Bagian 13) | Admin |
 
 ![Batal Kunjungan di tab Kasir](img/55-kasir-batal-kunjungan.jpg)
 

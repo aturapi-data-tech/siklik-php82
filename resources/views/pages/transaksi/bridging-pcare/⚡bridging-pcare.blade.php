@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Support\OracleLob;
 use App\Support\Pcare\EmrPcare;
+use App\Support\TaskIdAntrean;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\Txn\Rj\KunjunganPcarePayloadTrait;
 use App\Http\Traits\Txn\Rj\PcareKirimRJTrait;
@@ -35,7 +36,7 @@ new class extends Component {
 
     /* ── Monitoring ── */
     public string $tanggal = '';
-    public string $filterStatus = ''; // '' | belum | gagal | lengkap | rujuk
+    public string $filterStatus = ''; // '' | belum | gagal | lengkap | rujuk | batal
     public string $searchKeyword = '';
     public array $daftar = [];
     public bool $sudahMuat = false;
@@ -122,6 +123,8 @@ new class extends Component {
         $okKunj = in_array($kunjCode, [200, 201], true);
 
         $status = match (true) {
+            // Batal di kasir / sudah Batal Layanan: tidak dikirim, pembatalannya lewat menu Batal Layanan.
+            $row->rj_status === 'F' || TaskIdAntrean::waktuTask99($data) !== '' => 'batal',
             $okDaftar && $okKunj => 'lengkap',
             $dirujuk && !$okKunj => 'rujuk',
             ($daftarCode !== 0 && !$okDaftar) || ($kunjCode !== 0 && !$okKunj) => 'gagal',
@@ -235,7 +238,7 @@ new class extends Component {
         $hitung = ['pendaftaran' => 0, 'kunjungan' => 0, 'dilewati' => 0];
 
         foreach ($this->daftar as $baris) {
-            if ($baris['status'] === 'lengkap' || $baris['status'] === 'rujuk') {
+            if (in_array($baris['status'], ['lengkap', 'rujuk', 'batal'], true)) {
                 continue;
             }
             if (!$this->siapkan($baris['rjNo'])) {
@@ -287,7 +290,7 @@ new class extends Component {
     #[Computed]
     public function rekap(): array
     {
-        $rekap = ['total' => count($this->daftar), 'lengkap' => 0, 'belum' => 0, 'gagal' => 0, 'rujuk' => 0];
+        $rekap = ['total' => count($this->daftar), 'lengkap' => 0, 'belum' => 0, 'gagal' => 0, 'rujuk' => 0, 'batal' => 0];
         foreach ($this->daftar as $b) {
             $rekap[$b['status']]++;
         }
@@ -344,6 +347,7 @@ new class extends Component {
                             <option value="gagal">Gagal</option>
                             <option value="lengkap">Lengkap</option>
                             <option value="rujuk">Rujukan RBKP belum dikirim</option>
+                            <option value="batal">Batal</option>
                         </x-select-input>
                     </div>
                     <div class="flex items-center gap-2 ml-auto">
@@ -353,7 +357,7 @@ new class extends Component {
                         </x-primary-button>
                         @can('bridging.pcare.kirim')
                         <x-confirm-button variant="outline" action="kirimSemuaTertunda" title="Kirim Massal"
-                            message="Kirim pendaftaran & kunjungan PCare untuk semua pasien yang BELUM/GAGAL pada tanggal ini? Pasien dirujuk (RBKP) dilewati."
+                            message="Kirim pendaftaran & kunjungan PCare untuk semua pasien yang BELUM/GAGAL pada tanggal ini? Pasien dirujuk (RBKP) dan kunjungan Batal dilewati."
                             confirmText="Kirim">
                             Kirim Semua Tertunda
                         </x-confirm-button>
@@ -367,6 +371,7 @@ new class extends Component {
                     <x-badge variant="warning">Belum {{ $this->rekap['belum'] }}</x-badge>
                     <x-badge variant="danger">Gagal {{ $this->rekap['gagal'] }}</x-badge>
                     <x-badge variant="purple">Rujukan belum dikirim {{ $this->rekap['rujuk'] }}</x-badge>
+                    <x-badge variant="gray">Batal {{ $this->rekap['batal'] }}</x-badge>
                 </div>
 
                 @if ($pesan !== '')
@@ -394,6 +399,9 @@ new class extends Component {
                                         <td class="whitespace-nowrap">
                                             <div class="font-semibold">{{ $b['antrian'] ?: '-' }}</div>
                                             <div class="font-mono text-xs text-gray-500">{{ $b['rjNo'] }}</div>
+                                            @if ($b['status'] === 'batal')
+                                                <x-badge variant="danger">Batal</x-badge>
+                                            @endif
                                         </td>
                                         <td>
                                             <div class="font-medium">{{ strtoupper($b['nama']) }}</div>
@@ -442,9 +450,9 @@ new class extends Component {
                                         <td class="ds-c">
                                             <div class="flex flex-wrap items-center justify-center gap-1">
                                                 @can('bridging.pcare.kirim')
-                                                @if (!in_array($b['pendaftaranCode'], [200, 201]))
+                                                @if (!in_array($b['pendaftaranCode'], [200, 201]) && $b['status'] !== 'batal')
                                                     <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="kirimPendaftaran('{{ $b['rjNo'] }}')">Daftar</x-outline-button>
-                                                @elseif (!in_array($b['kunjunganCode'], [200, 201]) && !$b['dirujuk'])
+                                                @elseif (!in_array($b['kunjunganCode'], [200, 201]) && !$b['dirujuk'] && $b['status'] !== 'batal')
                                                     <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="kirimKunjungan('{{ $b['rjNo'] }}')">Kunjungan</x-outline-button>
                                                 @elseif ($b['jalur'] !== 'sisrute' && in_array($b['kunjunganCode'], [200, 201]))
                                                     <x-outline-button type="button" class="!px-3 !py-1.5 text-xs" wire:click="editKunjungan('{{ $b['rjNo'] }}')">Edit</x-outline-button>

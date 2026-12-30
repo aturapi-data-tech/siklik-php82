@@ -140,7 +140,7 @@ Pasien selesai — **pulang**.
 | Aksi | Kapan | Hak |
 |---|---|---|
 | **Batal Kunjungan** (tab Kasir, sebelum bayar) | Pasien pulang **sebelum dilayani** — belum ada layanan, order lab, atau pembayaran. Status jadi *Batal* | `administrasi.batalKunjungan` (Admin) |
-| **Kembalikan ke Antrian** (Antrian Kasir, filter Batal) | Batal Kunjungan keliru | sama |
+| **Kembalikan ke Antrian** (Antrian Kasir, filter Batal) | Batal Kunjungan keliru, dan **belum** Batal Layanan | sama |
 | **Batal Transaksi** (tab Kasir, setelah bayar) | Pembayaran keliru — semua pembayaran dihapus, status kembali *Belum Bayar*, tab terbuka lagi | `administrasi.batalTransaksi` (Admin) |
 
 > Batal Transaksi juga ditolak bila masih ada order lab yang belum diproses. Setiap pembayaran & pembatalan tercatat di

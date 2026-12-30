@@ -38,6 +38,7 @@ final class LokasiIsianLangkah
         'kondisi-pulang' => 'EMR RJ → Perencanaan → Tindak Lanjut (Kondisi Pulang & Prognosis)',
         'encounter-selesai' => 'EMR RJ → Diagnosis & Tindak Lanjut (rujukan RBKP harus sudah terbit)',
         'resume-medis' => 'Disusun otomatis dari langkah yang sudah terkirim',
+        'batal-layanan' => 'Menu Rujukan → Batal Layanan',
     ];
 
     public static function cari(string $jalur, string $namaLangkah): string

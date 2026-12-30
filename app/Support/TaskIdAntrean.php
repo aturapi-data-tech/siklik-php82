@@ -10,8 +10,8 @@ namespace App\Support;
  * memakai lebih dari satu trait sekaligus. Pola yang sama dipakai [[LogText]]
  * untuk menghindari tabrakan method trait.
  *
- * Arti task 1-7 dikonfirmasi user 2026-08-03; task 99 disimpulkan dari nama
- * berkas & alurnya (pembatalan) dan BELUM dikonfirmasi -- jangan menambah arti
+ * Arti task 1-7 dikonfirmasi user 2026-08-03; task 99 di siklik =
+ * Batal Layanan sudah ditekan (keputusan user 2026-12-30) -- jangan menambah arti
  * lain dari hafalan. Lihat skill `bpjs-antrean-task-id`.
  */
 class TaskIdAntrean
@@ -24,7 +24,7 @@ class TaskIdAntrean
         '5'  => 'Keluar Poli',
         '6'  => 'Masuk Apotek',
         '7'  => 'Obat Diserahkan',
-        '99' => 'Pembatalan',
+        '99' => 'Batal Layanan',
     ];
 
     /**
@@ -34,6 +34,13 @@ class TaskIdAntrean
     public static function waktuTask99(array $dataKunjungan): string
     {
         return trim((string) ($dataKunjungan['taskIdPelayanan']['taskId99'] ?? ''));
+    }
+
+    /** Tolak kiriman BPJS untuk kunjungan yang sudah Batal Layanan; '' = boleh dikirim. */
+    public static function tolakKirimBpjs(array $dataKunjungan): string
+    {
+        return self::waktuTask99($dataKunjungan) === ''
+            ? '' : 'Kunjungan ini sudah Batal Layanan, tidak dikirim ke BPJS.';
     }
 
     public static function label(int|string $task): string

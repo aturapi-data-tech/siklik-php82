@@ -16,6 +16,7 @@ use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Support\Pcare\EmrPcare;
+use App\Support\TaskIdAntrean;
 use App\Support\Pcare\McuPcare;
 use App\Http\Traits\Txn\Rj\EmrRJTrait;
 use App\Http\Traits\BPJS\PcareTrait;
@@ -46,6 +47,11 @@ new class extends Component {
     public function buka(string $rjNo): void
     {
         $data = $this->findDataRJ($rjNo);
+        $alasanTolak = TaskIdAntrean::tolakKirimBpjs($data ?: []);
+        if ($alasanTolak !== '') {
+            $this->dispatch('toast', type: 'warning', message: $alasanTolak);
+            return;
+        }
         $noKunjungan = EmrPcare::noKunjungan($data ?: []);
         if (empty($data) || $noKunjungan === '') {
             $this->dispatch('toast', type: 'warning', message: 'Kunjungan PCare belum terkirim — Tindakan & MCU butuh No. Kunjungan PCare.');

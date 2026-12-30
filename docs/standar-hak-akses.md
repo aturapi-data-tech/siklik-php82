@@ -285,7 +285,6 @@ $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLoc
 | `administrasi.batalKunjungan` | Administrasi RJ: batal kunjungan (status Batal) — pengganti hapus pendaftaran | Admin | Administrasi & Kasir RJ |
 | `administrasi.kembalikanBatal` | Antrian Kasir RJ: kembalikan kunjungan Batal ke antrian | Admin | Administrasi & Kasir RJ |
 | `antrean.taskId` | Antrean FKTP: kirim task ID | Perawat, Admin | Pendaftaran Rawat Jalan |
-| `antrean.batal` | Antrean FKTP: batal antrean | Admin | Pendaftaran Rawat Jalan |
 | `pcare.kirimPendaftaran` | PCare: kirim pendaftaran | Admin, Mr, Perawat | Pendaftaran Rawat Jalan |
 | `antrean.taskIdPenunjang` | Antrean FKTP: kirim task ID (kunjungan ber-order lab/rad saja) | Mr | Pendaftaran Rawat Jalan |
 | `emr.buka` | EMR: buka EMR pasien | Perawat, Dokter, Admin, Mr | EMR Rawat Jalan |
@@ -324,6 +323,7 @@ $canEdit = (auth()->user()->can('ri.cppt.ubahSemua') || $isOwner) && !$isFormLoc
 | `transaksi.rj.antrian-apotek-rj.taskIdApotek` | Task ID Apotek (6/7/Antrean) | admin, apoteker |
 | `transaksi.rj.antrian-apotek-rj.bukaTelaah` | Buka & simpan Telaah Resep/Obat | admin, apoteker |
 | `bridging.pcare.kirim` | Kirim / ubah / hapus data PCare (pendaftaran, kunjungan, tindakan, MCU, Prolanis) | admin, mr, perawat, dokter |
+| `bridging.batal-layanan.batalkan` | Batal Layanan: batalkan data BPJS & SATUSEHAT kunjungan yang sudah Batal di kasir (Daftar RJ & menu Batal Layanan) | admin |
 | `transaksi.penunjang.laborat.batal` | Batalkan Transaksi | admin |
 | `database-monitor.monitoring-dashboard.killSession` | Kill Session Oracle | admin |
 

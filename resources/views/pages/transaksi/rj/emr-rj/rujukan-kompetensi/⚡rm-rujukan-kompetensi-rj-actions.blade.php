@@ -11,6 +11,7 @@ use App\Http\Traits\Txn\Rj\RujukanKompetensiRJTrait;
 use App\Http\Traits\BPJS\PcareTrait;
 use App\Http\Traits\BPJS\PcareSisruteTrait;
 use App\Support\Rujukan\RujukanKompetensiOptions;
+use App\Support\TaskIdAntrean;
 
 new class extends Component {
     // RujukanKompetensiRJTrait memuat bagian non-UI panel ini (bentuk node,
@@ -464,6 +465,12 @@ new class extends Component {
     public function kirimRujukan(): void
     {
         abort_unless(auth()->user()?->can('rujukan.kirim'), 403, 'Tidak berwenang mengirim rujukan.');
+
+        $alasanTolak = TaskIdAntrean::tolakKirimBpjs($this->findDataRJ($this->rjNo) ?: []);
+        if ($alasanTolak !== '') {
+            $this->dispatch('toast', type: 'error', message: $alasanTolak);
+            return;
+        }
 
         if ($this->isFormLocked || $this->sudahTerkirim()) {
             $this->dispatch('toast', type: 'error', message: 'Rujukan sudah terbit / formulir terkunci.');

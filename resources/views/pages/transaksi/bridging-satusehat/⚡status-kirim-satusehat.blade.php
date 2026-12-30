@@ -144,6 +144,7 @@ new class extends Component {
         [$dari, $sampai] = $this->rentangTanggal();
 
         $dasar = DB::table(StatusKirimSatuSehat::TABEL . ' as sk')
+            ->where('sk.langkah', '<>', StatusKirimSatuSehat::BATAL_BPJS)   // milik menu Batal Layanan
             ->where('sk.waktu_terakhir', '>=', $dari)
             ->where('sk.waktu_terakhir', '<', $sampai);
 
@@ -487,7 +488,7 @@ new class extends Component {
                                     <div class="text-sm text-muted dark:text-gray-400">{{ (int) $row->percobaan }}× tercatat</div>
                                 </td>
                                 <td class="px-4 py-3 text-center align-top">
-                                    @if ($row->status_kirim !== 'BERHASIL')
+                                    @if ($row->status_kirim !== 'BERHASIL' && $row->langkah !== 'batal-layanan')
                                         {{-- Target loading memuat parameter baris: hanya tombol yang diklik yang berputar --}}
                                         @can('satusehat.kirim')
                                             @php $aksiKirim = "kirimUlang('{$row->jalur}', " . (int) $row->no_kunjungan . ", '{$row->langkah}')"; @endphp

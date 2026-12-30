@@ -4,6 +4,7 @@
 //   1. Antrean FKTP (Mobile JKN): Tambah Antrean (pasien loket) + status Hadir / Tidak Hadir
 //   2. Pendaftaran PCare — dikirim di awal, tanda vital boleh 0 → pasien dapat no. urut
 //   3. Kunjungan PCare — di akhir, membawa tanda vital lengkap + diagnosa + tindak lanjut
+// Kunjungan yang sudah Batal Layanan tidak bisa dikirim lagi; pembatalannya di menu Batal Layanan.
 // Plus Waktu Layanan per Pos (TaskId 3–7, 99) — dicatat lokal untuk evaluasi, TIDAK dikirim.
 // Otomatisasi nanti: listener yang memanggil method trait yang sama (AntreanFktpRJTrait, PcareKirimRJTrait).
 // Trigger: dispatch 'daftar-rj.bpjs.open' { rjNo }.
@@ -155,6 +156,7 @@ new class extends Component {
 
         return ['ringkas' => [
             'bpjs' => ($data['klaimId'] ?? '') === 'JM',
+            'bisaKirim' => ($data['klaimId'] ?? '') === 'JM' && blank($task['taskId99'] ?? null),
             'mobileJkn' => $this->antreanDariMobileJkn((string) $this->rjNo),
             'antrean' => (array) ($task['antreanFktp'] ?? []),
             'antreanSiap' => $antreanSiap,
@@ -227,7 +229,7 @@ new class extends Component {
                                     <div class="text-sm text-red-600 dark:text-red-400">Kurang: {{ implode(', ', $ringkas['antreanSiap']['kurang']) }}</div>
                                 @endif
                             </dl>
-                            @if ($ringkas['bpjs'])
+                            @if ($ringkas['bisaKirim'])
                                 <div class="flex flex-wrap gap-2 mt-4">
                                     @unless ($ringkas['mobileJkn'] || !empty($antrean['tambah']['ok']))
                                         <x-info-button type="button" wire:click="tambahAntrean" wire:loading.attr="disabled" wire:target="tambahAntrean"><x-ikon nama="kirim" /> Tambah Antrean</x-info-button>
@@ -256,7 +258,7 @@ new class extends Component {
                                     <div class="text-sm text-red-600 dark:text-red-400">{{ $daftar['code'] ?? '' }} — {{ $daftar['message'] ?? '' }}</div>
                                 @endif
                             </dl>
-                            @if ($ringkas['bpjs'] && !$ok($daftar['code'] ?? 0))
+                            @if ($ringkas['bisaKirim'] && !$ok($daftar['code'] ?? 0))
                                 <div class="mt-4">
                                     <x-info-button type="button" wire:click="kirimPendaftaran" wire:loading.attr="disabled" wire:target="kirimPendaftaran"><x-ikon nama="kirim" /> Kirim Pendaftaran</x-info-button>
                                 </div>
@@ -285,7 +287,7 @@ new class extends Component {
                                     <div class="text-sm text-red-600 dark:text-red-400">{{ $kunj['code'] ?? '' }} — {{ $kunj['message'] ?? '' }}</div>
                                 @endif
                             </dl>
-                            @if ($ringkas['bpjs'] && !$ok($kunj['code'] ?? 0))
+                            @if ($ringkas['bisaKirim'] && !$ok($kunj['code'] ?? 0))
                                 @can('pcare.kelolaKunjungan')
                                     <div class="mt-4">
                                         <x-info-button type="button" wire:click="kirimKunjungan" wire:loading.attr="disabled" wire:target="kirimKunjungan"><x-ikon nama="kirim" /> Kirim Kunjungan</x-info-button>
@@ -298,7 +300,7 @@ new class extends Component {
                         <div class="p-4 bg-white border lg:col-span-3 rounded-2xl border-hairline dark:bg-gray-900 dark:border-gray-700">
                             <div class="text-sm font-semibold tracking-wide uppercase text-muted">Waktu Layanan per Pos</div>
                             <p class="mt-1 text-sm text-muted">Dicatat siklik untuk evaluasi waktu tunggu tiap pos — <b>tidak dikirim</b> ke BPJS (TaskId milik Antrean rumah sakit).
-                                @if ($ringkas['batal']) <span class="font-semibold text-red-600">Antrean dibatalkan (TaskId 99) {{ $ringkas['batal'] }}.</span> @endif</p>
+                                @if ($ringkas['batal']) <span class="font-semibold text-red-600">Kunjungan sudah Batal Layanan {{ $ringkas['batal'] }}, tidak ada yang dikirim lagi ke BPJS.</span> @endif</p>
                             <div class="grid grid-cols-2 gap-2 mt-3 md:grid-cols-3 xl:grid-cols-6">
                                 @foreach ($ringkas['waktuPos'] as $p)
                                     <div class="p-3 border rounded-xl border-hairline dark:border-gray-700">

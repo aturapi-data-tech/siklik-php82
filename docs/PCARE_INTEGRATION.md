@@ -252,6 +252,21 @@ Menu **Rujukan → Bridging PCare** (Admin, Mr, Perawat, Dokter). Berkas: `resou
 
 Pasien dirujuk vertikal (RBKP) **tidak** dikirim dari layar ini — jalurnya panel Rujukan Kompetensi di EMR.
 
+### Batal Layanan sisi BPJS (`BatalLayananBpjsRj`)
+
+| Langkah | Dijalankan bila | Endpoint |
+|---|---|---|
+| `kunjungan` | `pcareKunjungan` pernah terkirim (200/201, ada nomor, atau balasan terputus) | `DELETE kunjungan/{noKunjungan}` |
+| `pendaftaran` | `pcarePendaftaran` pernah terkirim **dan** langkah kunjungan beres | `DELETE pendaftaran/peserta/...` |
+| `antrean` | antrean pernah ditambah, atau booking Mobile JKN; dilewati bila pasien punya kunjungan aktif lain di poli + tanggal sama | `POST antrean/batal` |
+
+- Hasil per langkah: `taskIdPelayanan.batalBpjs.{langkah}` = `{beres, jenis, kode, pesan, nomor, waktu, user}`. Yang beres tidak dikirim ulang.
+- `jenis`: `beres` · `terputus` (klik lagi) · `menunggu` (kunjungan belum terhapus) · `ragu` (BPJS menjawab selain sukses) · `manual`.
+- `ragu` → petugas memeriksa di PCare web, lalu tombol **Sudah dibereskan di PCare web** dengan alasan wajib (tercatat di log).
+- Nomor tidak tersimpan → dicari dulu di PCare (hanya baca), dipakai hanya bila tepat satu yang cocok.
+- Rujukan yang masih terbit (RBKP / IGD / Rawat Inap) menahan Batal Layanan: batalkan dulu di panelnya. Sisrute tidak pernah dipanggil otomatis.
+- Sesudah Batal Layanan, semua tombol kirim BPJS untuk kunjungan itu ditolak.
+
 ### Endpoint layanan tambahan (`PcareLayananTrait::ENDPOINT`)
 
 | Layanan | Metode & path |
