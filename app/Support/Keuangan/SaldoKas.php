@@ -2,7 +2,7 @@
 
 namespace App\Support\Keuangan;
 
-use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  * Akun K : baris dengan txn_acc_k = akun, arus = txn_k − txn_d.
  * Saldo  : saldo awal tahun (SKTXN_SALDOAWALAKUNS) + arus 1 Januari s/d tanggal.
  * Shift  : siklik tidak menyimpan shift di jurnal (kolom SHIFT view tak ada) dan SKTXN_SHIFTCTLS
- *          kosong; parameter shift dipertahankan demi kesamaan API, tidak berpengaruh.
+ *          kosong; parameter shift di hitung()/rincian() dipertahankan demi kesamaan API, tidak berpengaruh
+ *          (shift jurnal selalu '1', jadi selalu ikut shift mana pun yang dipilih).
  */
 final class SaldoKas
 {
@@ -41,25 +42,41 @@ final class SaldoKas
             : ['filter' => Jurnal::SISI_ACCK, 'lawan' => Jurnal::SISI_ACC, 'debit' => 'txn_k', 'kredit' => 'txn_d'];
     }
 
-    /** Query dasar: baris akun ini pada rentang tanggal (inklusif). */
-    public static function query(string $accId, string $dkStatus, string $dari, string $sampai, ?string $shift = null): Builder
+    /** Baris jurnal akun ini pada rentang tanggal (inklusif), urut tanggal. */
+    public static function baris(string $accId, string $dkStatus, string $dari, string $sampai): Collection
     {
-        $query = Jurnal::query($accId, self::sisi($dkStatus)['filter'], $dari, $sampai);
+        return Jurnal::baris($accId, self::sisi($dkStatus)['filter'], $dari, $sampai);
+    }
 
-        if ($shift !== null && $shift !== '') {
-            $query->whereRaw("(txn_date < TO_DATE(?,'YYYY-MM-DD') OR shift <= ?)", [$sampai, $shift]);
+    /**
+     * Masuk & keluar akun pada rentang tanggal mengikuti sisi akun: akun D → masuk = debit; akun K → masuk = kredit.
+     *
+     * @return array{masuk: float, keluar: float}
+     */
+    private static function masukKeluar(string $accId, string $dkStatus, string $dari, string $sampai): array
+    {
+        if ($dkStatus === 'D') {
+            $arus = Jurnal::arusPerAkunPerCabang([$accId], $dari, $sampai)[$accId];
+
+            return ['masuk' => $arus['debit'], 'keluar' => $arus['kredit']];
         }
 
-        return $query;
+        // Akun K dibaca dari baris lawan (sisi 6i), yang tidak bisa dijumlah di SQL (lihat Jurnal::sqlCabang).
+        $sisi = self::sisi($dkStatus);
+        $jurnalRows = self::baris($accId, $dkStatus, $dari, $sampai);
+
+        return [
+            'masuk' => (float) $jurnalRows->sum(fn ($row) => (float) $row->{$sisi['debit']}),
+            'keluar' => (float) $jurnalRows->sum(fn ($row) => (float) $row->{$sisi['kredit']}),
+        ];
     }
 
     /** Arus (mutasi bersih) akun pada rentang tanggal. */
-    public static function arus(string $accId, string $dkStatus, string $dari, string $sampai, ?string $shift = null): float
+    public static function arus(string $accId, string $dkStatus, string $dari, string $sampai): float
     {
-        $sisi = self::sisi($dkStatus);
+        ['masuk' => $masuk, 'keluar' => $keluar] = self::masukKeluar($accId, $dkStatus, $dari, $sampai);
 
-        return (float) self::query($accId, $dkStatus, $dari, $sampai, $shift)
-            ->sum(DB::raw("NVL({$sisi['debit']},0) - NVL({$sisi['kredit']},0)"));
+        return $masuk - $keluar;
     }
 
     /** Saldo per tanggal — padanan hitung_saldo_tanggal 6i. */
@@ -68,7 +85,7 @@ final class SaldoKas
         $tahun = (int) substr($tanggal, 0, 4);
 
         return self::saldoAwalTahun($accId, $dkStatus, $tahun)
-            + self::arus($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal, $shift);
+            + self::arus($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal);
     }
 
     /**
@@ -80,13 +97,8 @@ final class SaldoKas
     public static function rincian(string $accId, string $dkStatus, string $tanggal, ?string $shift = null): array
     {
         $tahun = (int) substr($tanggal, 0, 4);
-        $sisi = self::sisi($dkStatus);
-        $baris = self::query($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal, $shift)
-            ->selectRaw("NVL(SUM(NVL({$sisi['debit']},0)),0) AS masuk, NVL(SUM(NVL({$sisi['kredit']},0)),0) AS keluar")
-            ->first();
+        ['masuk' => $masuk, 'keluar' => $keluar] = self::masukKeluar($accId, $dkStatus, sprintf('%04d-01-01', $tahun), $tanggal);
         $awal = self::saldoAwalTahun($accId, $dkStatus, $tahun);
-        $masuk = (float) ($baris->masuk ?? 0);
-        $keluar = (float) ($baris->keluar ?? 0);
 
         return ['awal' => $awal, 'masuk' => $masuk, 'keluar' => $keluar, 'saldo' => $awal + $masuk - $keluar];
     }

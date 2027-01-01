@@ -20,8 +20,7 @@ use Illuminate\Support\Facades\DB;
  * Beda dk: Forms memakai dk_status GRUP (skacc_gr_accountses), bukan acc_dk_status; untuk grup neraca
  * 1/2/3 keduanya sama di data dev.
  * Catatan: jurnal web memuat cabang WEB (BAYAR NON MEDIS) yang tak ada di view 6i — hasil web bisa beda
- * dari Forms sebesar transaksi itu. Proses SELALU menulis saldo akhir T sebagai saldo awal T+1 (baris yang sudah ada
- * diganti, angka lama dicatat di log) — keputusan user 2026-12-02, tanpa pilihan timpa.
+ * dari Forms sebesar transaksi itu. Kelas ini hanya menghitung; menulis & membatalkan lewat TutupBukuTahunan.
  */
 final class TutupBukuAkun
 {
@@ -34,103 +33,69 @@ final class TutupBukuAkun
     }
 
     /**
-     * @return array<int, array{accId: string, nama: string, dk: string, awal: float, debit: float, kredit: float,
-     *   laba: float, baru: float, ada: bool, lama: ?float, akunLaba: bool}>
+     * Saldo awal akun T+1 hasil hitungan jurnal tahun T.
+     *
+     * @return array<int, array{accId: string, namaAkun: string, sisiDebitKredit: string, saldoAwal: float, debit: float, kredit: float,
+     *   laba: float, saldoHitung: float, akunLaba: bool}>
      */
-    public static function pratinjau(int $tahun): array
+    public static function hitungSaldoAwalAkunBerikutnya(int $tahun): array
     {
-        $thn = (string) $tahun;
-        $berikut = (string) ($tahun + 1);
+        $tahunDitutup = (string) $tahun;
 
-        $master = DB::table('skacc_accountses as a')
+        $akunMasterPerId = DB::table('skacc_accountses as a')
             ->leftJoin('skacc_gr_accountses as g', 'g.gra_id', '=', 'a.gra_id')
             ->orderBy('a.acc_id')
             ->get(['a.acc_id', 'a.acc_desc', 'a.acc_dk_status', 'a.gra_id', 'g.gra_status', 'g.dk_status'])
-            ->keyBy(fn ($akun) => (string) $akun->acc_id);
-        $awal = DB::table('sktxn_saldoawalakuns')->where('sa_year', $thn)->get()->keyBy(fn ($r) => (string) $r->acc_id);
-        $tersimpan = DB::table('sktxn_saldoawalakuns')->where('sa_year', $berikut)->get()->keyBy(fn ($r) => (string) $r->acc_id);
+            ->keyBy(fn ($row) => (string) $row->acc_id);
+        $saldoAwalPerAkun = DB::table('sktxn_saldoawalakuns')->where('sa_year', $tahunDitutup)->get()->keyBy(fn ($row) => (string) $row->acc_id);
 
-        $akunNeraca = $master->filter(fn ($akun) => $akun->gra_status === 'N')->keys();
-        $akunLabaRugi = $master->filter(fn ($akun) => $akun->gra_status === 'L' && in_array((string) $akun->gra_id, ['4', '5'], true))->keys();
-        $ids = $akunNeraca->merge($awal->keys())->map(fn ($id) => (string) $id)->unique()->sort()->values()->all();
+        $accIdNeracaList = $akunMasterPerId->filter(fn ($row) => $row->gra_status === 'N')->keys();
+        $accIdLabaRugiList = $akunMasterPerId->filter(fn ($row) => $row->gra_status === 'L' && in_array((string) $row->gra_id, ['4', '5'], true))->keys();
+        $accIdList = $accIdNeracaList->merge($saldoAwalPerAkun->keys())->map(fn ($accId) => (string) $accId)->unique()->sort()->values()->all();
 
-        $arus = Jurnal::arusPerAkunPerCabang(array_merge($ids, $akunLabaRugi->all()), "{$thn}-01-01", "{$thn}-12-31");
-        $labaTahun = $akunLabaRugi->sum(fn ($id) => $arus[(string) $id]['kredit'] - $arus[(string) $id]['debit']);
-        $akunLaba = self::akunLaba();
+        $arusPerAkun = Jurnal::arusPerAkunPerCabang(array_merge($accIdList, $accIdLabaRugiList->all()), "{$tahunDitutup}-01-01", "{$tahunDitutup}-12-31");
+        $labaTahunDitutup = $accIdLabaRugiList->sum(fn ($accId) => $arusPerAkun[(string) $accId]['kredit'] - $arusPerAkun[(string) $accId]['debit']);
+        $accIdLaba = self::akunLaba();
 
-        $barisList = [];
-        foreach ($ids as $id) {
-            $akun = $master[$id] ?? null;
-            $dk = ($akun->dk_status ?? $akun->acc_dk_status ?? 'D') === 'K' ? 'K' : 'D';
-            $saldoAwal = $awal[$id] ?? null;
-            $nilaiAwal = (float) ($dk === 'D' ? ($saldoAwal->sa_acc_d ?? 0) : ($saldoAwal->sa_acc_k ?? 0));
-            $debit = $arus[$id]['debit'] ?? 0.0;
-            $kredit = $arus[$id]['kredit'] ?? 0.0;
-            $laba = $id === $akunLaba ? $labaTahun : 0.0;   // cabang LABARUGI BERJALAN: kredit ke akun conf 10
-            $nilaiBaru = $dk === 'D' ? $nilaiAwal + $debit - $kredit - $laba : $nilaiAwal + $kredit - $debit + $laba;
-            $simpan = $tersimpan[$id] ?? null;
+        $saldoAkunRows = [];
+        foreach ($accIdList as $accId) {
+            $rowAkun = $akunMasterPerId[$accId] ?? null;
+            $sisiDebitKredit = ($rowAkun->dk_status ?? $rowAkun->acc_dk_status ?? 'D') === 'K' ? 'K' : 'D';
+            $rowSaldoAwal = $saldoAwalPerAkun[$accId] ?? null;
+            $saldoAwal = (float) ($sisiDebitKredit === 'D' ? ($rowSaldoAwal->sa_acc_d ?? 0) : ($rowSaldoAwal->sa_acc_k ?? 0));
+            $totalDebit = $arusPerAkun[$accId]['debit'] ?? 0.0;
+            $totalKredit = $arusPerAkun[$accId]['kredit'] ?? 0.0;
+            $laba = $accId === $accIdLaba ? $labaTahunDitutup : 0.0;   // cabang LABARUGI BERJALAN: kredit ke akun conf 10
+            $saldoHitung = $sisiDebitKredit === 'D' ? $saldoAwal + $totalDebit - $totalKredit - $laba : $saldoAwal + $totalKredit - $totalDebit + $laba;
 
-            $barisList[] = [
-                'accId' => $id,
-                'nama' => (string) ($akun->acc_desc ?? ''),
-                'dk' => $dk,
-                'awal' => round($nilaiAwal, 2),
-                'debit' => round($debit, 2),
-                'kredit' => round($kredit, 2),
+            $saldoAkunRows[] = [
+                'accId' => $accId,
+                'namaAkun' => (string) ($rowAkun->acc_desc ?? ''),
+                'sisiDebitKredit' => $sisiDebitKredit,
+                'saldoAwal' => round($saldoAwal, 2),
+                'debit' => round($totalDebit, 2),
+                'kredit' => round($totalKredit, 2),
                 'laba' => round($laba, 2),
-                'baru' => round($nilaiBaru, 2),
-                'ada' => $simpan !== null,
-                'lama' => $simpan !== null ? round((float) ($dk === 'D' ? $simpan->sa_acc_d : $simpan->sa_acc_k), 2) : null,
-                'akunLaba' => $id === $akunLaba,
+                'saldoHitung' => round($saldoHitung, 2),
+                'akunLaba' => $accId === $accIdLaba,
             ];
         }
 
-        return $barisList;
-    }
-
-    public static function sama(?float $a, ?float $b): bool
-    {
-        return $a !== null && $b !== null && abs($a - $b) < 0.01;
+        return $saldoAkunRows;
     }
 
     /**
-     * Tulis saldo akhir T sebagai saldo awal T+1: baris baru dibuat, baris yang sudah ada diganti (koreksi manual di
-     * baris tahun depan ikut terganti — angka lama dicatat di log), baris yang angkanya sudah sama tidak disentuh.
+     * Baris SKTXN_SALDOAWALAKUNS tahun T+1 dari hitungSaldoAwalAkunBerikutnya() tahun T (murni, tanpa DB).
      *
-     * @return array{tahunBaru: string, dibuat: int, diubah: int, sama: int, sebelum: array<string, ?float>}
+     * @return list<array{sa_year: string, acc_id: string, sa_acc_d: float|int, sa_acc_k: float|int}>
      */
-    public static function proses(int $tahun): array
+    public static function barisSaldoAwal(array $saldoAkunRows, int $tahun): array
     {
-        $berikut = (string) ($tahun + 1);
-        $barisList = self::pratinjau($tahun);
-
-        return DB::transaction(function () use ($barisList, $berikut) {
-            DB::table('sktxn_saldoawalakuns')->where('sa_year', $berikut)->lockForUpdate()->get(['acc_id']);
-
-            $dibuat = $diubah = $sama = 0;
-            $sebelum = [];
-            foreach ($barisList as $baris) {
-                $kolom = $baris['dk'] === 'D'
-                    ? ['sa_acc_d' => $baris['baru'], 'sa_acc_k' => 0]
-                    : ['sa_acc_d' => 0, 'sa_acc_k' => $baris['baru']];
-
-                if (! $baris['ada']) {
-                    DB::table('sktxn_saldoawalakuns')->insert(['sa_year' => $berikut, 'acc_id' => $baris['accId']] + $kolom);
-                    $dibuat++;
-
-                    continue;
-                }
-                if (self::sama($baris['lama'], $baris['baru'])) {
-                    $sama++;
-
-                    continue;
-                }
-                $sebelum[$baris['accId']] = $baris['lama'];
-                DB::table('sktxn_saldoawalakuns')->where('sa_year', $berikut)->where('acc_id', $baris['accId'])->update($kolom);
-                $diubah++;
-            }
-
-            return ['tahunBaru' => $berikut, 'dibuat' => $dibuat, 'diubah' => $diubah, 'sama' => $sama, 'sebelum' => $sebelum];
-        });
+        return array_map(fn ($row) => [
+            'sa_year' => (string) ($tahun + 1),
+            'acc_id' => $row['accId'],
+            'sa_acc_d' => $row['sisiDebitKredit'] === 'D' ? $row['saldoHitung'] : 0,
+            'sa_acc_k' => $row['sisiDebitKredit'] === 'D' ? 0 : $row['saldoHitung'],
+        ], array_values($saldoAkunRows));
     }
 }

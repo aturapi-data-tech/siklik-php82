@@ -211,33 +211,33 @@ new class extends Component {
 
         $sisi = SaldoKas::sisi($this->accDkStatus);
 
-        $barisList = SaldoKas::query($this->accId, $this->accDkStatus, $this->dariTanggal, $this->sampaiTanggal)
-            ->select(
-                'txn_date', 'txn_name', 'shift',
-                $sisi['lawan'] . ' as lawan_acc_id',
-                DB::raw("NVL({$sisi['debit']},0) AS debit_kita"),
-                DB::raw("NVL({$sisi['kredit']},0) AS kredit_kita"),
-            )
-            ->orderBy('txn_date')
-            ->get()
+        $jurnalRows = SaldoKas::baris($this->accId, $this->accDkStatus, $this->dariTanggal, $this->sampaiTanggal)
+            ->map(fn ($row) => (object) [
+                'txn_date'     => $row->txn_date,
+                'txn_name'     => $row->txn_name,
+                'shift'        => $row->shift,
+                'lawan_acc_id' => $row->{$sisi['lawan']},
+                'debit_kita'   => (float) ($row->{$sisi['debit']} ?? 0),
+                'kredit_kita'  => (float) ($row->{$sisi['kredit']} ?? 0),
+            ])
             // Baris bernilai nol di kedua sisi tak mengubah saldo dan membingungkan — buang dari
             // tampilan, rekap jenis, Excel, dan cetakan (pola sirus 951db4727).
-            ->reject(fn ($baris) => (float) $baris->debit_kita == 0.0 && (float) $baris->kredit_kita == 0.0)
+            ->reject(fn ($row) => (float) $row->debit_kita == 0.0 && (float) $row->kredit_kita == 0.0)
             ->values();
 
         $namaLawan = DB::table('skacc_accountses')
-            ->whereIn('acc_id', $barisList->pluck('lawan_acc_id')->filter()->unique()->values()->all() ?: ['-'])
+            ->whereIn('acc_id', $jurnalRows->pluck('lawan_acc_id')->filter()->unique()->values()->all() ?: ['-'])
             ->pluck('acc_desc', 'acc_id');
 
         $saldo = $this->saldoAwalPeriode;
 
-        return $barisList->map(function ($baris) use (&$saldo, $namaLawan) {
-            $baris->lawan_acc_desc = $namaLawan[$baris->lawan_acc_id] ?? null;
-            $mutasi = (float) $baris->debit_kita - (float) $baris->kredit_kita;
+        return $jurnalRows->map(function ($row) use (&$saldo, $namaLawan) {
+            $row->lawan_acc_desc = $namaLawan[$row->lawan_acc_id] ?? null;
+            $mutasi = (float) $row->debit_kita - (float) $row->kredit_kita;
             $saldo += $mutasi;
-            $baris->mutasi = $mutasi;
-            $baris->saldo_berjalan = $saldo;
-            return $baris;
+            $row->mutasi = $mutasi;
+            $row->saldo_berjalan = $saldo;
+            return $row;
         })->values();
     }
 
@@ -298,16 +298,16 @@ new class extends Component {
         return '';
     }
 
-    private function rekapJenisDari($barisList)
+    private function rekapJenisDari($jurnalRows)
     {
-        return collect($barisList)
-            ->groupBy(fn ($baris) => $this->jenisTransaksi((string) $baris->txn_name))
+        return collect($jurnalRows)
+            ->groupBy(fn ($row) => $this->jenisTransaksi((string) $row->txn_name))
             ->map(fn ($grup, $jenis) => (object) [
                 'jenis'   => $jenis,
                 'jumlah'  => $grup->count(),
                 'debit'   => (float) $grup->sum('debit_kita'),
                 'kredit'  => (float) $grup->sum('kredit_kita'),
-                'nominal' => (float) $grup->sum(fn ($baris) => (float) $baris->debit_kita + (float) $baris->kredit_kita),
+                'nominal' => (float) $grup->sum(fn ($row) => (float) $row->debit_kita + (float) $row->kredit_kita),
             ])
             ->sortByDesc('nominal')
             ->values();
@@ -350,14 +350,14 @@ new class extends Component {
         $kelompokList = [];
         $saldoAwalShift = $this->saldoAwalPeriode;
 
-        foreach ($perShift as $nomorShift => $barisList) {
-            $definisi = $this->definisiShift->first(fn ($baris) => (string) $baris->shift === (string) $nomorShift);
+        foreach ($perShift as $nomorShift => $jurnalRows) {
+            $definisi = $this->definisiShift->first(fn ($row) => (string) $row->shift === (string) $nomorShift);
             $subtotalDebit = 0.0;
             $subtotalKredit = 0.0;
             $saldo = $saldoAwalShift;
             $items = [];
 
-            foreach ($barisList as $row) {
+            foreach ($jurnalRows as $row) {
                 $item = clone $row;                       // saldo berjalan per shift, jangan menimpa mode harian
                 $subtotalDebit  += (float) $item->debit_kita;
                 $subtotalKredit += (float) $item->kredit_kita;
@@ -417,7 +417,7 @@ new class extends Component {
         $detailPenuh = $transaksiList->count() <= self::BATAS_DETAIL_CETAK;
 
         $rekapHarian = $detailPenuh ? collect() : $this->rows
-            ->groupBy(fn ($baris) => Carbon::parse($baris->txn_date)->format('Y-m-d'))
+            ->groupBy(fn ($row) => Carbon::parse($row->txn_date)->format('Y-m-d'))
             ->map(fn ($grup, $tanggal) => (object) [
                 'tglLabel'   => Carbon::parse($tanggal)->format('d/m/Y'),
                 'jumlah'     => $grup->count(),
@@ -529,7 +529,7 @@ new class extends Component {
             return null;
         }
 
-        $barisList    = $this->rows->all();
+        $jurnalRows    = $this->rows->all();
         $accId        = $this->accId;
         $saldoAwal    = $this->saldoAwalPeriode;
         $saldoAkhir   = $this->saldoAkhir;
@@ -537,7 +537,7 @@ new class extends Component {
         $sampaiTgl    = Carbon::parse($this->sampaiTanggal)->format('d/m/Y');
         $namaBerkas   = 'rincian-kas-' . $accId . '-' . $this->akhiranPeriode() . '.csv';
 
-        return response()->streamDownload(function () use ($barisList, $accId, $saldoAwal, $saldoAkhir, $saldoAwalTgl, $sampaiTgl) {
+        return response()->streamDownload(function () use ($jurnalRows, $accId, $saldoAwal, $saldoAkhir, $saldoAwalTgl, $sampaiTgl) {
             $keluaran = fopen('php://output', 'w');
 
             // BOM UTF-8 tanpa "sep=;" (baris sep= membuat Excel mengabaikan BOM → karakter rusak).
@@ -550,21 +550,21 @@ new class extends Component {
 
             $tulisSaldo($saldoAwalTgl, 'SALDO AWAL', 'Saldo awal per ' . $saldoAwalTgl, $saldoAwal);
 
-            foreach ($barisList as $baris) {
-                $tglTransaksi = Carbon::parse($baris->txn_date);
+            foreach ($jurnalRows as $row) {
+                $tglTransaksi = Carbon::parse($row->txn_date);
                 fputcsv($keluaran, [
                     $accId,
                     $tglTransaksi->format('d/m/Y'),
                     $tglTransaksi->format('H:i:s'),
-                    $this->jenisTransaksi((string) $baris->txn_name),
-                    $this->referensiTransaksi((string) $baris->txn_name),
-                    $baris->txn_name,
-                    $baris->lawan_acc_id,
-                    $baris->lawan_acc_desc,
+                    $this->jenisTransaksi((string) $row->txn_name),
+                    $this->referensiTransaksi((string) $row->txn_name),
+                    $row->txn_name,
+                    $row->lawan_acc_id,
+                    $row->lawan_acc_desc,
                     // Angka MENTAH: nominal berformat ribuan dibaca Excel sebagai teks.
-                    (int) round((float) $baris->debit_kita),
-                    (int) round((float) $baris->kredit_kita),
-                    (int) round((float) $baris->saldo_berjalan),
+                    (int) round((float) $row->debit_kita),
+                    (int) round((float) $row->kredit_kita),
+                    (int) round((float) $row->saldo_berjalan),
                 ], ';');
             }
 
@@ -771,8 +771,8 @@ new class extends Component {
                                             Shift {{ $group->shift }}@if ($group->range)<span class="ml-1 font-normal normal-case text-gray-500">({{ $group->range }})</span>@endif
                                         </td>
                                     </tr>
-                                    @foreach ($group->items as $i => $row)
-                                        <tr wire:key="shift-{{ $group->shift }}-{{ $i }}-{{ $row->txn_date }}">
+                                    @foreach ($group->items as $nomorBaris => $row)
+                                        <tr wire:key="shift-{{ $group->shift }}-{{ $nomorBaris }}-{{ $row->txn_date }}">
                                         <td class="px-3 py-2 font-mono text-xs leading-tight align-middle whitespace-nowrap">
                                             <div>{{ \Carbon\Carbon::parse($row->txn_date)->format('d/m/Y') }}</div>
                                             <div class="text-[10px] text-gray-400">{{ \Carbon\Carbon::parse($row->txn_date)->format('H:i') }}</div>
@@ -825,8 +825,8 @@ new class extends Component {
                                     </tr>
                                 @endforelse
                             @else
-                                @forelse ($this->rows as $i => $row)
-                                    <tr wire:key="hist-{{ $i }}-{{ $row->txn_date }}">
+                                @forelse ($this->rows as $nomorBaris => $row)
+                                    <tr wire:key="hist-{{ $nomorBaris }}-{{ $row->txn_date }}">
                                         <td class="px-3 py-2 font-mono text-xs leading-tight align-middle whitespace-nowrap">
                                             <div>{{ \Carbon\Carbon::parse($row->txn_date)->format('d/m/Y') }}</div>
                                             <div class="text-[10px] text-gray-400">{{ \Carbon\Carbon::parse($row->txn_date)->format('H:i') }}</div>

@@ -6,9 +6,10 @@ namespace App\Support\Keuangan;
  * KATALOG CABANG JURNAL siklik — SUMBER KEBENARAN definisi jurnal untuk laporan keuangan web.
  *
  * Diturunkan 2026-09-11 secara mekanis dari DDL view SKVIEW_ACCOUNTS (46 cabang = 23 pasang cermin), lalu dirawat DI SINI.
- * 2026-12-01: +2 cabang sumber WEB (BAYAR NON MEDIS, tidak ada di view) → 48 cabang = 24 pasang. Cabang baru
- * SELALU ditambahkan di AKHIR daftar: API SIKEU memakai nomor urut cabang.
+ * 2026-12-01: +2 cabang sumber WEB (BAYAR NON MEDIS, tidak ada di view) → 48 cabang = 24 pasang.
  * 2026-12-02: +8 cabang WEB uang muka (DP) supplier PBF & non-medis → 56 cabang = 28 pasang.
+ * Cabang baru ditambahkan BERPASANGAN di AKHIR daftar (siklik:cek-invarian membaca pasangan per dua urutan).
+ * SIKEU mengenali cabang dari `kunci` (Jurnal::kunciCabang), bukan nomor urut. Cara lengkap: docs/jurnal-keuangan.md.
  * View SKVIEW_ACCOUNTS / _LABARUGI / _NERACA kini hanya untuk form Oracle 6i; halaman web (Buku Besar,
  * Cek Saldo Kas, Laba Rugi, Neraca) membaca tabel transaksi langsung lewat App\Support\Keuangan\Jurnal.
  *

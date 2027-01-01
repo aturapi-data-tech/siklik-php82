@@ -9,7 +9,7 @@ use Tests\Support\Acak;
 
 /**
  * Properti Jurnal::kunciCabang() + katalog JurnalCabang::semua() (keduanya murni).
- * Jurnal::barisCabang() menembak DB → tidak diuji.
+ * SQL yang dibangun dari katalog ini diuji di tests/Unit/JurnalTest.php.
  */
 class JurnalCabangTest extends TestCase
 {
@@ -29,22 +29,40 @@ class JurnalCabangTest extends TestCase
         $this->assertSame($kunciList, array_map([Jurnal::class, 'kunciCabang'], JurnalCabang::semua()));
     }
 
-    /** Katalog: semua kolom ada & bertipe string; jumlah genap (pasangan cermin); pasangan menukar debit↔kredit. */
-    public function test_katalog_berpasangan_cermin(): void
+    /** Katalog: semua kolom ada & bertipe string; jumlah genap (pasangan cermin); pasangan menukar akun↔lawan dan debit↔kredit pada tabel & tanggal yang sama. */
+    public function test_katalog_lengkap_dan_berpasangan_cermin(): void
     {
         $katalog = JurnalCabang::semua();
         $this->assertTrue(array_is_list($katalog));
         $this->assertSame(0, count($katalog) % 2);
-        foreach ($katalog as $i => $cabang) {
+        foreach ($katalog as $nomor => $cabang) {
+            $this->assertEqualsCanonicalizing(self::KOLOM, array_keys(array_diff_key($cabang, ['sumber' => true])), "cabang $nomor");
             foreach (self::KOLOM as $kolom) {
-                $this->assertIsString($cabang[$kolom] ?? null, "cabang $i kolom $kolom");
+                $this->assertIsString($cabang[$kolom], "cabang $nomor kolom $kolom");
+                if ($kolom !== 'where') {
+                    $this->assertNotSame('', trim($cabang[$kolom]), "cabang $nomor kolom $kolom kosong");
+                }
             }
+            // Binding disusun Jurnal::sqlCabang; tanda tanya di katalog menggeser urutannya.
+            $this->assertStringNotContainsString('?', implode(' ', $cabang), "cabang $nomor");
         }
-        for ($i = 0; $i < count($katalog); $i += 2) {
-            [$a, $b] = [$katalog[$i], $katalog[$i + 1]];
-            $this->assertSame($a['debit'], $b['kredit'], "pasangan $i");
-            $this->assertSame($a['kredit'], $b['debit'], "pasangan $i");
-            $this->assertSame(strtolower($a['tanggal']), strtolower($b['tanggal']), "pasangan $i");
+        for ($nomor = 0; $nomor < count($katalog); $nomor += 2) {
+            [$cabangPertama, $cabangKedua] = [$katalog[$nomor], $katalog[$nomor + 1]];
+            $this->assertSame($cabangPertama['debit'], $cabangKedua['kredit'], "pasangan $nomor");
+            $this->assertSame($cabangPertama['kredit'], $cabangKedua['debit'], "pasangan $nomor");
+            $this->assertSame(strtolower($cabangPertama['tanggal']), strtolower($cabangKedua['tanggal']), "pasangan $nomor");
+            $tabelSumber = fn (array $cabang) => strtolower(strtok($cabang['from'], ' ,'));
+            $this->assertSame($tabelSumber($cabangPertama), $tabelSumber($cabangKedua), "pasangan $nomor");
+            foreach ([[$cabangPertama, $cabangKedua], [$cabangKedua, $cabangPertama]] as [$cabang, $cermin]) {
+                // Kas TU: kedua akun berupa kolom tabel master, jadi lawannya ditulis subquery ke master milik cermin.
+                if (preg_match('/^\(select y\.acc_id from \w+ x,(\w+) y /i', $cabang['akunLawan'], $cocok)) {
+                    $this->assertStringContainsStringIgnoringCase("{$cocok[1]} b", $cermin['from'], "pasangan $nomor");
+
+                    continue;
+                }
+                $this->assertSame($cabang['akunLawan'], $cermin['akun'], "pasangan $nomor");
+            }
+            $this->assertSame($cabangPertama['sumber'] ?? null, $cabangKedua['sumber'] ?? null, "pasangan $nomor");
         }
     }
 
@@ -55,9 +73,9 @@ class JurnalCabangTest extends TestCase
     public function test_kunci_berubah_bila_definisi_berubah(): void
     {
         $katalog = JurnalCabang::semua();
-        Acak::untukSetiap(self::N, fn () => [mt_rand(0, count($katalog) - 1), Acak::pilih(self::KOLOM), Acak::teks(6, 'abcdefghij0123456789 ', 1)], function (array $k) use ($katalog) {
-            [$i, $kolom, $tambahan] = $k;
-            $cabang = $katalog[$i];
+        Acak::untukSetiap(self::N, fn () => [mt_rand(0, count($katalog) - 1), Acak::pilih(self::KOLOM), Acak::teks(6, 'abcdefghij0123456789 ', 1)], function (array $contohUji) use ($katalog) {
+            [$nomor, $kolom, $tambahan] = $contohUji;
+            $cabang = $katalog[$nomor];
             $salinan = unserialize(serialize($cabang));
             $this->assertSame(Jurnal::kunciCabang($cabang), Jurnal::kunciCabang($salinan));
 

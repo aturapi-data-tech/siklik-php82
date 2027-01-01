@@ -9,7 +9,6 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Support\Keuangan\Jurnal;
 use App\Support\Keuangan\Hpp;
@@ -140,34 +139,33 @@ new class extends Component {
      * Nama akun lawan diambil lewat satu query kecil terpisah — JANGAN join di atas jurnal.
      */
     #[Computed]
-    public function barisJurnal()
+    public function jurnalRows()
     {
         if ($this->accId === '' || $this->periode === '') return collect();
 
-        $barisList = Jurnal::query($this->accId, Jurnal::SISI_ACC, $this->dariTanggal, $this->sampaiTanggal)
-            ->select(
-                'txn_date', 'txn_name',
-                'txn_acc_k as lawan_acc_id',
-                DB::raw('NVL(txn_d,0) AS debit'),
-                DB::raw('NVL(txn_k,0) AS kredit'),
-            )
-            ->orderBy('txn_date')
-            ->get();
+        $jurnalRows = Jurnal::baris($this->accId, Jurnal::SISI_ACC, $this->dariTanggal, $this->sampaiTanggal)
+            ->map(fn ($row) => (object) [
+                'txn_date'     => $row->txn_date,
+                'txn_name'     => $row->txn_name,
+                'lawan_acc_id' => $row->txn_acc_k,
+                'debit'        => (float) ($row->txn_d ?? 0),
+                'kredit'       => (float) ($row->txn_k ?? 0),
+            ]);
 
-        $namaLawan = Jurnal::namaAkun($barisList->pluck('lawan_acc_id'));
+        $namaLawan = Jurnal::namaAkun($jurnalRows->pluck('lawan_acc_id'));
 
         $saldo = $this->saldoAwalPeriode;
         $akunKredit = $this->akunKredit();
 
-        return $barisList->map(function ($baris) use (&$saldo, $akunKredit, $namaLawan) {
-            $baris->lawan_acc_desc = $namaLawan[$baris->lawan_acc_id] ?? null;
+        return $jurnalRows->map(function ($row) use (&$saldo, $akunKredit, $namaLawan) {
+            $row->lawan_acc_desc = $namaLawan[$row->lawan_acc_id] ?? null;
             $mutasi = $akunKredit
-                ? ((float) $baris->kredit - (float) $baris->debit)
-                : ((float) $baris->debit - (float) $baris->kredit);
+                ? ((float) $row->kredit - (float) $row->debit)
+                : ((float) $row->debit - (float) $row->kredit);
             $saldo += $mutasi;
-            $baris->mutasi = $mutasi;
-            $baris->saldo_berjalan = $saldo;
-            return $baris;
+            $row->mutasi = $mutasi;
+            $row->saldo_berjalan = $saldo;
+            return $row;
         })->values();
     }
 
@@ -175,13 +173,13 @@ new class extends Component {
     #[Computed]
     public function rows(): LengthAwarePaginator
     {
-        $seluruhBaris = $this->barisJurnal;
+        $jurnalRows = $this->jurnalRows;
         $halaman = Paginator::resolveCurrentPage();
         $perHalaman = max(10, $this->itemsPerPage);
 
         return new LengthAwarePaginator(
-            $seluruhBaris->slice(($halaman - 1) * $perHalaman, $perHalaman)->values(),
-            $seluruhBaris->count(),
+            $jurnalRows->slice(($halaman - 1) * $perHalaman, $perHalaman)->values(),
+            $jurnalRows->count(),
             $perHalaman,
             $halaman,
             ['path' => request()->url()],
@@ -195,9 +193,9 @@ new class extends Component {
         $indeksAwal = ($this->rows->currentPage() - 1) * $this->rows->perPage();
         if ($indeksAwal <= 0) return $this->saldoAwalPeriode;
 
-        $barisSebelumnya = $this->barisJurnal->get($indeksAwal - 1);
+        $rowSebelumnya = $this->jurnalRows->get($indeksAwal - 1);
 
-        return $barisSebelumnya ? (float) $barisSebelumnya->saldo_berjalan : $this->saldoAwalPeriode;
+        return $rowSebelumnya ? (float) $rowSebelumnya->saldo_berjalan : $this->saldoAwalPeriode;
     }
 
     /**
@@ -208,11 +206,11 @@ new class extends Component {
     #[Computed]
     public function rekapJenis()
     {
-        return $this->barisJurnal
-            ->groupBy(function ($baris) {
+        return $this->jurnalRows
+            ->groupBy(function ($row) {
                 // Prefix 2 kata pertama: label siklik berbentuk '<MODUL> <SUBJENIS> ...' (mis. "RJ OBAT
                 // TRANSAKSI", "BAYAR RJ <nama pasien>"); 1 kata terlalu kasar, 3 kata sudah kena nama pasien.
-                $kataList = preg_split('/\s+/', trim((string) $baris->txn_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $kataList = preg_split('/\s+/', trim((string) $row->txn_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
                 $jenis = implode(' ', array_slice($kataList, 0, 2));
                 return $jenis === '' ? '-' : $jenis;
             })
@@ -261,13 +259,13 @@ new class extends Component {
     #[Computed]
     public function totalDebit(): float
     {
-        return (float) $this->barisJurnal->sum('debit');
+        return (float) $this->jurnalRows->sum('debit');
     }
 
     #[Computed]
     public function totalKredit(): float
     {
-        return (float) $this->barisJurnal->sum('kredit');
+        return (float) $this->jurnalRows->sum('kredit');
     }
 
     #[Computed]
@@ -414,7 +412,7 @@ new class extends Component {
                         </p>
                         <p>
                             Nama akun lawan diambil lewat query kecil terpisah (<span class="font-mono">Jurnal::namaAkun()</span>),
-                            tidak di-join di atas jurnal, supaya rakitan UNION ALL tetap ringan.
+                            tidak di-join di query jurnal, supaya query tiap cabang tetap ringan.
                         </p>
                     </div>
                 </details>
@@ -454,8 +452,8 @@ new class extends Component {
                                     </td>
                                 </tr>
 
-                                @forelse ($this->rows as $i => $row)
-                                    <tr wire:key="bb-{{ $accId }}-{{ $this->rows->currentPage() }}-{{ $i }}-{{ $row->txn_date }}">
+                                @forelse ($this->rows as $nomorBaris => $row)
+                                    <tr wire:key="bb-{{ $accId }}-{{ $this->rows->currentPage() }}-{{ $nomorBaris }}-{{ $row->txn_date }}">
                                         <td class="px-3 py-2 font-mono text-xs leading-tight align-top">
                                             <div>{{ \Carbon\Carbon::parse($row->txn_date)->format('d/m/Y') }}</div>
                                             <div class="text-[10px] text-gray-400">{{ \Carbon\Carbon::parse($row->txn_date)->format('H:i') }}</div>
