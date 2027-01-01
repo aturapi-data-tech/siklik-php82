@@ -6,6 +6,7 @@
  *   - Stok                      → SKTXN_SALDOAWALSTOCKS[NON]    (⚡tutup-buku-stok)
  *   - Hutang & DP Supplier PBF  → SKTXN_SALDOAWALHUTANGS        (⚡tutup-buku-supplier)
  * Rumus meniru form Oracle siklik tktxn_pros_001 (lihat kelas App\Support\Keuangan\TutupBuku*).
+ * Tahun hanya Belum / Sudah diproses; salah → Batal lalu Proses ulang (keputusan user 2027-01-01, TutupBukuTahunan).
  */
 
 use Livewire\Component;
@@ -13,6 +14,7 @@ use Livewire\Attributes\Computed;
 use App\Support\Keuangan\TutupBukuAkun;
 use App\Support\Keuangan\TutupBukuStok;
 use App\Support\Keuangan\TutupBukuSupplier;
+use App\Support\Keuangan\TutupBukuTahunan;
 
 new class extends Component
 {
@@ -49,32 +51,50 @@ new class extends Component
     }
 
     /**
-     * Ringkasan semua yang dipindahkan saldo akhir T → saldo awal T+1: jumlah baris per bagian + catatan bila ada
-     * yang perlu diperiksa dulu (stok minus / neraca tak seimbang). Hanya membaca pratinjau (tidak menulis).
+     * Ringkasan per bagian: status tahun itu, jumlah baris, dan catatan bila ada yang perlu diperiksa dulu (stok minus /
+     * neraca tak seimbang) atau datanya berubah sesudah diproses. Hanya membaca (tidak menulis).
      *
-     * @return list<array{tab: string, nama: string, isi: string, total: int, catatan: string}>
+     * @return list<array{tab: string, nama: string, isi: string, total: int, sudah: bool, berubah: int, catatan: string}>
      */
     #[Computed]
     public function ringkasan(): array
     {
         $tahun = max(2020, min($this->tahunRingkasan, (int) now()->year));
-        $akun = collect(TutupBukuAkun::pratinjau($tahun));
-        $selisihDK = $akun->where('dk', 'D')->sum('baru') - $akun->where('dk', 'K')->sum('baru');
-        $stok = function (string $jenis) use ($tahun) {
-            $baris = TutupBukuStok::pratinjau($jenis, $tahun);
-            $minus = count(array_filter($baris, fn ($b) => $b['whBaru'] < 0));
-
-            return ['total' => count($baris), 'catatan' => $minus > 0 ? "{$minus} produk saldo akhirnya minus" : ''];
-        };
+        $akun = TutupBukuAkun::pratinjau($tahun);
+        $selisihDK = collect($akun)->where('dk', 'D')->sum('baru') - collect($akun)->where('dk', 'K')->sum('baru');
+        $stokMedis = TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun);
+        $stokNonMedis = TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun);
 
         return [
             ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan',
-                'total' => $akun->count(), 'catatan' => abs($selisihDK) >= 1 ? 'Debit − Kredit belum seimbang: '.number_format($selisihDK, 0, ',', '.') : ''],
-            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP'] + $stok(TutupBukuStok::JENIS_MEDIS),
-            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis'] + $stok(TutupBukuStok::JENIS_NON_MEDIS),
-            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier',
-                'total' => count(TutupBukuSupplier::pratinjau($tahun)), 'catatan' => ''],
+                'catatan' => abs($selisihDK) >= 1 ? 'Debit − Kredit belum seimbang: '.number_format($selisihDK, 0, ',', '.') : '']
+                + $this->keadaan(TutupBukuTahunan::AKUN, $tahun, TutupBukuAkun::barisSaldoAwal($akun, $tahun)),
+            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP', 'catatan' => $this->catatanStokMinus($stokMedis)]
+                + $this->keadaan(TutupBukuTahunan::STOK_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, $stokMedis, $tahun)),
+            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis', 'catatan' => $this->catatanStokMinus($stokNonMedis)]
+                + $this->keadaan(TutupBukuTahunan::STOK_NON_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, $stokNonMedis, $tahun)),
+            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier', 'catatan' => '']
+                + $this->keadaan(TutupBukuTahunan::HUTANG_PBF, $tahun, TutupBukuSupplier::barisSaldoAwal(TutupBukuSupplier::pratinjau($tahun), $tahun)),
         ];
+    }
+
+    /** @return array{total: int, sudah: bool, berubah: int} */
+    private function keadaan(string $jenis, int $tahun, array $barisSaldoAwal): array
+    {
+        $sudah = TutupBukuTahunan::status($jenis, $tahun)['sudah'];
+
+        return [
+            'total' => count($barisSaldoAwal),
+            'sudah' => $sudah,
+            'berubah' => $sudah ? TutupBukuTahunan::jumlahBerubah($jenis, $tahun, $barisSaldoAwal) : 0,
+        ];
+    }
+
+    private function catatanStokMinus(array $pratinjau): string
+    {
+        $minus = count(array_filter($pratinjau, fn ($produk) => $produk['whBaru'] < 0));
+
+        return $minus > 0 ? "{$minus} produk saldo akhirnya minus" : '';
     }
 };
 ?>
@@ -104,14 +124,15 @@ new class extends Component
                     <li><strong>Saldo Akun</strong>: akun neraca = saldo awal + debit − kredit setahun (akun K: + kredit − debit). Laba (rugi) tahun itu (Σ pendapatan − beban, termasuk HPP) masuk ke akun <strong>LABA BERJALAN</strong> (konfigurasi akun no. 10), sama seperti view neraca Forms.</li>
                     <li><strong>Stok</strong>: semua produk master, saldo awal + masuk − keluar kartu stok gudang setahun. Saldo akhir <strong>minus</strong> berarti ada barang keluar tanpa penerimaan tercatat — betulkan penerimaan atau lakukan stock opname dulu.</li>
                     <li><strong>Hutang</strong>: saldo awal + total nota penerimaan − pembayaran hutang setahun, per supplier. Ikut disimpan <strong>saldo DP</strong>: DP awal + setor − dipakai bayar (opname DP dihitung terpisah), supaya saldo DP tahun depan tidak menghitung ulang semua tahun.</li>
-                    <li>Tiap tab menampilkan <strong>Saldo Awal · Masuk/Debit · Keluar/Kredit · Saldo Akhir</strong>. <strong>Proses</strong> memindahkan saldo akhir menjadi saldo awal tahun berikutnya; saldo awal yang sudah ada diganti (angka lama dicatat di log), jadi boleh diproses ulang bila ada transaksi yang terlambat dicatat.</li>
+                    <li>Tiap tab menampilkan <strong>Saldo Awal · Masuk/Debit · Keluar/Kredit · Saldo Akhir</strong>. <strong>Proses</strong> memindahkan saldo akhir <strong>semua baris sekaligus</strong> menjadi saldo awal tahun berikutnya. Selama saldo awal itu sudah ada, tidak bisa diproses lagi.</li>
+                    <li><strong>Ada yang salah?</strong> Tekan <strong>Batal Tutup Buku</strong> (semua saldo awal tahun berikutnya di tab itu dihapus, termasuk koreksi manual; transaksi tidak disentuh), betulkan transaksinya, lalu <strong>Proses</strong> ulang. Bila tahun sesudahnya sudah diproses, batalkan tahun itu dulu.</li>
                     <li>Catatan: jurnal web memuat pembayaran hutang non-medis yang tidak ada di Forms, sehingga saldo akun hasil web bisa berbeda dari Forms sebesar transaksi itu.</li>
                 </ul>
             </div>
         </div>
 
         @if ($tab === 'ringkasan')
-            {{-- Apa saja yang dipindahkan saldo akhir → saldo awal, dan mana yang perlu diproses (hanya membaca) --}}
+            {{-- Apa saja yang dipindahkan saldo akhir → saldo awal, dan mana yang sudah/belum diproses (hanya membaca) --}}
             <div class="flex flex-wrap items-end gap-3">
                 <div class="w-36">
                     <x-input-label value="Tahun yang ditutup" />
@@ -127,6 +148,7 @@ new class extends Component
                     <thead>
                         <tr>
                             <th>Yang dipindahkan</th>
+                            <th>Status</th>
                             <th class="text-right">Jumlah</th>
                             <th>Catatan</th>
                             <th class="text-right">Aksi</th>
@@ -139,10 +161,15 @@ new class extends Component
                                     <div class="font-medium text-ink dark:text-gray-100">{{ $r['nama'] }}</div>
                                     <div class="text-xs text-muted dark:text-gray-400">{{ $r['isi'] }}</div>
                                 </td>
+                                <td>
+                                    <x-badge :variant="$r['sudah'] ? 'success' : 'gray'">{{ $r['sudah'] ? 'Sudah diproses' : 'Belum diproses' }}</x-badge>
+                                </td>
                                 <td class="font-mono text-right">{{ number_format($r['total'], 0, ',', '.') }}</td>
                                 <td>
                                     @if ($r['total'] === 0)
                                         <x-badge variant="gray">Tidak ada data</x-badge>
+                                    @elseif ($r['berubah'] > 0)
+                                        <x-badge variant="warning">Data berubah — Batal lalu Proses ulang</x-badge>
                                     @elseif ($r['catatan'] !== '')
                                         <x-badge variant="danger">Periksa dulu — {{ $r['catatan'] }}</x-badge>
                                     @else

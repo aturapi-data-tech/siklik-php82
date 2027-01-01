@@ -23,7 +23,7 @@ Cek Saldo Kas, Laba Rugi, Neraca — membaca jurnal LANGSUNG dari tabel transaks
 | `app/Support/Keuangan/MutasiStok.php` | Mutasi stok bersih per produk dari tabel transaksi langsung (RCV/SLS/RJ/SO; non-medis RCV/SO), rumus view `SKVIEW_IOSTOCKWHS[NON]`, tiap cabang query terpisah dijumlah di PHP (tanpa UNION ALL). Dipakai HPP & Tutup Buku Stok (2 Des 2026) |
 | `app/Support/Keuangan/Hpp.php` | **Tidak dipakai Laba Rugi & Neraca sejak 2 Des 2026** (keputusan user: HPP tidak diproses di menu keuangan sampai stock opname rutin; Laba Rugi hanya override manual). Masih dipakai cabang semu jurnal 1 Des & tutup buku akun. HPP tahunan = saldo awal persediaan + arus persediaan − Σ hpp_product × stok akhir (rumus `SKVIEW_SALDOAKHIRSTOCKS`, mutasi via `MutasiStok`), padanan `SKVIEW_HPPES`; disisipkan `Jurnal` sebagai cabang semu `from dual` tanggal 1 Desember (akun HPP conf 9 debit, persediaan conf 2 kredit) |
 | `app/Support/Keuangan/SaldoKas.php` | Rumus 6i `hitung_saldo_tanggal` (saldo awal tahun + arus) di atas `Jurnal`; shift tidak berpengaruh (siklik tanpa shift di jurnal, `SKTXN_SHIFTCTLS` kosong) |
-| `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` | Tutup buku tahunan (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
+| `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` + `TutupBukuTahunan.php` | Tutup buku tahunan: rumus per jenis + satu pintu status/Proses/Batal (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
 | `config/keuangan.php` | `akun_hutang_non_medis` (env `KEUANGAN_AKUN_HUTANG_NON_MEDIS`) untuk cabang BAYAR NON MEDIS |
 | `php artisan siklik:verif-jurnal` | Pembanding Jurnal vs view per akun tingkat baris untuk rentang pendek; jalankan setiap kali katalog berubah dan sebelum deploy ke DB lain |
 
@@ -96,12 +96,25 @@ dengan per cabang untuk 49 akun × 2 sisi × 4 rentang. Jangan memakai `queryBan
 ## Tutup Buku Tahunan (1 Des 2026, port sirus ecba5cbf3)
 
 Rumus dibaca dari form Oracle siklik `tktxn_pros_001` (Proses Stock Awal Tahun: PROSES_AKUN / PROSES_STOCKWH /
-UPDATE_HPP_ITEM / PROSES_PIUTANG / PROSES_HUTANG). Default baris tahun depan yang sudah ada TIDAK ditimpa (Akun, Stok).
+UPDATE_HPP_ITEM / PROSES_PIUTANG / PROSES_HUTANG).
+
+**Proses / Batal (keputusan user 1 Jan 2027, menggantikan "selalu mengganti baris" 2 Des 2026)** — `TutupBukuTahunan`:
+
+- Tahun T per jenis (akun, stok medis, stok non-medis, hutang & DP PBF) hanya **Belum** / **Sudah** diproses. Sudah = ada baris T+1,
+  berapa pun, termasuk sebagian dari Saldo Kas → Edit Saldo.
+- **Proses** menulis semua baris T+1 dalam satu transaksi, ditolak bila sudah ada baris T+1. Tidak ada jalur update baris.
+- **Batal** menghapus semua baris T+1 jenis itu (isinya ke log, di dalam transaksi), ditolak bila T+2 sudah ada. Hanya tabel saldo awal.
+- Dua admin bersamaan: `LOCK TABLE … IN EXCLUSIVE MODE` lalu cek ulang (baris kosong tak bisa dikunci `FOR UPDATE`).
+- Catatan "data berubah" membandingkan hitungan dengan yang tersimpan; toleransi mengikuti presisi kolom (`SA_ACC_D/K` NUMBER(15) = rupiah
+  bulat). HPP_PRODUCT tidak dibandingkan.
+- HPP_PRODUCT = `cost_price` saat proses; Batal → Proses ulang memakai harga terbaru. Pembacanya `Hpp::nilaiStokAkhir` tahun T+1 → jurnal
+  semu 1 Des T+1 (Buku Besar akun conf 2 & 9) → tutup buku akun T+1, dan view `SKVIEW_SALDOAKHIRSTOCKS`/`SKVIEW_HPPES`. Laba Rugi & Neraca tidak.
+- Antara Batal dan Proses ulang, saldo kas & stok T+1 tanpa saldo awal → jangan opname.
 
 | Kelas | Rumus |
 |---|---|
 | `TutupBukuAkun` | akun grup `gra_status='N'` ∪ baris tahun T; akun D: `SA_ACC_D` + D − K, akun K: `SA_ACC_K` + K − D (dk = `dk_status` GRUP, seperti Forms); arus = `arusPerAkunPerCabang` (+HPP). Laba tahun = Σ(K−D) akun grup 4/5 `gra_status='L'` dikreditkan ke akun **conf 10 LABA BERJALAN (3002)** — padanan cabang `LABARUGI BERJALAN` di `SKVIEW_ACCOUNTS_NERACA`; siklik tak punya L01/bpl_flag |
-| `TutupBukuStok` | semua produk master; `SA_STOCKWH` + Σ(qty_d − qty_k) `skview_iostockwhs[non]`; HPP baris baru = `cost_price` master (non-medis tanpa kolom HPP); tak ada stok apotek |
+| `TutupBukuStok` | semua produk master; `SA_STOCKWH` + Σ(qty_d − qty_k) `skview_iostockwhs[non]`; HPP = `cost_price` master saat proses (non-medis tanpa kolom HPP); tak ada stok apotek |
 | `TutupBukuSupplier` | PBF saja: `SAH_VALUE` + Σ TOTALALL `skview_rcvhdrs` (bukan A/F) − Σ `sktxn_cashouthdrs` yang punya rincian nota bukan A/F (= `SKVIEW_IOHUTANGS`) |
 
 Uji data dev: tutup 2025 → akun 27/27 SAMA dengan baris 2026 Forms (termasuk 3002 = 134.048.004), hutang 81/81 SAMA.
