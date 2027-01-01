@@ -9,7 +9,6 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Support\Keuangan\Jurnal;
 use App\Support\Keuangan\Hpp;
@@ -144,15 +143,14 @@ new class extends Component {
     {
         if ($this->accId === '' || $this->periode === '') return collect();
 
-        $barisList = Jurnal::query($this->accId, Jurnal::SISI_ACC, $this->dariTanggal, $this->sampaiTanggal)
-            ->select(
-                'txn_date', 'txn_name',
-                'txn_acc_k as lawan_acc_id',
-                DB::raw('NVL(txn_d,0) AS debit'),
-                DB::raw('NVL(txn_k,0) AS kredit'),
-            )
-            ->orderBy('txn_date')
-            ->get();
+        $barisList = Jurnal::baris($this->accId, Jurnal::SISI_ACC, $this->dariTanggal, $this->sampaiTanggal)
+            ->map(fn ($baris) => (object) [
+                'txn_date'     => $baris->txn_date,
+                'txn_name'     => $baris->txn_name,
+                'lawan_acc_id' => $baris->txn_acc_k,
+                'debit'        => (float) ($baris->txn_d ?? 0),
+                'kredit'       => (float) ($baris->txn_k ?? 0),
+            ]);
 
         $namaLawan = Jurnal::namaAkun($barisList->pluck('lawan_acc_id'));
 
@@ -414,7 +412,7 @@ new class extends Component {
                         </p>
                         <p>
                             Nama akun lawan diambil lewat query kecil terpisah (<span class="font-mono">Jurnal::namaAkun()</span>),
-                            tidak di-join di atas jurnal, supaya rakitan UNION ALL tetap ringan.
+                            tidak di-join di query jurnal, supaya query tiap cabang tetap ringan.
                         </p>
                     </div>
                 </details>

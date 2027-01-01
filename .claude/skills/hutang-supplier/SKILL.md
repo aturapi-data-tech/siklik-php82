@@ -62,5 +62,5 @@ DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h)` (juga 
 
 Oracle lokal boleh ditulis, tapi uji di dalam `DB::beginTransaction()` … `DB::rollBack()` dengan `Livewire::test`.
 Ukur `Jurnal::arusPerAkun(['1112','1153','2101'], hari, hari)` sebelum/sesudah: setor DP → kas K, 1153 D;
-bayar DP → 1153 K, 2101 D, kas tetap; hapus → kembali tepat. Cek juga `SaldoKas::query('1112','D',…)` tak memuat
+bayar DP → 1153 K, 2101 D, kas tetap; hapus → kembali tepat. Cek juga `SaldoKas::baris('1112','D',…)` tak memuat
 baris bernilai kosong, dan `php artisan siklik:verif-jurnal` tetap "Semua akun SAMA".

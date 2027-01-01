@@ -9,7 +9,7 @@ use Tests\Support\Acak;
 
 /**
  * Properti Jurnal::kunciCabang() + katalog JurnalCabang::semua() (keduanya murni).
- * Jurnal::barisCabang() menembak DB → tidak diuji.
+ * SQL yang dibangun dari katalog ini diuji di tests/Unit/JurnalTest.php.
  */
 class JurnalCabangTest extends TestCase
 {
@@ -29,22 +29,40 @@ class JurnalCabangTest extends TestCase
         $this->assertSame($kunciList, array_map([Jurnal::class, 'kunciCabang'], JurnalCabang::semua()));
     }
 
-    /** Katalog: semua kolom ada & bertipe string; jumlah genap (pasangan cermin); pasangan menukar debit↔kredit. */
-    public function test_katalog_berpasangan_cermin(): void
+    /** Katalog: semua kolom ada & bertipe string; jumlah genap (pasangan cermin); pasangan menukar akun↔lawan dan debit↔kredit pada tabel & tanggal yang sama. */
+    public function test_katalog_lengkap_dan_berpasangan_cermin(): void
     {
         $katalog = JurnalCabang::semua();
         $this->assertTrue(array_is_list($katalog));
         $this->assertSame(0, count($katalog) % 2);
         foreach ($katalog as $i => $cabang) {
+            $this->assertEqualsCanonicalizing(self::KOLOM, array_keys(array_diff_key($cabang, ['sumber' => true])), "cabang $i");
             foreach (self::KOLOM as $kolom) {
-                $this->assertIsString($cabang[$kolom] ?? null, "cabang $i kolom $kolom");
+                $this->assertIsString($cabang[$kolom], "cabang $i kolom $kolom");
+                if ($kolom !== 'where') {
+                    $this->assertNotSame('', trim($cabang[$kolom]), "cabang $i kolom $kolom kosong");
+                }
             }
+            // Binding disusun Jurnal::sqlCabang; tanda tanya di katalog menggeser urutannya.
+            $this->assertStringNotContainsString('?', implode(' ', $cabang), "cabang $i");
         }
         for ($i = 0; $i < count($katalog); $i += 2) {
             [$a, $b] = [$katalog[$i], $katalog[$i + 1]];
             $this->assertSame($a['debit'], $b['kredit'], "pasangan $i");
             $this->assertSame($a['kredit'], $b['debit'], "pasangan $i");
             $this->assertSame(strtolower($a['tanggal']), strtolower($b['tanggal']), "pasangan $i");
+            $tabelSumber = fn (array $cabang) => strtolower(strtok($cabang['from'], ' ,'));
+            $this->assertSame($tabelSumber($a), $tabelSumber($b), "pasangan $i");
+            foreach ([[$a, $b], [$b, $a]] as [$cabang, $cermin]) {
+                // Kas TU: kedua akun berupa kolom tabel master, jadi lawannya ditulis subquery ke master milik cermin.
+                if (preg_match('/^\(select y\.acc_id from \w+ x,(\w+) y /i', $cabang['akunLawan'], $cocok)) {
+                    $this->assertStringContainsStringIgnoringCase("{$cocok[1]} b", $cermin['from'], "pasangan $i");
+
+                    continue;
+                }
+                $this->assertSame($cabang['akunLawan'], $cermin['akun'], "pasangan $i");
+            }
+            $this->assertSame($a['sumber'] ?? null, $b['sumber'] ?? null, "pasangan $i");
         }
     }
 

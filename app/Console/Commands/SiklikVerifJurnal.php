@@ -41,7 +41,7 @@ class SiklikVerifJurnal extends Command
         $barisWeb = 0;
         foreach ($akunList as $acc) {
             $acc = (string) $acc;
-            $j = Jurnal::query($acc, Jurnal::SISI_ACC, $dari, $sampai)->get();
+            $j = Jurnal::baris($acc, Jurnal::SISI_ACC, $dari, $sampai);
             $v = DB::table('skview_accounts')->where('txn_acc', $acc)->whereRaw($rentang[0], $rentang[1])->get();
             // Cabang semu HPP (1 Des) tidak ada di SKVIEW_ACCOUNTS (ada di _LABARUGI) → keluarkan dari pembanding;
             // begitu pula cabang sumber WEB (mis. BAYAR NON MEDIS) yang memang tidak ada di view 6i.

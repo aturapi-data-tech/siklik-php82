@@ -100,12 +100,12 @@ final class Hpp
     }
 
     /**
-     * Cabang semu jurnal HPP (`from dual`) untuk tahun-tahun yang 1 Desembernya masuk rentang.
-     * Mengembalikan list [sql, bindings]; kosong bila akun HPP/persediaan tidak diminta.
+     * Baris semu jurnal HPP untuk tahun-tahun yang 1 Desembernya masuk rentang, berbentuk sama dengan baris
+     * Jurnal::baris(). Kosong (dan HPP tidak dihitung) bila kolom $sisi-nya bukan akun yang diminta.
      *
-     * @return list<array{0:string,1:array}>
+     * @return list<object{txn_name:string,txn_acc:string,txn_acc_k:string,shift:string,txn_date:string,txn_d:float,txn_k:float}>
      */
-    public static function cabangSemu(array $accIds, string $sisi, string $dari, string $sampai): array
+    public static function barisSemu(array $accIds, string $sisi, string $dari, string $sampai): array
     {
         $akunHpp = Jurnal::akunKonfigurasiId(self::CONF_HPP);
         $akunPersediaan = Jurnal::akunKonfigurasiId(self::CONF_PERSEDIAAN);
@@ -113,34 +113,29 @@ final class Hpp
             return [];
         }
 
-        $pasangan = [
-            // [akun, akunLawan, debit?, kredit?]
-            [$akunHpp, $akunPersediaan, true, false],
-            [$akunPersediaan, $akunHpp, false, true],
-        ];
-
-        $hasil = [];
+        $barisList = [];
         for ($tahun = (int) substr($dari, 0, 4); $tahun <= (int) substr($sampai, 0, 4); $tahun++) {
             $tanggal = sprintf('%04d-12-01', $tahun);
             if ($tanggal < $dari || $tanggal > $sampai) {
                 continue;
             }
-            $nilai = null;
-            foreach ($pasangan as [$akun, $lawan, $debit, $kredit]) {
-                $akunSisi = $sisi === Jurnal::SISI_ACCK ? $lawan : $akun;
-                if (! in_array($akunSisi, $accIds, true)) {
+            foreach ([[$akunHpp, $akunPersediaan, true], [$akunPersediaan, $akunHpp, false]] as [$akun, $akunLawan, $didebit]) {
+                if (! in_array($sisi === Jurnal::SISI_ACCK ? $akunLawan : $akun, $accIds, true)) {
                     continue;
                 }
-                $nilai ??= self::nilai($tahun);
-                $hasil[] = [
-                    // to_number(?): driver oci8 mem-bind semua placeholder sebagai VARCHAR2; tanpa cast, UNION ALL
-                    // dengan cabang lain yang txn_d/txn_k-nya NUMBER melempar ORA-01790.
-                    "select 'HPP' txn_name, ? txn_acc, ? txn_acc_k, '1' shift, TO_DATE(?,'YYYY-MM-DD') txn_date, to_number(?) txn_d, to_number(?) txn_k from dual",
-                    [$akun, $lawan, $tanggal, $debit ? $nilai : 0, $kredit ? $nilai : 0],
+                $nilaiHpp = self::nilai($tahun);
+                $barisList[] = (object) [
+                    'txn_name' => 'HPP',
+                    'txn_acc' => $akun,
+                    'txn_acc_k' => $akunLawan,
+                    'shift' => '1',
+                    'txn_date' => "{$tanggal} 00:00:00",
+                    'txn_d' => $didebit ? $nilaiHpp : 0.0,
+                    'txn_k' => $didebit ? 0.0 : $nilaiHpp,
                 ];
             }
         }
 
-        return $hasil;
+        return $barisList;
     }
 }
