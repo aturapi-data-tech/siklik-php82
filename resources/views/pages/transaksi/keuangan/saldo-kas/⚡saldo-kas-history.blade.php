@@ -211,15 +211,15 @@ new class extends Component {
 
         $sisi = SaldoKas::sisi($this->accDkStatus);
 
-        $barisList = SaldoKas::query($this->accId, $this->accDkStatus, $this->dariTanggal, $this->sampaiTanggal)
-            ->select(
-                'txn_date', 'txn_name', 'shift',
-                $sisi['lawan'] . ' as lawan_acc_id',
-                DB::raw("NVL({$sisi['debit']},0) AS debit_kita"),
-                DB::raw("NVL({$sisi['kredit']},0) AS kredit_kita"),
-            )
-            ->orderBy('txn_date')
-            ->get()
+        $barisList = SaldoKas::baris($this->accId, $this->accDkStatus, $this->dariTanggal, $this->sampaiTanggal)
+            ->map(fn ($baris) => (object) [
+                'txn_date'     => $baris->txn_date,
+                'txn_name'     => $baris->txn_name,
+                'shift'        => $baris->shift,
+                'lawan_acc_id' => $baris->{$sisi['lawan']},
+                'debit_kita'   => (float) ($baris->{$sisi['debit']} ?? 0),
+                'kredit_kita'  => (float) ($baris->{$sisi['kredit']} ?? 0),
+            ])
             // Baris bernilai nol di kedua sisi tak mengubah saldo dan membingungkan — buang dari
             // tampilan, rekap jenis, Excel, dan cetakan (pola sirus 951db4727).
             ->reject(fn ($baris) => (float) $baris->debit_kita == 0.0 && (float) $baris->kredit_kita == 0.0)

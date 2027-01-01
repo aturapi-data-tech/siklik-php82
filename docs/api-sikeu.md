@@ -77,7 +77,7 @@ Catatan untuk SIKEU:
 ## Verifikasi 1 Des 2026 (Oracle dev, Agustus 2026)
 
 46 cabang, 36.023 baris, Σ D = Σ K = 52.818.644 (0,6 detik semua cabang). Per akun (49 akun master) jumlah baris,
-Σ D, Σ K identik dengan `Jurnal::queryBanyak([akun], …, denganHpp: false)`. Kasus 401/403/422/503 teruji.
+Σ D, Σ K identik dengan arus per akun di laporan (tanpa HPP). Kasus 401/403/422/503 teruji.
 
 **Temuan**: `Jurnal::arusPerAkun()` dengan SEMUA akun sekaligus (satu UNION ALL besar) memberi 1131 kredit
 26.968.304 — cabang `RJ OBAT PIUTANG TRANSAKSI` (kredit = `0` di definisi) muncul ber-kredit 20.236.800 —
