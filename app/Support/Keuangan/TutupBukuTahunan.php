@@ -65,26 +65,26 @@ final class TutupBukuTahunan
         );
     }
 
-    /** null = boleh diproses. $jumlahBerikut = jumlahPerBuku(T+1). */
-    public static function alasanTolakProses(int $tahun, array $jumlahBerikut): ?string
+    /** null = boleh diproses. $jumlahSaldoAwalTahunBerikutnya = jumlahPerBuku(T+1). */
+    public static function alasanTolakProses(int $tahun, array $jumlahSaldoAwalTahunBerikutnya): ?string
     {
-        $sudahAda = array_keys(array_filter($jumlahBerikut));
-        if ($sudahAda === []) {
+        $bukuSudahTerisiList = array_keys(array_filter($jumlahSaldoAwalTahunBerikutnya));
+        if ($bukuSudahTerisiList === []) {
             return null;
         }
 
-        return 'Saldo awal '.($tahun + 1).' sudah ada ('.implode(', ', $sudahAda)."). Batalkan dulu tutup buku {$tahun}, lalu proses ulang.";
+        return 'Saldo awal '.($tahun + 1).' sudah ada ('.implode(', ', $bukuSudahTerisiList)."). Batalkan dulu tutup buku {$tahun}, lalu proses ulang.";
     }
 
-    /** null = boleh dibatalkan. $jumlahBerikut = jumlahPerBuku(T+1), $jumlahSesudahnya = jumlahPerBuku(T+2). */
-    public static function alasanTolakBatal(int $tahun, array $jumlahBerikut, array $jumlahSesudahnya): ?string
+    /** null = boleh dibatalkan. $jumlahSaldoAwalTahunBerikutnya = jumlahPerBuku(T+1), $jumlahSaldoAwalDuaTahunLagi = jumlahPerBuku(T+2). */
+    public static function alasanTolakBatal(int $tahun, array $jumlahSaldoAwalTahunBerikutnya, array $jumlahSaldoAwalDuaTahunLagi): ?string
     {
-        if (array_sum($jumlahBerikut) === 0) {
+        if (array_sum($jumlahSaldoAwalTahunBerikutnya) === 0) {
             return "Tutup buku {$tahun} belum diproses, tidak ada yang dibatalkan.";
         }
-        $sudahAda = array_keys(array_filter($jumlahSesudahnya));
-        if ($sudahAda !== []) {
-            return 'Saldo awal '.($tahun + 2).' sudah ada ('.implode(', ', $sudahAda).'). Batalkan dulu tutup buku '.($tahun + 1).", baru tutup buku {$tahun}.";
+        $bukuSudahTerisiList = array_keys(array_filter($jumlahSaldoAwalDuaTahunLagi));
+        if ($bukuSudahTerisiList !== []) {
+            return 'Saldo awal '.($tahun + 2).' sudah ada ('.implode(', ', $bukuSudahTerisiList).'). Batalkan dulu tutup buku '.($tahun + 1).", baru tutup buku {$tahun}.";
         }
 
         return null;
@@ -102,18 +102,18 @@ final class TutupBukuTahunan
         return DB::transaction(function () use ($tahun) {
             self::kunciTabel();
 
-            $alasan = self::alasanTolakProses($tahun, self::jumlahPerBuku($tahun + 1));
-            if ($alasan !== null) {
-                throw new DomainException($alasan);
+            $alasanTolak = self::alasanTolakProses($tahun, self::jumlahPerBuku($tahun + 1));
+            if ($alasanTolak !== null) {
+                throw new DomainException($alasanTolak);
             }
 
             $jumlahDitulis = [];
-            foreach (self::BUKU as $nama => $buku) {
-                $barisSaldoAwal = self::hitungBarisSaldoAwal($nama, $tahun);
-                foreach (array_chunk($barisSaldoAwal, 200) as $potongan) {
-                    DB::table($buku['tabel'])->insert($potongan);
+            foreach (self::BUKU as $namaBuku => $buku) {
+                $saldoAwalRows = self::hitungBarisSaldoAwal($namaBuku, $tahun);
+                foreach (array_chunk($saldoAwalRows, 200) as $saldoAwalPotonganRows) {
+                    DB::table($buku['tabel'])->insert($saldoAwalPotonganRows);
                 }
-                $jumlahDitulis[$nama] = count($barisSaldoAwal);
+                $jumlahDitulis[$namaBuku] = count($saldoAwalRows);
             }
             if (array_sum($jumlahDitulis) === 0) {
                 throw new DomainException("Tidak ada data tahun {$tahun} untuk ditutup.");
@@ -136,15 +136,15 @@ final class TutupBukuTahunan
         return DB::transaction(function () use ($tahun) {
             self::kunciTabel();
 
-            $alasan = self::alasanTolakBatal($tahun, self::jumlahPerBuku($tahun + 1), self::jumlahPerBuku($tahun + 2));
-            if ($alasan !== null) {
-                throw new DomainException($alasan);
+            $alasanTolak = self::alasanTolakBatal($tahun, self::jumlahPerBuku($tahun + 1), self::jumlahPerBuku($tahun + 2));
+            if ($alasanTolak !== null) {
+                throw new DomainException($alasanTolak);
             }
 
             $jumlahDihapus = [];
-            foreach (self::BUKU as $nama => $buku) {
+            foreach (self::BUKU as $namaBuku => $buku) {
                 self::catatBarisDihapus($buku, $tahun);
-                $jumlahDihapus[$nama] = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))->delete();
+                $jumlahDihapus[$namaBuku] = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))->delete();
             }
 
             return $jumlahDihapus;
@@ -153,15 +153,15 @@ final class TutupBukuTahunan
 
     private static function catatBarisDihapus(array $buku, int $tahun): void
     {
-        $potonganList = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))->get()
-            ->map(fn ($baris) => (array) $baris)->chunk(self::BARIS_PER_LOG);
-        foreach ($potonganList as $urutan => $potongan) {
+        $saldoAwalPotonganList = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))->get()
+            ->map(fn ($row) => (array) $row)->chunk(self::BARIS_PER_LOG);
+        foreach ($saldoAwalPotonganList as $urutan => $saldoAwalPotonganRows) {
             Log::info('Batal tutup buku: baris saldo awal yang dihapus', [
                 'tabel' => $buku['tabel'],
                 'tahun_ditutup' => $tahun,
-                'bagian' => ($urutan + 1).'/'.$potonganList->count(),
+                'bagian' => ($urutan + 1).'/'.$saldoAwalPotonganList->count(),
                 'user' => auth()->user()?->myuser_code,
-                'baris' => $potongan->values()->all(),
+                'baris' => $saldoAwalPotonganRows->values()->all(),
             ]);
         }
     }
@@ -189,52 +189,52 @@ final class TutupBukuTahunan
     private static function hitungBarisSaldoAwal(string $namaBuku, int $tahun): array
     {
         return match ($namaBuku) {
-            self::AKUN => TutupBukuAkun::barisSaldoAwal(TutupBukuAkun::pratinjau($tahun), $tahun),
-            self::STOK_MEDIS => TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun), $tahun),
-            self::STOK_NON_MEDIS => TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun), $tahun),
-            self::HUTANG_PBF => TutupBukuSupplier::barisSaldoAwal(TutupBukuSupplier::pratinjau($tahun), $tahun),
+            self::AKUN => TutupBukuAkun::barisSaldoAwal(TutupBukuAkun::hitungSaldoAwalAkunBerikutnya($tahun), $tahun),
+            self::STOK_MEDIS => TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, TutupBukuStok::hitungStokAwalBerikutnya(TutupBukuStok::JENIS_MEDIS, $tahun), $tahun),
+            self::STOK_NON_MEDIS => TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, TutupBukuStok::hitungStokAwalBerikutnya(TutupBukuStok::JENIS_NON_MEDIS, $tahun), $tahun),
+            self::HUTANG_PBF => TutupBukuSupplier::barisSaldoAwal(TutupBukuSupplier::hitungSaldoAwalSupplierBerikutnya($tahun), $tahun),
         };
     }
 
     /**
      * Berapa baris hitungan sekarang yang tidak sama dengan saldo awal T+1 yang tersimpan (hanya membaca).
      *
-     * @param  list<array<string, mixed>>  $barisSaldoAwal  hasil barisSaldoAwal() tahun T
+     * @param  list<array<string, mixed>>  $saldoAwalRows  hasil barisSaldoAwal() tahun T
      */
-    public static function jumlahBerubah(string $namaBuku, int $tahun, array $barisSaldoAwal): int
+    public static function jumlahSaldoBerbeda(string $namaBuku, int $tahun, array $saldoAwalRows): int
     {
         $buku = self::BUKU[$namaBuku];
-        $tersimpan = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))
-            ->get(array_merge([$buku['kolomId']], $buku['kolomNilai']))->map(fn ($baris) => (array) $baris)->all();
+        $saldoTersimpanRows = DB::table($buku['tabel'])->where($buku['kolomTahun'], (string) ($tahun + 1))
+            ->get(array_merge([$buku['kolomId']], $buku['kolomNilai']))->map(fn ($row) => (array) $row)->all();
 
-        return self::hitungBerubah($namaBuku, $barisSaldoAwal, $tersimpan);
+        return self::hitungSaldoBerbeda($namaBuku, $saldoAwalRows, $saldoTersimpanRows);
     }
 
     /**
      * Murni (tanpa DB). Baris yang tidak ada dianggap bernilai 0, supaya produk/supplier/akun yang baru dibuat
      * sesudah proses (saldo akhir 0, belum punya baris) tidak dianggap perubahan data.
      *
-     * @param  array<int, array<string, mixed>>  $hitungan
-     * @param  array<int, array<string, mixed>>  $tersimpan
+     * @param  array<int, array<string, mixed>>  $saldoHitungRows
+     * @param  array<int, array<string, mixed>>  $saldoTersimpanRows
      */
-    public static function hitungBerubah(string $namaBuku, array $hitungan, array $tersimpan): int
+    public static function hitungSaldoBerbeda(string $namaBuku, array $saldoHitungRows, array $saldoTersimpanRows): int
     {
         $buku = self::BUKU[$namaBuku];
-        $hitunganPerId = array_column($hitungan, null, $buku['kolomId']);
-        $tersimpanPerId = array_column($tersimpan, null, $buku['kolomId']);
+        $saldoHitungPerId = array_column($saldoHitungRows, null, $buku['kolomId']);
+        $saldoTersimpanPerId = array_column($saldoTersimpanRows, null, $buku['kolomId']);
 
-        $berubah = 0;
-        foreach (array_keys($hitunganPerId + $tersimpanPerId) as $id) {
+        $jumlahBerbeda = 0;
+        foreach (array_keys($saldoHitungPerId + $saldoTersimpanPerId) as $id) {
             foreach ($buku['kolomNilai'] as $kolom) {
-                $selisih = (float) ($hitunganPerId[$id][$kolom] ?? 0) - (float) ($tersimpanPerId[$id][$kolom] ?? 0);
+                $selisih = (float) ($saldoHitungPerId[$id][$kolom] ?? 0) - (float) ($saldoTersimpanPerId[$id][$kolom] ?? 0);
                 if (abs($selisih) >= $buku['toleransi']) {
-                    $berubah++;
+                    $jumlahBerbeda++;
 
                     break;
                 }
             }
         }
 
-        return $berubah;
+        return $jumlahBerbeda;
     }
 }

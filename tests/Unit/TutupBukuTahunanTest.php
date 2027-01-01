@@ -88,10 +88,10 @@ class TutupBukuTahunanTest extends TestCase
                         return $this; // leftJoin, orderBy, whereNotNull: tak berpengaruh pada data uji
                     }
 
-                    private function cocok(array $baris): bool
+                    private function cocok(array $row): bool
                     {
                         foreach ($this->syarat as [$kolom, $operator, $nilai]) {
-                            if ($operator === '=' ? $baris[$kolom] !== $nilai : $baris[$kolom] > $nilai) {
+                            if ($operator === '=' ? $row[$kolom] !== $nilai : $row[$kolom] > $nilai) {
                                 return false;
                             }
                         }
@@ -101,16 +101,16 @@ class TutupBukuTahunanTest extends TestCase
 
                     public function get(array $kolomList = []): Collection
                     {
-                        return collect($this->db->isi[$this->nama] ?? [])->filter(fn ($baris) => $this->cocok($baris))
-                            ->map(function ($baris) use ($kolomList) {
+                        return collect($this->db->isi[$this->nama] ?? [])->filter(fn ($row) => $this->cocok($row))
+                            ->map(function ($row) use ($kolomList) {
                                 foreach ($kolomList as $kolom) {
                                     if (str_contains($kolom, ' as ')) {
                                         [$asal, $alias] = explode(' as ', $kolom);
-                                        $baris[$alias] = $baris[$asal];
+                                        $row[$alias] = $row[$asal];
                                     }
                                 }
 
-                                return (object) $baris;
+                                return (object) $row;
                             })->values();
                     }
 
@@ -136,7 +136,7 @@ class TutupBukuTahunanTest extends TestCase
                     {
                         $this->db->catatTulis('delete', $this->nama);
                         $jumlah = $this->count();
-                        $this->db->isi[$this->nama] = array_values(array_filter($this->db->isi[$this->nama], fn ($baris) => ! $this->cocok($baris)));
+                        $this->db->isi[$this->nama] = array_values(array_filter($this->db->isi[$this->nama], fn ($row) => ! $this->cocok($row)));
 
                         return $jumlah;
                     }
@@ -151,8 +151,8 @@ class TutupBukuTahunanTest extends TestCase
     /** Satu akun, satu obat, satu barang non-medis, satu supplier; saldo awal untuk tahun-tahun yang diminta. */
     private function isiKlinik(string ...$tahunList): array
     {
-        $produk = fn ($id) => ['product_id' => $id, 'product_name' => "Barang {$id}", 'cost_price' => 250, 'active_status' => '1'];
-        $perTahun = fn (\Closure $baris) => array_map($baris, $tahunList);
+        $produk = fn ($productId) => ['product_id' => $productId, 'product_name' => "Barang {$productId}", 'cost_price' => 250, 'active_status' => '1'];
+        $perTahun = fn (\Closure $susunRow) => array_map($susunRow, $tahunList);
 
         return [
             'skacc_accountses' => [['acc_id' => '1110', 'acc_desc' => 'Kas', 'acc_dk_status' => 'D', 'gra_id' => '1', 'gra_status' => 'N', 'dk_status' => 'D']],
@@ -283,8 +283,8 @@ class TutupBukuTahunanTest extends TestCase
 
     public static function perbandingan(): array
     {
-        $akun = fn ($id, $d, $k) => ['acc_id' => $id, 'sa_acc_d' => $d, 'sa_acc_k' => $k];
-        $hutang = fn ($id, $nilai, $dp) => ['supp_id' => $id, 'sah_value' => $nilai, 'sah_value_top' => $dp];
+        $akun = fn ($accId, $saldoDebit, $saldoKredit) => ['acc_id' => $accId, 'sa_acc_d' => $saldoDebit, 'sa_acc_k' => $saldoKredit];
+        $hutang = fn ($suppId, $saldoHutang, $saldoDp) => ['supp_id' => $suppId, 'sah_value' => $saldoHutang, 'sah_value_top' => $saldoDp];
 
         return [
             'pembulatan rupiah kolom akun bukan perubahan' => [TutupBukuTahunan::AKUN, [$akun('1110', 1000.5, 0)], [$akun('1110', '1001', null)], 0],
@@ -299,9 +299,9 @@ class TutupBukuTahunanTest extends TestCase
     }
 
     #[DataProvider('perbandingan')]
-    public function test_hitung_berubah(string $jenis, array $hitungan, array $tersimpan, int $harapan): void
+    public function test_hitung_saldo_berbeda(string $namaBuku, array $saldoHitungRows, array $saldoTersimpanRows, int $harapan): void
     {
-        $this->assertSame($harapan, TutupBukuTahunan::hitungBerubah($jenis, $hitungan, $tersimpan));
+        $this->assertSame($harapan, TutupBukuTahunan::hitungSaldoBerbeda($namaBuku, $saldoHitungRows, $saldoTersimpanRows));
     }
 
     public function test_baris_saldo_awal_per_jenis(): void
@@ -309,15 +309,15 @@ class TutupBukuTahunanTest extends TestCase
         $this->assertSame([
             ['sa_year' => '2026', 'acc_id' => '1110', 'sa_acc_d' => 5.0, 'sa_acc_k' => 0],
             ['sa_year' => '2026', 'acc_id' => '2110', 'sa_acc_d' => 0, 'sa_acc_k' => 7.0],
-        ], TutupBukuAkun::barisSaldoAwal([['accId' => '1110', 'dk' => 'D', 'baru' => 5.0], ['accId' => '2110', 'dk' => 'K', 'baru' => 7.0]], 2025));
+        ], TutupBukuAkun::barisSaldoAwal([['accId' => '1110', 'sisiDebitKredit' => 'D', 'saldoHitung' => 5.0], ['accId' => '2110', 'sisiDebitKredit' => 'K', 'saldoHitung' => 7.0]], 2025));
 
-        $produk = [['productId' => 'A', 'whBaru' => 3.0, 'hpp' => 250.0]];
+        $produk = [['productId' => 'A', 'stokGudangHitung' => 3.0, 'hpp' => 250.0]];
         $this->assertSame([['sa_year' => '2026', 'product_id' => 'A', 'sa_stockwh' => 3.0, 'hpp_product' => 250.0]],
             TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, $produk, 2025));
         $this->assertSame([['sa_year' => '2026', 'product_id' => 'A', 'sa_stockwh' => 3.0]],
             TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, $produk, 2025));
 
         $this->assertSame([['sah_year' => '2026', 'supp_id' => 'S1', 'sah_value' => 10.0, 'sah_value_top' => 4.0]],
-            TutupBukuSupplier::barisSaldoAwal([['suppId' => 'S1', 'hutangBaru' => 10.0, 'dpBaru' => 4.0]], 2025));
+            TutupBukuSupplier::barisSaldoAwal([['suppId' => 'S1', 'hutangHitung' => 10.0, 'dpHitung' => 4.0]], 2025));
     }
 }

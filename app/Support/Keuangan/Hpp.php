@@ -79,24 +79,24 @@ final class Hpp
     private static function nilaiStokAkhir(int $tahun): float
     {
         // Mutasi tahun itu dari tabel transaksi langsung (MutasiStok, pengganti view SKVIEW_IOSTOCKWHS, 2026-12-02).
-        $mutasi = MutasiStok::bersihPerProduk(MutasiStok::JENIS_MEDIS, sprintf('%04d-01-01', $tahun), sprintf('%04d-01-01', $tahun + 1));
+        $mutasiPerProduk = MutasiStok::bersihPerProduk(MutasiStok::JENIS_MEDIS, sprintf('%04d-01-01', $tahun), sprintf('%04d-01-01', $tahun + 1));
 
-        $baris = DB::select(
+        $saldoAwalStokRows = DB::select(
             "select g.product_id, g.hpp_product, g.n, t.sa
                from (select product_id, hpp_product, count(*) n from sktxn_saldoawalstocks where sa_year = ? group by product_id, hpp_product) g
                join (select product_id, sum(sa_stockwh) sa from sktxn_saldoawalstocks where sa_year = ? group by product_id) t on t.product_id = g.product_id",
             [(string) $tahun, (string) $tahun]
         );
 
-        $nilai = 0.0;
-        foreach ($baris as $b) {
-            if ($b->sa === null) {
+        $nilaiStok = 0.0;
+        foreach ($saldoAwalStokRows as $row) {
+            if ($row->sa === null) {
                 continue; // view: SUM saldo awal null → nvl(...,0) = 0 walau ada mutasi
             }
-            $nilai += (float) ($b->hpp_product ?? 0) * (float) $b->n * ((float) $b->sa + ($mutasi[(string) $b->product_id] ?? 0.0));
+            $nilaiStok += (float) ($row->hpp_product ?? 0) * (float) $row->n * ((float) $row->sa + ($mutasiPerProduk[(string) $row->product_id] ?? 0.0));
         }
 
-        return $nilai;
+        return $nilaiStok;
     }
 
     /**
@@ -105,7 +105,7 @@ final class Hpp
      *
      * @return list<object{txn_name:string,txn_acc:string,txn_acc_k:string,shift:string,txn_date:string,txn_d:float,txn_k:float}>
      */
-    public static function barisSemu(array $accIds, string $sisi, string $dari, string $sampai): array
+    public static function barisSemu(array $accIdList, string $sisi, string $dari, string $sampai): array
     {
         $akunHpp = Jurnal::akunKonfigurasiId(self::CONF_HPP);
         $akunPersediaan = Jurnal::akunKonfigurasiId(self::CONF_PERSEDIAAN);
@@ -113,18 +113,18 @@ final class Hpp
             return [];
         }
 
-        $barisList = [];
+        $hppRows = [];
         for ($tahun = (int) substr($dari, 0, 4); $tahun <= (int) substr($sampai, 0, 4); $tahun++) {
             $tanggal = sprintf('%04d-12-01', $tahun);
             if ($tanggal < $dari || $tanggal > $sampai) {
                 continue;
             }
             foreach ([[$akunHpp, $akunPersediaan, true], [$akunPersediaan, $akunHpp, false]] as [$akun, $akunLawan, $didebit]) {
-                if (! in_array($sisi === Jurnal::SISI_ACCK ? $akunLawan : $akun, $accIds, true)) {
+                if (! in_array($sisi === Jurnal::SISI_ACCK ? $akunLawan : $akun, $accIdList, true)) {
                     continue;
                 }
                 $nilaiHpp = self::nilai($tahun);
-                $barisList[] = (object) [
+                $hppRows[] = (object) [
                     'txn_name' => 'HPP',
                     'txn_acc' => $akun,
                     'txn_acc_k' => $akunLawan,
@@ -136,6 +136,6 @@ final class Hpp
             }
         }
 
-        return $barisList;
+        return $hppRows;
     }
 }

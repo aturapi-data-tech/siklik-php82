@@ -38,48 +38,48 @@ new class extends Component
     public function updatedJenis(): void
     {
         $this->jenis = $this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuStok::JENIS_NON_MEDIS : TutupBukuStok::JENIS_MEDIS;
-        unset($this->semua, $this->total, $this->jumlahBerubah);
+        unset($this->stokProdukRows, $this->ringkasan, $this->jumlahStokBerbeda);
     }
 
     /** Jumlah baris yang hitungannya sekarang beda dengan saldo awal tersimpan (0 = masih sesuai). */
     #[Computed]
-    public function jumlahBerubah(): int
+    public function jumlahStokBerbeda(): int
     {
         return $this->sudahDiproses
-            ? TutupBukuTahunan::jumlahBerubah($this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuTahunan::STOK_NON_MEDIS : TutupBukuTahunan::STOK_MEDIS, $this->tahun,
-                TutupBukuStok::barisSaldoAwal($this->jenis, $this->semua, $this->tahun))
+            ? TutupBukuTahunan::jumlahSaldoBerbeda($this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuTahunan::STOK_NON_MEDIS : TutupBukuTahunan::STOK_MEDIS, $this->tahun,
+                TutupBukuStok::barisSaldoAwal($this->jenis, $this->stokProdukRows, $this->tahun))
             : 0;
     }
 
     #[Computed]
-    public function semua(): array
+    public function stokProdukRows(): array
     {
-        return TutupBukuStok::pratinjau($this->jenis, $this->tahun);
+        return TutupBukuStok::hitungStokAwalBerikutnya($this->jenis, $this->tahun);
     }
 
     #[Computed]
-    public function total(): array
+    public function ringkasan(): array
     {
-        $b = collect($this->semua);
+        $stokProdukRows = collect($this->stokProdukRows);
 
         return [
-            'produk' => $b->count(),
-            'awal' => $b->sum('whAwal'),
-            'masuk' => $b->sum('masuk'),
-            'keluar' => $b->sum('keluar'),
-            'akhir' => $b->sum('whBaru'),
-            'minus' => $b->where('whBaru', '<', 0)->count(),
+            'jumlahProduk' => $stokProdukRows->count(),
+            'totalStokAwal' => $stokProdukRows->sum('stokGudangAwal'),
+            'totalMasuk' => $stokProdukRows->sum('masuk'),
+            'totalKeluar' => $stokProdukRows->sum('keluar'),
+            'totalStokAkhir' => $stokProdukRows->sum('stokGudangHitung'),
+            'jumlahStokMinus' => $stokProdukRows->where('stokGudangHitung', '<', 0)->count(),
         ];
     }
 
     /** Baris yang ditampilkan: punya saldo/mutasi, cocok pencarian, maks. 500 — proses tetap memakai semua produk. */
-    public function tampil(): array
+    public function stokProdukTampilRows(): array
     {
-        $cari = mb_strtoupper(trim($this->cari));
+        $kataKunci = mb_strtoupper(trim($this->cari));
 
-        return collect($this->semua)
-            ->filter(fn ($r) => abs($r['whAwal']) > 0 || abs($r['masuk']) > 0 || abs($r['keluar']) > 0)
-            ->when($cari !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtoupper($r['nama']), $cari) || str_contains(mb_strtoupper($r['productId']), $cari)))
+        return collect($this->stokProdukRows)
+            ->filter(fn ($row) => abs($row['stokGudangAwal']) > 0 || abs($row['masuk']) > 0 || abs($row['keluar']) > 0)
+            ->when($kataKunci !== '', fn ($stokProdukRows) => $stokProdukRows->filter(fn ($row) => str_contains(mb_strtoupper($row['namaProduk']), $kataKunci) || str_contains(mb_strtoupper($row['productId']), $kataKunci)))
             ->take(self::MAKS_BARIS)->values()->all();
     }
 };
@@ -100,12 +100,12 @@ new class extends Component
         </div>
     </div>
 
-    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah="$this->jumlahBerubah" />
+    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah-berbeda="$this->jumlahStokBerbeda" />
 
-    @php $tot = $this->total; $tampil = $this->tampil(); @endphp
-    @if ($tot['minus'] > 0)
+    @php $ringkasan = $this->ringkasan; $stokProdukTampilRows = $this->stokProdukTampilRows(); @endphp
+    @if ($ringkasan['jumlahStokMinus'] > 0)
         <div class="px-4 py-2 text-sm border rounded-xl text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-200 dark:bg-rose-900/20 dark:border-rose-700">
-            {{ $tot['minus'] }} produk saldo akhirnya <strong>minus</strong> — ada barang keluar tanpa penerimaan tercatat. Periksa penerimaannya
+            {{ $ringkasan['jumlahStokMinus'] }} produk saldo akhirnya <strong>minus</strong> — ada barang keluar tanpa penerimaan tercatat. Periksa penerimaannya
             atau lakukan stock opname sebelum diproses.
         </div>
     @endif
@@ -122,17 +122,17 @@ new class extends Component
                 </tr>
             </thead>
             <tbody class="divide-y text-body divide-hairline dark:divide-gray-700 dark:text-gray-200">
-                @forelse ($tampil as $row)
+                @forelse ($stokProdukTampilRows as $row)
                     <tr wire:key="tb-stok-{{ $row['productId'] }}" class="hover:bg-surface-soft dark:hover:bg-gray-800/60">
                         <td class="px-4 py-2">
-                            <div class="text-ink dark:text-gray-100">{{ $row['nama'] }}</div>
+                            <div class="text-ink dark:text-gray-100">{{ $row['namaProduk'] }}</div>
                             <div class="font-mono text-xs text-muted dark:text-gray-400">{{ $row['productId'] }}{{ $row['aktif'] ? '' : ' · nonaktif' }}</div>
                         </td>
-                        <td class="px-3 py-2 font-mono text-right">{{ number_format($row['whAwal'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono text-right">{{ number_format($row['stokGudangAwal'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right">{{ number_format($row['masuk'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right">{{ number_format($row['keluar'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono font-semibold text-right">
-                            <span class="{{ $row['whBaru'] < 0 ? 'text-rose-700 dark:text-rose-300' : '' }}">{{ number_format($row['whBaru'], 0, ',', '.') }}</span>
+                            <span class="{{ $row['stokGudangHitung'] < 0 ? 'text-rose-700 dark:text-rose-300' : '' }}">{{ number_format($row['stokGudangHitung'], 0, ',', '.') }}</span>
                         </td>
                     </tr>
                 @empty
@@ -141,15 +141,15 @@ new class extends Component
             </tbody>
             <tfoot class="sticky bottom-0 font-semibold bg-surface-card dark:bg-gray-800">
                 <tr>
-                    <td class="px-4 py-2 text-ink dark:text-gray-100">Total {{ number_format($tot['produk'], 0, ',', '.') }} produk</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['awal'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['masuk'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['keluar'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['akhir'], 0, ',', '.') }}</td>
+                    <td class="px-4 py-2 text-ink dark:text-gray-100">Total {{ number_format($ringkasan['jumlahProduk'], 0, ',', '.') }} produk</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalStokAwal'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalMasuk'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalKeluar'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalStokAkhir'], 0, ',', '.') }}</td>
                 </tr>
             </tfoot>
         </table>
-        @if (count($tampil) >= 500)
+        @if (count($stokProdukTampilRows) >= 500)
             <div class="px-4 py-2 text-xs text-muted dark:text-gray-400">Ditampilkan 500 baris pertama — pakai pencarian untuk produk lain. Proses tetap mencakup semua produk.</div>
         @endif
     </div>

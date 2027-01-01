@@ -25,75 +25,77 @@ use Illuminate\Support\Facades\DB;
 final class TutupBukuSupplier
 {
     /**
-     * @return array<int, array{suppId: string, nama: string, hutangAwal: float, beli: float, bayar: float,
-     *   hutangBaru: float, dpAwal: float, setor: float, pakaiDp: float, dpBaru: float}>
+     * Hutang & DP awal T+1 per supplier hasil hitungan tahun T.
+     *
+     * @return array<int, array{suppId: string, namaSupplier: string, hutangAwal: float, beli: float, bayar: float,
+     *   hutangHitung: float, dpAwal: float, setor: float, pakaiDp: float, dpHitung: float}>
      */
-    public static function pratinjau(int $tahun): array
+    public static function hitungSaldoAwalSupplierBerikutnya(int $tahun): array
     {
-        $thn = (string) $tahun;
-        $berikut = (string) ($tahun + 1);
-        $rentang = ["{$thn}-01-01", "{$berikut}-01-01"];
+        $tahunDitutup = (string) $tahun;
+        $tahunBerikutnya = (string) ($tahun + 1);
+        $rentangTanggal = ["{$tahunDitutup}-01-01", "{$tahunBerikutnya}-01-01"];
 
         // Total nota = netto + materai + PPN (rumus kolom TOTALALL view SKVIEW_RCVHDRS), dibaca dari tabel langsung
         // (2026-12-02). Join supplier dipertahankan seperti view; nota tanpa detail = NULL → 0.
-        $netto = JurnalCabang::RCV_NETTO;
-        $beli = collect(DB::select(
+        $sqlNettoNota = JurnalCabang::RCV_NETTO;
+        $beliPerSupplier = collect(DB::select(
             "SELECT x.supp_id, SUM(NVL(x.netto + NVL(x.rcv_materai,0) + x.netto * NVL(x.rcv_ppn,0) / 100, 0)) AS nilai
-               FROM (SELECT a.supp_id, a.rcv_materai, a.rcv_ppn, {$netto} AS netto
+               FROM (SELECT a.supp_id, a.rcv_materai, a.rcv_ppn, {$sqlNettoNota} AS netto
                        FROM sktxn_rcvhdrs a, skmst_suppliers b
                       WHERE a.supp_id = b.supp_id AND a.rcv_status NOT IN ('A','F')
                         AND a.rcv_date >= TO_DATE(?,'YYYY-MM-DD') AND a.rcv_date < TO_DATE(?,'YYYY-MM-DD')) x
-              GROUP BY x.supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
+              GROUP BY x.supp_id", $rentangTanggal))->mapWithKeys(fn ($row) => [(string) $row->supp_id => (float) $row->nilai]);
 
-        $bayar = collect(DB::select(
+        $bayarPerSupplier = collect(DB::select(
             "SELECT a.supp_id, SUM(NVL(a.cashout_value,0) + NVL(a.cashout_value_topup,0)) AS nilai FROM sktxn_cashouthdrs a
               WHERE a.cashout_date >= TO_DATE(?,'YYYY-MM-DD') AND a.cashout_date < TO_DATE(?,'YYYY-MM-DD')
                 AND EXISTS (SELECT 1 FROM sktxn_cashoutdtls b, sktxn_rcvhdrs r
                              WHERE b.cashout_no = a.cashout_no AND r.rcv_no = b.rcv_no AND r.rcv_status NOT IN ('A','F'))
-              GROUP BY a.supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
+              GROUP BY a.supp_id", $rentangTanggal))->mapWithKeys(fn ($row) => [(string) $row->supp_id => (float) $row->nilai]);
 
-        $awal = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $thn)->pluck('sah_value', 'supp_id');
-        $dp = SaldoDpSupplier::bahanTutupBuku(SaldoDpSupplier::JENIS_PBF, $tahun);
+        $hutangAwalPerSupplier = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $tahunDitutup)->pluck('sah_value', 'supp_id');
+        $dpPerSupplier = SaldoDpSupplier::bahanTutupBuku(SaldoDpSupplier::JENIS_PBF, $tahun);
 
         return DB::table('skmst_suppliers')->orderBy('supp_name')->get(['supp_id', 'supp_name'])
-            ->map(function ($supplier) use ($beli, $bayar, $awal, $dp) {
-                $id = (string) $supplier->supp_id;
-                $hutangAwal = (float) ($awal[$id] ?? 0);
-                $nilaiBeli = (float) ($beli[$id] ?? 0);
-                $nilaiBayar = (float) ($bayar[$id] ?? 0);
-                $hutangBaru = round($hutangAwal + $nilaiBeli - $nilaiBayar, 2);
-                $dpAwal = (float) ($dp[$id]['awal'] ?? 0);
-                $setor = (float) ($dp[$id]['setor'] ?? 0);
-                $pakaiDp = (float) ($dp[$id]['pakai'] ?? 0);
-                $dpBaru = round($dpAwal + $setor - $pakaiDp, 2);
+            ->map(function ($rowSupplier) use ($beliPerSupplier, $bayarPerSupplier, $hutangAwalPerSupplier, $dpPerSupplier) {
+                $suppId = (string) $rowSupplier->supp_id;
+                $hutangAwal = (float) ($hutangAwalPerSupplier[$suppId] ?? 0);
+                $beli = (float) ($beliPerSupplier[$suppId] ?? 0);
+                $bayar = (float) ($bayarPerSupplier[$suppId] ?? 0);
+                $hutangHitung = round($hutangAwal + $beli - $bayar, 2);
+                $dpAwal = (float) ($dpPerSupplier[$suppId]['awal'] ?? 0);
+                $setor = (float) ($dpPerSupplier[$suppId]['setor'] ?? 0);
+                $pakaiDp = (float) ($dpPerSupplier[$suppId]['pakai'] ?? 0);
+                $dpHitung = round($dpAwal + $setor - $pakaiDp, 2);
 
                 return [
-                    'suppId' => $id,
-                    'nama' => (string) ($supplier->supp_name ?? ''),
+                    'suppId' => $suppId,
+                    'namaSupplier' => (string) ($rowSupplier->supp_name ?? ''),
                     'hutangAwal' => round($hutangAwal, 2),
-                    'beli' => round($nilaiBeli, 2),
-                    'bayar' => round($nilaiBayar, 2),
-                    'hutangBaru' => $hutangBaru,
+                    'beli' => round($beli, 2),
+                    'bayar' => round($bayar, 2),
+                    'hutangHitung' => $hutangHitung,
                     'dpAwal' => round($dpAwal, 2),
                     'setor' => round($setor, 2),
                     'pakaiDp' => round($pakaiDp, 2),
-                    'dpBaru' => $dpBaru,
+                    'dpHitung' => $dpHitung,
                 ];
             })->all();
     }
 
     /**
-     * Baris SKTXN_SALDOAWALHUTANGS tahun T+1 dari pratinjau tahun T (murni, tanpa DB).
+     * Baris SKTXN_SALDOAWALHUTANGS tahun T+1 dari hitungSaldoAwalSupplierBerikutnya() tahun T (murni, tanpa DB).
      *
      * @return list<array{sah_year: string, supp_id: string, sah_value: float, sah_value_top: float}>
      */
-    public static function barisSaldoAwal(array $pratinjau, int $tahun): array
+    public static function barisSaldoAwal(array $saldoSupplierRows, int $tahun): array
     {
-        return array_map(fn ($baris) => [
+        return array_map(fn ($row) => [
             'sah_year' => (string) ($tahun + 1),
-            'supp_id' => $baris['suppId'],
-            'sah_value' => $baris['hutangBaru'],
-            'sah_value_top' => $baris['dpBaru'],
-        ], array_values($pratinjau));
+            'supp_id' => $row['suppId'],
+            'sah_value' => $row['hutangHitung'],
+            'sah_value_top' => $row['dpHitung'],
+        ], array_values($saldoSupplierRows));
     }
 }

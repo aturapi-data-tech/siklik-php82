@@ -41,15 +41,15 @@ final class Jurnal
     public static function konfigurasiAkun(): array
     {
         if (self::$konfigurasi === null) {
-            $peta = DB::table('skacc_confacctxns')
+            $akunPerKonfigurasi = DB::table('skacc_confacctxns')
                 ->pluck('acc_id', 'conf_id')
                 ->map(fn ($accId) => (string) $accId)
                 ->all();
-            $akunHutangNonMedis = config('keuangan.akun_hutang_non_medis') ?: ($peta['8'] ?? null);
-            if (! isset($peta[JurnalCabang::CONF_HUTANG_NON_MEDIS]) && $akunHutangNonMedis !== null) {
-                $peta[JurnalCabang::CONF_HUTANG_NON_MEDIS] = (string) $akunHutangNonMedis;
+            $akunHutangNonMedis = config('keuangan.akun_hutang_non_medis') ?: ($akunPerKonfigurasi['8'] ?? null);
+            if (! isset($akunPerKonfigurasi[JurnalCabang::CONF_HUTANG_NON_MEDIS]) && $akunHutangNonMedis !== null) {
+                $akunPerKonfigurasi[JurnalCabang::CONF_HUTANG_NON_MEDIS] = (string) $akunHutangNonMedis;
             }
-            self::$konfigurasi = $peta;
+            self::$konfigurasi = $akunPerKonfigurasi;
         }
 
         return self::$konfigurasi;
@@ -88,9 +88,9 @@ final class Jurnal
         return str_starts_with($ekspresi, 'conf:');
     }
 
-    private static function akunKonfigurasi(string $ekspresi, array $petaKonfigurasi): ?string
+    private static function akunKonfigurasi(string $ekspresi, array $akunPerKonfigurasi): ?string
     {
-        return $petaKonfigurasi[substr($ekspresi, 5)] ?? null;
+        return $akunPerKonfigurasi[substr($ekspresi, 5)] ?? null;
     }
 
     /**
@@ -100,51 +100,51 @@ final class Jurnal
      * JANGAN digabung dengan UNION ALL: Oracle 10.2.0.1 terbukti memberi WRONG RESULT yang bergantung pada cabang
      * mana yang ikut, dan hint optimizer tidak menolong (angkanya di docs/jurnal-keuangan.md).
      *
-     * $accIds null = semua akun; selain itu hanya baris yang kolom $sisi-nya termasuk daftar.
+     * $accIdList null = semua akun; selain itu hanya baris yang kolom $sisi-nya termasuk daftar.
      * $dijumlah false: kolom txn_name, txn_acc, txn_acc_k, shift('1'), txn_date, txn_d, txn_k.
-     * $dijumlah true : kolom acc, d, k per akun — $accIds wajib, hanya SISI_ACC (akunLawan kas TU berupa
+     * $dijumlah true : kolom acc, d, k per akun — $accIdList wajib, hanya SISI_ACC (akunLawan kas TU berupa
      * subquery, tidak boleh di GROUP BY: ORA-22818).
      *
      * @return array{0:string,1:array}|null [sql, binding]; null bila cabang ini tidak memuat akun yang diminta
      */
-    private static function sqlCabang(array $cabang, string $dari, string $sampai, ?array $accIds = null, string $sisi = self::SISI_ACC, bool $dijumlah = false): ?array
+    private static function sqlCabang(array $cabang, string $dari, string $sampai, ?array $accIdList = null, string $sisi = self::SISI_ACC, bool $dijumlah = false): ?array
     {
-        $petaKonfigurasi = self::konfigurasiAkun();
+        $akunPerKonfigurasi = self::konfigurasiAkun();
         $akunSisi = $sisi === self::SISI_ACCK ? $cabang['akunLawan'] : $cabang['akun'];
         $sisiKonfigurasi = self::isKonfigurasi($akunSisi);
 
-        if ($accIds !== null && $sisiKonfigurasi && ! in_array(self::akunKonfigurasi($akunSisi, $petaKonfigurasi), $accIds, true)) {
+        if ($accIdList !== null && $sisiKonfigurasi && ! in_array(self::akunKonfigurasi($akunSisi, $akunPerKonfigurasi), $accIdList, true)) {
             return null;
         }
 
         // Akun konfigurasi → binding (NULL bila belum dipetakan), kolom → apa adanya.
-        $binding = [];
-        $akunSql = function (string $ekspresi, string $penanda) use ($petaKonfigurasi, &$binding): string {
+        $bindingList = [];
+        $sqlAkun = function (string $ekspresi, string $penanda) use ($akunPerKonfigurasi, &$bindingList): string {
             if (! self::isKonfigurasi($ekspresi)) {
                 return $ekspresi;
             }
-            $binding[] = self::akunKonfigurasi($ekspresi, $petaKonfigurasi);
+            $bindingList[] = self::akunKonfigurasi($ekspresi, $akunPerKonfigurasi);
 
             return $penanda;
         };
 
-        $kolomSql = $dijumlah
-            ? $akunSql($akunSisi, 'to_char(?)')." acc, sum(nvl({$cabang['debit']},0)) d, sum(nvl({$cabang['kredit']},0)) k"
-            : "{$cabang['label']} txn_name, ".$akunSql($cabang['akun'], '?').' txn_acc, '.$akunSql($cabang['akunLawan'], '?')." txn_acc_k, '1' shift, "
+        $sqlKolom = $dijumlah
+            ? $sqlAkun($akunSisi, 'to_char(?)')." acc, sum(nvl({$cabang['debit']},0)) d, sum(nvl({$cabang['kredit']},0)) k"
+            : "{$cabang['label']} txn_name, ".$sqlAkun($cabang['akun'], '?').' txn_acc, '.$sqlAkun($cabang['akunLawan'], '?')." txn_acc_k, '1' shift, "
                 ."{$cabang['tanggal']} txn_date, {$cabang['debit']} txn_d, {$cabang['kredit']} txn_k";
 
-        $sql = "select {$kolomSql} from {$cabang['from']}"
+        $sql = "select {$sqlKolom} from {$cabang['from']}"
             ." where {$cabang['tanggal']} >= TO_DATE(?,'YYYY-MM-DD') and {$cabang['tanggal']} < TO_DATE(?,'YYYY-MM-DD') + 1"
             .($cabang['where'] !== '' ? " and ({$cabang['where']})" : '');
-        array_push($binding, $dari, $sampai);
+        array_push($bindingList, $dari, $sampai);
 
-        if ($accIds !== null && ! $sisiKonfigurasi) {
-            $sql .= " and {$akunSisi} in (".implode(',', array_fill(0, count($accIds), '?')).')'
+        if ($accIdList !== null && ! $sisiKonfigurasi) {
+            $sql .= " and {$akunSisi} in (".implode(',', array_fill(0, count($accIdList), '?')).')'
                 .($dijumlah ? " group by {$akunSisi}" : '');
-            array_push($binding, ...$accIds);
+            array_push($bindingList, ...$accIdList);
         }
 
-        return [$sql, $binding];
+        return [$sql, $bindingList];
     }
 
     /**
@@ -157,16 +157,16 @@ final class Jurnal
      */
     public static function baris(string $accId, string $sisi, string $dari, string $sampai): Collection
     {
-        $barisList = [];
+        $jurnalRows = [];
         foreach (JurnalCabang::semua() as $cabang) {
-            $query = self::sqlCabang($cabang, $dari, $sampai, [$accId], $sisi);
-            if ($query !== null) {
-                array_push($barisList, ...DB::select(...$query));
+            $sqlDanBinding = self::sqlCabang($cabang, $dari, $sampai, [$accId], $sisi);
+            if ($sqlDanBinding !== null) {
+                array_push($jurnalRows, ...DB::select(...$sqlDanBinding));
             }
         }
-        array_push($barisList, ...Hpp::barisSemu([$accId], $sisi, $dari, $sampai));
+        array_push($jurnalRows, ...Hpp::barisSemu([$accId], $sisi, $dari, $sampai));
 
-        return collect($barisList)->sortBy('txn_date', SORT_STRING)->values();
+        return collect($jurnalRows)->sortBy('txn_date', SORT_STRING)->values();
     }
 
     /**
@@ -174,36 +174,36 @@ final class Jurnal
      * Hasil: [acc_id => ['debit' => float, 'kredit' => float]], akun tanpa transaksi tetap ada (nol).
      * Hanya SISI_ACC (baris milik akun). HPP tahunan ditambahkan dari Hpp::barisSemu.
      */
-    public static function arusPerAkunPerCabang(array $accIds, string $dari, string $sampai, bool $denganHpp = true): array
+    public static function arusPerAkunPerCabang(array $accIdList, string $dari, string $sampai, bool $denganHpp = true): array
     {
-        $accIds = array_values(array_unique(array_map('strval', $accIds)));
-        $arusList = array_fill_keys($accIds, ['debit' => 0.0, 'kredit' => 0.0]);
-        if ($accIds === []) {
-            return $arusList;
+        $accIdList = array_values(array_unique(array_map('strval', $accIdList)));
+        $arusPerAkun = array_fill_keys($accIdList, ['debit' => 0.0, 'kredit' => 0.0]);
+        if ($accIdList === []) {
+            return $arusPerAkun;
         }
 
         foreach (JurnalCabang::semua() as $cabang) {
-            $query = self::sqlCabang($cabang, $dari, $sampai, $accIds, dijumlah: true);
-            if ($query === null) {
+            $sqlDanBinding = self::sqlCabang($cabang, $dari, $sampai, $accIdList, dijumlah: true);
+            if ($sqlDanBinding === null) {
                 continue;
             }
-            foreach (DB::select(...$query) as $baris) {
-                $accId = (string) $baris->acc;
-                if (isset($arusList[$accId])) {
-                    $arusList[$accId]['debit'] += (float) $baris->d;
-                    $arusList[$accId]['kredit'] += (float) $baris->k;
+            foreach (DB::select(...$sqlDanBinding) as $row) {
+                $accId = (string) $row->acc;
+                if (isset($arusPerAkun[$accId])) {
+                    $arusPerAkun[$accId]['debit'] += (float) $row->d;
+                    $arusPerAkun[$accId]['kredit'] += (float) $row->k;
                 }
             }
         }
 
         if ($denganHpp) {
-            foreach (Hpp::barisSemu($accIds, self::SISI_ACC, $dari, $sampai) as $baris) {
-                $arusList[$baris->txn_acc]['debit'] += $baris->txn_d;
-                $arusList[$baris->txn_acc]['kredit'] += $baris->txn_k;
+            foreach (Hpp::barisSemu($accIdList, self::SISI_ACC, $dari, $sampai) as $row) {
+                $arusPerAkun[$row->txn_acc]['debit'] += $row->txn_d;
+                $arusPerAkun[$row->txn_acc]['kredit'] += $row->txn_k;
             }
         }
 
-        return $arusList;
+        return $arusPerAkun;
     }
 
     /**
@@ -214,47 +214,47 @@ final class Jurnal
      * = arusPerAkunPerCabang per 900 akun. Tiap panggilan menjalankan semua cabang terkait, jadi kumpulkan
      * akunnya dalam satu panggilan.
      */
-    public static function arusPerAkun(array $accIds, string $dari, string $sampai, bool $denganHpp = true): array
+    public static function arusPerAkun(array $accIdList, string $dari, string $sampai, bool $denganHpp = true): array
     {
-        $accIds = array_values(array_unique(array_map('strval', $accIds)));
-        $arusList = [];
+        $accIdList = array_values(array_unique(array_map('strval', $accIdList)));
+        $arusPerAkun = [];
 
-        foreach (array_chunk($accIds, 900) as $kelompokAkun) {   // batas IN-list Oracle 1000
-            $arusList += self::arusPerAkunPerCabang($kelompokAkun, $dari, $sampai, $denganHpp);
+        foreach (array_chunk($accIdList, 900) as $accIdPotonganList) {   // batas IN-list Oracle 1000
+            $arusPerAkun += self::arusPerAkunPerCabang($accIdPotonganList, $dari, $sampai, $denganHpp);
         }
 
-        return $arusList === [] ? [] : array_replace(array_fill_keys($accIds, null), $arusList);
+        return $arusPerAkun === [] ? [] : array_replace(array_fill_keys($accIdList, null), $arusPerAkun);
     }
 
     /**
      * Saldo awal tahun (sktxn_saldoawalakuns) untuk sekumpulan akun:
      * [acc_id => ['debit' => sa_acc_d, 'kredit' => sa_acc_k]], akun tanpa baris = nol.
      */
-    public static function saldoAwalPerAkun(array $accIds, int $tahun): array
+    public static function saldoAwalPerAkun(array $accIdList, int $tahun): array
     {
-        $accIds = array_values(array_unique(array_map('strval', $accIds)));
-        $saldoList = array_fill_keys($accIds, ['debit' => 0.0, 'kredit' => 0.0]);
+        $accIdList = array_values(array_unique(array_map('strval', $accIdList)));
+        $saldoAwalPerAkun = array_fill_keys($accIdList, ['debit' => 0.0, 'kredit' => 0.0]);
 
-        foreach (array_chunk($accIds, 900) as $kelompokAkun) {
+        foreach (array_chunk($accIdList, 900) as $accIdPotonganList) {
             $rows = DB::table('sktxn_saldoawalakuns')
-                ->whereIn('acc_id', $kelompokAkun)
+                ->whereIn('acc_id', $accIdPotonganList)
                 ->where('sa_year', (string) $tahun)
                 ->get();
-            foreach ($rows as $baris) {
-                $saldoList[(string) $baris->acc_id] = [
-                    'debit' => (float) ($baris->sa_acc_d ?? 0),
-                    'kredit' => (float) ($baris->sa_acc_k ?? 0),
+            foreach ($rows as $row) {
+                $saldoAwalPerAkun[(string) $row->acc_id] = [
+                    'debit' => (float) ($row->sa_acc_d ?? 0),
+                    'kredit' => (float) ($row->sa_acc_k ?? 0),
                 ];
             }
         }
 
-        return $saldoList;
+        return $saldoAwalPerAkun;
     }
 
     /** Nama akun untuk kumpulan acc_id (query kecil terpisah; jangan join di atas jurnal). */
-    public static function namaAkun(iterable $accIds): array
+    public static function namaAkun(iterable $accIdList): array
     {
-        $accIdList = collect($accIds)->filter()->unique()->values()->all();
+        $accIdList = collect($accIdList)->filter()->unique()->values()->all();
 
         return $accIdList === [] ? [] : DB::table('skacc_accountses')
             ->whereIn('acc_id', $accIdList)
