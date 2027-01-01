@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\DB;
  * Saldo awal DP dipakai SaldoDpSupplier sehingga saldo DP tidak menjumlah semua tahun.
  * siklik tak punya saldo awal hutang non-medis
  * (tak ada SKTXN_SALDOAWALHUTANGSNON) → hanya PBF. Piutang (PROSES_PIUTANG Forms) belum di-port.
+ * Kelas ini hanya menghitung; menulis & membatalkan lewat TutupBukuTahunan.
  */
 final class TutupBukuSupplier
 {
     /**
      * @return array<int, array{suppId: string, nama: string, hutangAwal: float, beli: float, bayar: float,
-     *   hutangBaru: float, dpAwal: float, setor: float, pakaiDp: float, dpBaru: float,
-     *   ada: bool, hutangLama: ?float, dpLama: ?float, status: string}>
+     *   hutangBaru: float, dpAwal: float, setor: float, pakaiDp: float, dpBaru: float}>
      */
     public static function pratinjau(int $tahun): array
     {
@@ -53,21 +53,15 @@ final class TutupBukuSupplier
               GROUP BY a.supp_id", $rentang))->mapWithKeys(fn ($r) => [(string) $r->supp_id => (float) $r->nilai]);
 
         $awal = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $thn)->pluck('sah_value', 'supp_id');
-        $tersimpan = DB::table('sktxn_saldoawalhutangs')->where('sah_year', $berikut)
-            ->get(['supp_id', 'sah_value', 'sah_value_top'])->keyBy(fn ($r) => (string) $r->supp_id);
         $dp = SaldoDpSupplier::bahanTutupBuku(SaldoDpSupplier::JENIS_PBF, $tahun);
 
         return DB::table('skmst_suppliers')->orderBy('supp_name')->get(['supp_id', 'supp_name'])
-            ->map(function ($supplier) use ($beli, $bayar, $awal, $tersimpan, $dp) {
+            ->map(function ($supplier) use ($beli, $bayar, $awal, $dp) {
                 $id = (string) $supplier->supp_id;
                 $hutangAwal = (float) ($awal[$id] ?? 0);
                 $nilaiBeli = (float) ($beli[$id] ?? 0);
                 $nilaiBayar = (float) ($bayar[$id] ?? 0);
                 $hutangBaru = round($hutangAwal + $nilaiBeli - $nilaiBayar, 2);
-                $ada = $tersimpan->has($id);
-                $hutangLama = $ada ? round((float) $tersimpan[$id]->sah_value, 2) : null;
-                // NULL = baris ditulis sebelum kolom DP ada; setara 0 (SaldoDpSupplier lalu menjumlah semua transaksi).
-                $dpLama = $ada && $tersimpan[$id]->sah_value_top !== null ? round((float) $tersimpan[$id]->sah_value_top, 2) : null;
                 $dpAwal = (float) ($dp[$id]['awal'] ?? 0);
                 $setor = (float) ($dp[$id]['setor'] ?? 0);
                 $pakaiDp = (float) ($dp[$id]['pakai'] ?? 0);
@@ -84,54 +78,22 @@ final class TutupBukuSupplier
                     'setor' => round($setor, 2),
                     'pakaiDp' => round($pakaiDp, 2),
                     'dpBaru' => $dpBaru,
-                    'ada' => $ada,
-                    'hutangLama' => $hutangLama,
-                    'dpLama' => $dpLama,
-                    'status' => ! $ada ? 'baru' : (self::sama($hutangLama, $hutangBaru) && self::sama($dpLama ?? 0.0, $dpBaru) ? 'sama' : 'beda'),
                 ];
             })->all();
     }
 
-    /** Sama bila selisih < 1 sen. */
-    public static function sama(?float $a, ?float $b): bool
-    {
-        return $a !== null && $b !== null && abs($a - $b) < 0.01;
-    }
-
     /**
-     * Tulis saldo awal T+1 (update baris beda, insert baris baru). Satu transaksi.
+     * Baris SKTXN_SALDOAWALHUTANGS tahun T+1 dari pratinjau tahun T (murni, tanpa DB).
      *
-     * @return array{tahunBaru: string, diubah: int, dibuat: int, sama: int, sebelum: array<string, array{0: ?float, 1: ?float}>}
+     * @return list<array{sah_year: string, supp_id: string, sah_value: float, sah_value_top: float}>
      */
-    public static function proses(int $tahun): array
+    public static function barisSaldoAwal(array $pratinjau, int $tahun): array
     {
-        $berikut = (string) ($tahun + 1);
-
-        return DB::transaction(function () use ($tahun, $berikut) {
-            DB::table('sktxn_saldoawalhutangs')->where('sah_year', $berikut)->lockForUpdate()->get(['supp_id']);
-
-            $diubah = $dibuat = $sama = 0;
-            $sebelum = [];
-            foreach (self::pratinjau($tahun) as $baris) {
-                if ($baris['status'] === 'sama') {
-                    $sama++;
-
-                    continue;
-                }
-                if ($baris['ada']) {
-                    $sebelum[$baris['suppId']] = [$baris['hutangLama'], $baris['dpLama']];
-                    DB::table('sktxn_saldoawalhutangs')->where('supp_id', $baris['suppId'])->where('sah_year', $berikut)
-                        ->update(['sah_value' => $baris['hutangBaru'], 'sah_value_top' => $baris['dpBaru']]);
-                    $diubah++;
-
-                    continue;
-                }
-                DB::table('sktxn_saldoawalhutangs')->insert(['sah_year' => $berikut, 'supp_id' => $baris['suppId'],
-                    'sah_value' => $baris['hutangBaru'], 'sah_value_top' => $baris['dpBaru']]);
-                $dibuat++;
-            }
-
-            return ['tahunBaru' => $berikut, 'diubah' => $diubah, 'dibuat' => $dibuat, 'sama' => $sama, 'sebelum' => $sebelum];
-        });
+        return array_map(fn ($baris) => [
+            'sah_year' => (string) ($tahun + 1),
+            'supp_id' => $baris['suppId'],
+            'sah_value' => $baris['hutangBaru'],
+            'sah_value_top' => $baris['dpBaru'],
+        ], array_values($pratinjau));
     }
 }
