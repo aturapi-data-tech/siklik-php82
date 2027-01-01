@@ -5,33 +5,38 @@
  * Rumus = form Oracle tktxn_pros_001 (App\Support\Keuangan\TutupBukuAkun): akun neraca saldo awal + arus jurnal
  * setahun, laba (rugi) tahun itu masuk akun LABA BERJALAN (conf 10). Dihitung otomatis (± 1 detik) — tanpa tombol
  * Hitung; tahun diketik (bukan dropdown), keputusan user 2026-12-02.
- * Tampilan: Saldo Awal · Debit · Kredit · Saldo Akhir (keputusan user 2026-12-02). Satu status per tahun, Proses sekali
- * untuk semua akun, salah → Batal lalu Proses ulang (keputusan user 2027-01-01, lihat TutupBukuTahunan).
+ * Tampilan: Saldo Awal · Debit · Kredit · Saldo Akhir (keputusan user 2026-12-02). Tab ini HANYA menampilkan
+ * angka; Proses & Batal satu klik untuk semua buku ada di ⚡tutup-buku (keputusan user 2027-01-01, TutupBukuTahunan).
  */
 
 use Livewire\Component;
 use Livewire\Attributes\Computed;
-use App\Http\Traits\Concerns\WithTutupBukuTahunanTrait;
+use Livewire\Attributes\Locked;
 use App\Support\Keuangan\TutupBukuAkun;
 use App\Support\Keuangan\TutupBukuTahunan;
 
 new class extends Component
 {
-    use WithTutupBukuTahunanTrait;
+    /** Tahun yang ditutup, dari halaman induk. */
+    #[Locked]
+    public int $tahun = 0;
 
-    protected function jenisTutupBuku(): string
+    /** Dari halaman induk: saldo awal T+1 sudah ada → bandingkan dengan hitungan sekarang. */
+    #[Locked]
+    public bool $sudahDiproses = false;
+
+    public function mount(): void
     {
-        return TutupBukuTahunan::AKUN;
+        abort_unless(auth()->user()?->can('keuangan.tutup-buku.lihat'), 403, 'Anda tidak memiliki akses ke Tutup Buku.');
     }
 
-    protected function barisSaldoAwal(): array
+    /** Jumlah baris yang hitungannya sekarang beda dengan saldo awal tersimpan (0 = masih sesuai). */
+    #[Computed]
+    public function jumlahBerubah(): int
     {
-        return TutupBukuAkun::barisSaldoAwal($this->baris, $this->tahun);
-    }
-
-    protected function bersihkanHitungan(): void
-    {
-        unset($this->baris);
+        return $this->sudahDiproses
+            ? TutupBukuTahunan::jumlahBerubah(TutupBukuTahunan::AKUN, $this->tahun, TutupBukuAkun::barisSaldoAwal($this->baris, $this->tahun))
+            : 0;
     }
 
     #[Computed]
@@ -51,23 +56,7 @@ new class extends Component
 ?>
 
 <div class="space-y-4">
-    {{-- Toolbar --}}
-    <div class="flex flex-wrap items-end gap-4 p-4 border shadow-sm bg-canvas border-hairline rounded-2xl dark:bg-gray-900 dark:border-gray-700">
-        <div class="w-36 shrink-0">
-            <x-input-label value="Tahun yang ditutup" />
-            <x-text-input type="text" inputmode="numeric" maxlength="4" wire:model.live.debounce.600ms="tahunTeks" class="mt-1 font-mono text-center" />
-        </div>
-        <div class="pb-2 text-sm text-muted dark:text-gray-400">→ saldo awal akun <strong class="text-ink dark:text-gray-100">{{ $tahun + 1 }}</strong></div>
-        <span wire:loading wire:target="tahunTeks" class="pb-2 text-sm text-muted"><x-loading /> Menghitung jurnal setahun...</span>
-    </div>
-
-    <x-tutup-buku.status :tahun="$tahun" :status="$this->statusTutupBuku" :jumlah-berubah="$this->jumlahBerubah" />
-
-    @if ($tahun >= (int) now()->year)
-        <div class="px-4 py-2 text-sm border rounded-xl text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-200 dark:bg-amber-900/20 dark:border-amber-700">
-            Tahun {{ $tahun }} belum berakhir — angka masih akan berubah. Sebaiknya diproses awal Januari; bila diproses sekarang, Batal lalu proses ulang setelah 31 Desember.
-        </div>
-    @endif
+    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah="$this->jumlahBerubah" />
 
     @php $baris = $this->baris; @endphp
         @php $selisihDK = $this->selisihDK(); @endphp
@@ -109,12 +98,4 @@ new class extends Component
                 </tbody>
             </table>
         </div>
-
-    <x-tutup-buku.konfirmasi :konfirmasi="$konfirmasi" judul="Saldo Akun" :tahun="$tahun" :jumlah-proses="count($baris)"
-        :jumlah-batal="$this->statusTutupBuku['jumlah']">
-        <x-slot:catatanBatal>
-            <p>Edit Saldo di Saldo Kas untuk 1 Januari {{ $tahun + 1 }} ikut terhapus. Sampai diproses ulang,
-                Neraca, Buku Besar, dan Saldo Kas {{ $tahun + 1 }} berjalan tanpa saldo awal — <strong>jangan Opname Kas</strong> dulu.</p>
-        </x-slot:catatanBatal>
-    </x-tutup-buku.konfirmasi>
 </div>

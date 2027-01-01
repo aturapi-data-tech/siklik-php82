@@ -4,34 +4,39 @@
  * Tutup Buku — Hutang & saldo DP Supplier PBF → SKTXN_SALDOAWALHUTANGS (sah_value, sah_value_top) tahun T+1.
  * Port sirus-php82 (tanpa non-medis: siklik tidak punya tabel saldo awal hutang non-medis).
  * Rumus = form Oracle tktxn_pros_001 PROSES_HUTANG (App\Support\Keuangan\TutupBukuSupplier).
- * Tampilan: Saldo Awal · masuk · keluar · Saldo Akhir (keputusan user 2026-12-02). Satu status per tahun, Proses sekali
- * untuk semua supplier, salah → Batal lalu Proses ulang (keputusan user 2027-01-01, lihat TutupBukuTahunan).
+ * Tampilan: Saldo Awal · masuk · keluar · Saldo Akhir (keputusan user 2026-12-02). Tab ini HANYA menampilkan
+ * angka; Proses & Batal satu klik untuk semua buku ada di ⚡tutup-buku (keputusan user 2027-01-01, TutupBukuTahunan).
  * Supplier tanpa saldo & tanpa transaksi disembunyikan dari tabel (tetap ikut diproses).
  */
 
-use App\Http\Traits\Concerns\WithTutupBukuTahunanTrait;
 use App\Support\Keuangan\TutupBukuSupplier;
 use App\Support\Keuangan\TutupBukuTahunan;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component
 {
-    use WithTutupBukuTahunanTrait;
+    /** Tahun yang ditutup, dari halaman induk. */
+    #[Locked]
+    public int $tahun = 0;
 
-    protected function jenisTutupBuku(): string
+    /** Dari halaman induk: saldo awal T+1 sudah ada → bandingkan dengan hitungan sekarang. */
+    #[Locked]
+    public bool $sudahDiproses = false;
+
+    public function mount(): void
     {
-        return TutupBukuTahunan::HUTANG_PBF;
+        abort_unless(auth()->user()?->can('keuangan.tutup-buku.lihat'), 403, 'Anda tidak memiliki akses ke Tutup Buku.');
     }
 
-    protected function barisSaldoAwal(): array
+    /** Jumlah baris yang hitungannya sekarang beda dengan saldo awal tersimpan (0 = masih sesuai). */
+    #[Computed]
+    public function jumlahBerubah(): int
     {
-        return TutupBukuSupplier::barisSaldoAwal($this->baris, $this->tahun);
-    }
-
-    protected function bersihkanHitungan(): void
-    {
-        unset($this->baris, $this->total);
+        return $this->sudahDiproses
+            ? TutupBukuTahunan::jumlahBerubah(TutupBukuTahunan::HUTANG_PBF, $this->tahun, TutupBukuSupplier::barisSaldoAwal($this->baris, $this->tahun))
+            : 0;
     }
 
     #[Computed]
@@ -62,21 +67,7 @@ new class extends Component
 ?>
 
 <div class="space-y-4">
-    <div class="flex flex-wrap items-end gap-4 p-4 border shadow-sm bg-canvas border-hairline rounded-2xl dark:bg-gray-900 dark:border-gray-700">
-        <div class="w-36 shrink-0">
-            <x-input-label value="Tahun yang ditutup" />
-            <x-text-input type="text" inputmode="numeric" maxlength="4" wire:model.live.debounce.600ms="tahunTeks" class="mt-1 font-mono text-center" />
-        </div>
-        <div class="pb-2 text-sm text-muted dark:text-gray-400">→ saldo awal hutang &amp; DP <strong class="text-ink dark:text-gray-100">{{ $tahun + 1 }}</strong></div>
-    </div>
-
-    <x-tutup-buku.status :tahun="$tahun" :status="$this->statusTutupBuku" :jumlah-berubah="$this->jumlahBerubah" />
-
-    @if ($tahun >= (int) now()->year)
-        <div class="px-4 py-2 text-sm border rounded-xl text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-200 dark:bg-amber-900/20 dark:border-amber-700">
-            Tahun {{ $tahun }} belum berakhir — angka masih akan berubah. Sebaiknya diproses awal Januari; bila diproses sekarang, Batal lalu proses ulang setelah 31 Desember.
-        </div>
-    @endif
+    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah="$this->jumlahBerubah" />
 
     @php $tot = $this->total; $tampil = $this->tampil(); @endphp
     <div class="overflow-auto border shadow-sm max-h-[60vh] bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
@@ -133,12 +124,4 @@ new class extends Component
             </tfoot>
         </table>
     </div>
-
-    <x-tutup-buku.konfirmasi :konfirmasi="$konfirmasi" judul="Hutang & DP Supplier" :tahun="$tahun" :jumlah-proses="$tot['supplier']"
-        :jumlah-batal="$this->statusTutupBuku['jumlah']">
-        <x-slot:catatanBatal>
-            <p>Saldo awal hutang dan saldo awal uang muka (DP) PBF terhapus bersama. Sampai diproses ulang,
-                saldo DP dihitung dari saldo awal tahun sebelumnya.</p>
-        </x-slot:catatanBatal>
-    </x-tutup-buku.konfirmasi>
 </div>

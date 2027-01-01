@@ -14,7 +14,7 @@ bersufiks `NONS` (`sktxn_rcvhdrnons`, `sktxn_cashouthdrnons`, `sktxn_cashouthdrt
 - Kas sumber = **cara bayar** `CB_ID` (`skacc_carabayars.acc_id`), petugas = `KASIR_ID`
   (`auth()->user()->kasir_id`, divalidasi aktif di `skmst_kasirs`). Sirus memakai `acc_id` + `emp_id` + `shift`;
   siklik **tidak punya shift** di kas keluar.
-- Saldo DP PBF = `SAH_VALUE_TOP` tahun terakhir (ditulis **Tutup Buku Hutang**, kolom baru 2 Des 2026) + setor − pakai sejak
+- Saldo DP PBF = `SAH_VALUE_TOP` tahun terakhir (ditulis **Tutup Buku Tahunan**, kolom baru 2 Des 2026) + setor − pakai sejak
   1 Jan tahun itu + Σ SEMUA opname — pola sirus. `SAH_VALUE_TOP` TANPA opname (jangan dimasukkan: opname dobel). Baris
   `SAH_VALUE_TOP` NULL (ditulis sebelum kolom ada) diabaikan → semua transaksi. Non-medis tak punya tabel saldo awal → semua transaksi.
 - `skmst_suppliers` tak punya tanda medis/nonmedis → tak ada filter jenis supplier.
@@ -42,7 +42,7 @@ DDL: `database/sql/upgrade-produksi/upgrade_siklik_php82.sql (bagian 4h)` (juga 
 - Cabang WEB di akhir daftar: BAYAR PBF TOPUP (1153 K ↔ hutang D, kas tetap), BAYAR DIMUKA PBF (kas K ↔ 1153 D),
   dan kembaran NON MEDIS. Cabang baru selalu di AKHIR (API SIKEU memakai nomor urut).
 - Penerimaan non-medis belum dijurnal (lihat docs/jurnal-keuangan.md).
-- Tutup buku hutang (`TutupBukuSupplier`) mengurangi `cashout_value + cashout_value_topup`.
+- Tutup buku hutang (`TutupBukuSupplier`) mengurangi `cashout_value + cashout_value_topup`; ditulis / dihapus bersama buku lain lewat `TutupBukuTahunan`.
 
 ## Aturan
 

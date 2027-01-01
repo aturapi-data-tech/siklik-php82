@@ -26,7 +26,7 @@ pembayaran hutang/piutang.
 **Edit Saldo** (admin) mengisi **Saldo Awal 1 Januari** secara langsung — biasanya hanya sekali, saat klinik mulai memakai
 siklik. Di jendelanya tampil pratinjau Saldo Awal · Masuk · Keluar · Saldo yang ikut berubah saat angka diketik. Tahun
 berikutnya saldo awal diisi otomatis oleh [Tutup Buku Tahunan](22-tutup-buku-tahunan.md). Jangan mengisi Edit
-Saldo tahun baru sebelum tahun lalu ditutup: tutup buku akun tahun lalu jadi terbaca **Sudah diproses** dan harus dibatalkan dulu.
+Saldo tahun baru sebelum tahun lalu ditutup: tutup buku tahun lalu (semua bagian) jadi terbaca **Sudah diproses** dan harus dibatalkan dulu.
 
 ---
 

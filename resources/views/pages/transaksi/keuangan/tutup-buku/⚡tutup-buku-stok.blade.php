@@ -4,45 +4,51 @@
  * Tutup Buku — Saldo Stok gudang (medis & non-medis) → SKTXN_SALDOAWALSTOCKS[NON] T+1. Port sirus-php82.
  * Rumus = form Oracle tktxn_pros_001 (App\Support\Keuangan\TutupBukuStok): saldo awal + masuk − keluar setahun,
  * semua produk master; HPP = harga beli master saat diproses.
- * Tampilan: Saldo Awal · Masuk (D) · Keluar (K) · Saldo Akhir (keputusan user 2026-12-02). Satu status per tahun & jenis,
- * Proses sekali untuk semua produk, salah → Batal lalu Proses ulang (keputusan user 2027-01-01, lihat TutupBukuTahunan).
+ * Tampilan: Saldo Awal · Masuk (D) · Keluar (K) · Saldo Akhir (keputusan user 2026-12-02). Tab ini HANYA menampilkan
+ * angka; Proses & Batal satu klik untuk semua buku ada di ⚡tutup-buku (keputusan user 2027-01-01, TutupBukuTahunan).
  * Produk tanpa saldo & tanpa mutasi disembunyikan dari tabel (tetap ikut diproses), maks. 500 baris tampil.
  */
 
 use Livewire\Component;
 use Livewire\Attributes\Computed;
-use App\Http\Traits\Concerns\WithTutupBukuTahunanTrait;
+use Livewire\Attributes\Locked;
 use App\Support\Keuangan\TutupBukuStok;
 use App\Support\Keuangan\TutupBukuTahunan;
 
 new class extends Component
 {
-    use WithTutupBukuTahunanTrait;
+    /** Tahun yang ditutup, dari halaman induk. */
+    #[Locked]
+    public int $tahun = 0;
+
+    /** Dari halaman induk: saldo awal T+1 sudah ada → bandingkan dengan hitungan sekarang. */
+    #[Locked]
+    public bool $sudahDiproses = false;
 
     private const MAKS_BARIS = 500;
 
     public string $jenis = TutupBukuStok::JENIS_MEDIS;
     public string $cari = '';
 
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->can('keuangan.tutup-buku.lihat'), 403, 'Anda tidak memiliki akses ke Tutup Buku.');
+    }
+
     public function updatedJenis(): void
     {
         $this->jenis = $this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuStok::JENIS_NON_MEDIS : TutupBukuStok::JENIS_MEDIS;
-        $this->segarkan();
+        unset($this->semua, $this->total, $this->jumlahBerubah);
     }
 
-    protected function jenisTutupBuku(): string
+    /** Jumlah baris yang hitungannya sekarang beda dengan saldo awal tersimpan (0 = masih sesuai). */
+    #[Computed]
+    public function jumlahBerubah(): int
     {
-        return $this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuTahunan::STOK_NON_MEDIS : TutupBukuTahunan::STOK_MEDIS;
-    }
-
-    protected function barisSaldoAwal(): array
-    {
-        return TutupBukuStok::barisSaldoAwal($this->jenis, $this->semua, $this->tahun);
-    }
-
-    protected function bersihkanHitungan(): void
-    {
-        unset($this->semua, $this->total);
+        return $this->sudahDiproses
+            ? TutupBukuTahunan::jumlahBerubah($this->jenis === TutupBukuStok::JENIS_NON_MEDIS ? TutupBukuTahunan::STOK_NON_MEDIS : TutupBukuTahunan::STOK_MEDIS, $this->tahun,
+                TutupBukuStok::barisSaldoAwal($this->jenis, $this->semua, $this->tahun))
+            : 0;
     }
 
     #[Computed]
@@ -88,24 +94,13 @@ new class extends Component
                 <x-tab :active="$jenis === 'non-medis'" wire:click="$set('jenis', 'non-medis')">Non-Medis</x-tab>
             </x-tabs>
         </div>
-        <div class="w-36 shrink-0">
-            <x-input-label value="Tahun yang ditutup" />
-            <x-text-input type="text" inputmode="numeric" maxlength="4" wire:model.live.debounce.600ms="tahunTeks" class="mt-1 font-mono text-center" />
-        </div>
-        <div class="pb-2 text-sm text-muted dark:text-gray-400">→ saldo awal stok <strong class="text-ink dark:text-gray-100">{{ $tahun + 1 }}</strong></div>
         <div class="w-56 shrink-0">
             <x-input-label value="Cari produk" />
             <x-text-input type="text" wire:model.live.debounce.400ms="cari" placeholder="Nama / kode..." class="mt-1 text-sm" />
         </div>
     </div>
 
-    <x-tutup-buku.status :tahun="$tahun" :status="$this->statusTutupBuku" :jumlah-berubah="$this->jumlahBerubah" />
-
-    @if ($tahun >= (int) now()->year)
-        <div class="px-4 py-2 text-sm border rounded-xl text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-200 dark:bg-amber-900/20 dark:border-amber-700">
-            Tahun {{ $tahun }} belum berakhir — angka masih akan berubah. Sebaiknya diproses awal Januari; bila diproses sekarang, Batal lalu proses ulang setelah 31 Desember.
-        </div>
-    @endif
+    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah="$this->jumlahBerubah" />
 
     @php $tot = $this->total; $tampil = $this->tampil(); @endphp
     @if ($tot['minus'] > 0)
@@ -158,16 +153,4 @@ new class extends Component
             <div class="px-4 py-2 text-xs text-muted dark:text-gray-400">Ditampilkan 500 baris pertama — pakai pencarian untuk produk lain. Proses tetap mencakup semua produk.</div>
         @endif
     </div>
-
-    <x-tutup-buku.konfirmasi :konfirmasi="$konfirmasi" :judul="$jenis === 'medis' ? 'Stok Medis' : 'Stok Non-Medis'" :tahun="$tahun" :jumlah-proses="$tot['produk']"
-        :jumlah-batal="$this->statusTutupBuku['jumlah']">
-        <x-slot:catatanBatal>
-            <p>Sampai diproses ulang, Kartu Stock{{ $jenis === 'medis' ? ' dan stok tersedia di administrasi obat' : '' }} {{ $tahun + 1 }}
-                berjalan tanpa saldo awal — <strong>jangan Stock Opname</strong> dulu.</p>
-            @if ($jenis === 'medis')
-                <p>Harga HPP per barang ikut terhapus. Proses ulang memakai <strong>harga beli master terbaru</strong>, bukan harga
-                    saat proses pertama — HPP {{ $tahun + 1 }} bisa berbeda.</p>
-            @endif
-        </x-slot:catatanBatal>
-    </x-tutup-buku.konfirmasi>
 </div>
