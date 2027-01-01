@@ -23,7 +23,7 @@ Cek Saldo Kas, Laba Rugi, Neraca — membaca jurnal LANGSUNG dari tabel transaks
 | `app/Support/Keuangan/MutasiStok.php` | Mutasi stok bersih per produk dari tabel transaksi langsung (RCV/SLS/RJ/SO; non-medis RCV/SO), rumus view `SKVIEW_IOSTOCKWHS[NON]`, tiap cabang query terpisah dijumlah di PHP (tanpa UNION ALL). Dipakai HPP & Tutup Buku Stok (2 Des 2026) |
 | `app/Support/Keuangan/Hpp.php` | **Tidak dipakai Laba Rugi & Neraca sejak 2 Des 2026** (keputusan user: HPP tidak diproses di menu keuangan sampai stock opname rutin; Laba Rugi hanya override manual). Masih dipakai cabang semu jurnal 1 Des & tutup buku akun. HPP tahunan = saldo awal persediaan + arus persediaan − Σ hpp_product × stok akhir (rumus `SKVIEW_SALDOAKHIRSTOCKS`, mutasi via `MutasiStok`), padanan `SKVIEW_HPPES`; disisipkan `Jurnal` sebagai cabang semu `from dual` tanggal 1 Desember (akun HPP conf 9 debit, persediaan conf 2 kredit) |
 | `app/Support/Keuangan/SaldoKas.php` | Rumus 6i `hitung_saldo_tanggal` (saldo awal tahun + arus) di atas `Jurnal`; shift tidak berpengaruh (siklik tanpa shift di jurnal, `SKTXN_SHIFTCTLS` kosong) |
-| `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` + `TutupBukuTahunan.php` | Tutup buku tahunan: rumus per jenis + satu pintu status/Proses/Batal (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
+| `app/Support/Keuangan/TutupBuku{Akun,Stok,Supplier}.php` + `TutupBukuTahunan.php` | Tutup buku tahunan: rumus per buku + satu aksi Proses/Batal untuk semuanya (menu Keuangan → Tutup Buku Tahunan, `/keuangan/tutup-buku`, hak `keuangan.tutup-buku.{lihat,ubah}`) — lihat bagian Tutup Buku |
 | `config/keuangan.php` | `akun_hutang_non_medis` (env `KEUANGAN_AKUN_HUTANG_NON_MEDIS`) untuk cabang BAYAR NON MEDIS |
 | `php artisan siklik:verif-jurnal` | Pembanding Jurnal vs view per akun tingkat baris untuk rentang pendek; jalankan setiap kali katalog berubah dan sebelum deploy ke DB lain |
 
@@ -100,11 +100,14 @@ UPDATE_HPP_ITEM / PROSES_PIUTANG / PROSES_HUTANG).
 
 **Proses / Batal (keputusan user 1 Jan 2027, menggantikan "selalu mengganti baris" 2 Des 2026)** — `TutupBukuTahunan`:
 
-- Tahun T per jenis (akun, stok medis, stok non-medis, hutang & DP PBF) hanya **Belum** / **Sudah** diproses. Sudah = ada baris T+1,
-  berapa pun, termasuk sebagian dari Saldo Kas → Edit Saldo.
-- **Proses** menulis semua baris T+1 dalam satu transaksi, ditolak bila sudah ada baris T+1. Tidak ada jalur update baris.
-- **Batal** menghapus semua baris T+1 jenis itu (isinya ke log, di dalam transaksi), ditolak bila T+2 sudah ada. Hanya tabel saldo awal.
-- Dua admin bersamaan: `LOCK TABLE … IN EXCLUSIVE MODE` lalu cek ulang (baris kosong tak bisa dikunci `FOR UPDATE`).
+- **Satu klik untuk keempat buku** (akun, stok medis, stok non-medis, hutang & DP PBF), sama dengan sirus; tab hanya menampilkan angka.
+- Tahun T hanya **Belum** / **Sudah** diproses. Sudah = ada baris T+1 di salah satu buku, termasuk dari Saldo Kas → Edit Saldo.
+- **Proses** menulis T+1 semua buku dalam satu transaksi (satu gagal = tak ada yang tertulis), ditolak bila salah satu buku sudah punya
+  baris T+1. Tidak ada jalur update baris.
+- **Batal** menghapus T+1 semua buku dalam satu transaksi, ditolak bila salah satu buku punya baris T+2. Hanya tabel saldo awal. Isi baris
+  ke log sebelum dihapus, dipecah per 500 (Monolog memotong array > 1.000 isi).
+- Dua admin bersamaan: keempat tabel dikunci dulu (`LOCK TABLE … IN EXCLUSIVE MODE NOWAIT`), baru cek & hitung (baris kosong tak bisa
+  dikunci `FOR UPDATE`). Sedang terkunci (ORA-00054) → pesan "coba lagi sebentar".
 - Catatan "data berubah" membandingkan hitungan dengan yang tersimpan; toleransi mengikuti presisi kolom (`SA_ACC_D/K` NUMBER(15) = rupiah
   bulat). HPP_PRODUCT tidak dibandingkan.
 - HPP_PRODUCT = `cost_price` saat proses; Batal → Proses ulang memakai harga terbaru. Pembacanya `Hpp::nilaiStokAkhir` tahun T+1 → jurnal

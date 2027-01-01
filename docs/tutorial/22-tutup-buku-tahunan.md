@@ -8,7 +8,8 @@
 Sekali setahun (awal Januari, setelah semua transaksi Desember selesai dicatat), saldo akhir tahun lalu dibawa menjadi
 **saldo awal tahun berikutnya**. Tanpa tutup buku, saldo kas, stok, dan hutang tahun baru dimulai dari angka yang salah.
 
-Menu **Keuangan → Tutup Buku Tahunan** punya tiga tab:
+Menu **Keuangan → Tutup Buku Tahunan** punya **satu tombol** di atas halaman untuk semuanya: sekali **Proses**, saldo akun, stok
+medis, stok non-medis, serta hutang & DP PBF ditutup bersama. Tab di bawahnya hanya untuk **melihat angka**:
 
 | Tab | Yang dibawa ke tahun berikutnya |
 |---|---|
@@ -16,8 +17,8 @@ Menu **Keuangan → Tutup Buku Tahunan** punya tiga tab:
 | **Stok** | saldo stok per barang (medis / non-medis) + HPP per barang |
 | **Hutang & DP Supplier PBF** | sisa hutang dan saldo uang muka (DP) per supplier |
 
-**Mulai dari tab Ringkasan.** Pilih tahun yang ditutup; tabel memperlihatkan semua yang dipindahkan dari saldo akhir
-ke saldo awal tahun berikutnya beserta **status** (Belum / Sudah diproses) dan jumlahnya, serta catatan **Periksa dulu** bila ada yang janggal (mis. stok yang saldo
+**Mulai dari tab Ringkasan.** Ketik tahun yang ditutup di atas; tabel memperlihatkan semua yang dipindahkan dari saldo akhir
+ke saldo awal tahun berikutnya beserta jumlahnya, serta catatan **Periksa dulu** bila ada yang janggal (mis. stok yang saldo
 akhirnya minus). Tombol **Buka** membawa ke tab yang bersangkutan. Di bawahnya tercantum yang **tidak**
 diproses di tutup buku (piutang pasien RJ, HPP) beserta alasannya.
 
@@ -28,31 +29,31 @@ diproses di tutup buku (piutang pasien RJ, HPP) beserta alasannya.
 
 ---
 
-## 1. Cara kerja (sama di ketiga tab)
+## 1. Cara kerja
 
-1. Ketik **Tahun yang ditutup** (mis. 2025 → saldo awal 2026). Angkanya langsung dihitung.
-2. Tabel menampilkan empat angka per baris:
+1. Ketik **Tahun yang ditutup** (mis. 2025 → saldo awal 2026). Angka di semua tab langsung dihitung.
+2. Tabel di tiap tab menampilkan empat angka per baris:
 
    | Saldo Awal | Masuk / Debit (D) | Keluar / Kredit (K) | **Saldo Akhir** |
    |---|---|---|---|
    | saldo awal tahun itu | penambahan setahun | pengurangan setahun | yang dibawa ke tahun berikutnya |
 
-3. Lihat **statusnya**. Satu tahun hanya punya dua keadaan:
+3. Lihat **statusnya** di atas halaman. Satu tahun hanya punya dua keadaan, berlaku untuk semua bagian sekaligus:
 
    | Status | Artinya | Tombol |
    |---|---|---|
    | **Belum diproses** | saldo awal tahun berikutnya belum ada | **Proses Tutup Buku** |
-   | **Sudah diproses** | saldo awal tahun berikutnya sudah ada, walau baru sebagian (mis. diisi lewat **Edit Saldo** di Saldo Kas) | **Batal Tutup Buku** |
+   | **Sudah diproses** | saldo awal tahun berikutnya sudah ada di salah satu bagian, walau baru satu baris (mis. diisi lewat **Edit Saldo** di Saldo Kas) | **Batal Tutup Buku** |
 
-4. **Proses Tutup Buku** → **Ya, proses**. Saldo akhir **semua baris sekaligus** menjadi saldo awal tahun berikutnya.
-   Selama sudah diproses, tahun itu tidak bisa diproses lagi.
+4. **Proses Tutup Buku** → **Ya, proses**. Saldo akhir **semua bagian sekaligus** menjadi saldo awal tahun berikutnya.
+   Bila satu bagian gagal, tidak ada yang ditulis. Selama sudah diproses, tahun itu tidak bisa diproses lagi.
 
 ### Ada yang salah sesudah diproses?
 
-Bila transaksi tahun itu berubah, muncul catatan kuning bahwa hitungan sekarang tidak sama dengan yang tersimpan. Urutannya:
+Bila transaksi tahun itu berubah, muncul catatan kuning di tab yang bersangkutan (dan di Ringkasan) bahwa hitungan sekarang tidak sama dengan yang tersimpan. Urutannya:
 
-1. **Batal Tutup Buku** → baca konfirmasinya → **Ya, hapus saldo awal**. Semua saldo awal tahun berikutnya di tab itu
-   dihapus, **termasuk koreksi manual**. Transaksi tidak disentuh; isi yang dihapus dicatat di log sistem.
+1. **Batal Tutup Buku** → baca konfirmasinya → **Ya, hapus saldo awal**. Saldo awal tahun berikutnya di
+   **semua bagian** dihapus, **termasuk koreksi manual** lewat Edit Saldo di Saldo Kas. Transaksi tidak disentuh; isi yang dihapus dicatat di log sistem.
 2. Betulkan atau hapus transaksi yang salah.
 3. **Proses** ulang.
 
@@ -62,7 +63,7 @@ Bila transaksi tahun itu berubah, muncul catatan kuning bahwa hitungan sekarang 
 - Bila tahun sesudahnya sudah diproses, batalkan tahun itu dulu. Contoh: saldo awal 2027 sudah ada → batalkan 2026 dulu, baru 2025.
 - **Stok Medis**: proses ulang mengambil **harga beli master terbaru** sebagai HPP per barang, bukan harga saat proses pertama.
 
-> Gambar di halaman ini diambil sebelum 1 Jan 2027, jadi status dan tombol Batal belum terlihat.
+> Gambar di halaman ini diambil sebelum 1 Jan 2027, jadi letak tombol dan statusnya belum sama.
 
 ![Tutup buku saldo akun](img/198-tutup-buku-akun.jpg)
 
@@ -101,6 +102,7 @@ Minus berarti ada barang **keluar tanpa penerimaan yang tercatat** — penerimaa
 ## 4. Ringkas
 
 1. Awal Januari, setelah Desember lengkap → **Tutup Buku Tahunan**
-2. Tiap tab: pilih tahun → periksa **Saldo Awal · Masuk · Keluar · Saldo Akhir** → **Proses**
-3. Ada catatan *Periksa dulu* (stok minus / neraca tak seimbang) → betulkan transaksi atau opname dulu, baru proses
-4. Salah sesudah diproses → **Batal** → betulkan transaksi → **Proses** ulang
+2. Ketik tahun → periksa **Saldo Awal · Masuk · Keluar · Saldo Akhir** di tiap tab
+3. Ada catatan *Periksa dulu* (stok minus / neraca tak seimbang) → betulkan transaksi atau opname dulu
+4. **Proses** sekali, untuk semua bagian
+5. Salah sesudah diproses → **Batal** → betulkan transaksi → **Proses** ulang
