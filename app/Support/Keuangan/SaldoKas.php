@@ -63,11 +63,11 @@ final class SaldoKas
 
         // Akun K dibaca dari baris lawan (sisi 6i), yang tidak bisa dijumlah di SQL (lihat Jurnal::sqlCabang).
         $sisi = self::sisi($dkStatus);
-        $barisList = self::baris($accId, $dkStatus, $dari, $sampai);
+        $jurnalRows = self::baris($accId, $dkStatus, $dari, $sampai);
 
         return [
-            'masuk' => (float) $barisList->sum(fn ($baris) => (float) $baris->{$sisi['debit']}),
-            'keluar' => (float) $barisList->sum(fn ($baris) => (float) $baris->{$sisi['kredit']}),
+            'masuk' => (float) $jurnalRows->sum(fn ($row) => (float) $row->{$sisi['debit']}),
+            'keluar' => (float) $jurnalRows->sum(fn ($row) => (float) $row->{$sisi['kredit']}),
         ];
     }
 

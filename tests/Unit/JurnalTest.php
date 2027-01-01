@@ -43,7 +43,7 @@ class JurnalTest extends TestCase
         (new ReflectionProperty($kelas, $properti))->setValue(null, $nilai);
     }
 
-    /** @param \Closure(string $sql, array $binding, int $urutan): array $jawab */
+    /** @param \Closure(string $sql, array $bindingList, int $urutan): array $jawab */
     private function dbTiruan(\Closure $jawab): object
     {
         $tiruan = new class($jawab)
@@ -53,11 +53,11 @@ class JurnalTest extends TestCase
 
             public function __construct(private \Closure $jawab) {}
 
-            public function select(string $sql, array $binding = []): array
+            public function select(string $sql, array $bindingList = []): array
             {
-                $this->queryList[] = [$sql, $binding];
+                $this->queryList[] = [$sql, $bindingList];
 
-                return ($this->jawab)($sql, $binding, count($this->queryList) - 1);
+                return ($this->jawab)($sql, $bindingList, count($this->queryList) - 1);
             }
 
             public function table(): object
@@ -100,9 +100,9 @@ class JurnalTest extends TestCase
         }
 
         $this->assertNotEmpty($tiruan->queryList);
-        foreach ($tiruan->queryList as [$sql, $binding]) {
+        foreach ($tiruan->queryList as [$sql, $bindingList]) {
             $this->assertDoesNotMatchRegularExpression('/\bunion\b/i', $sql);
-            $this->assertSame(substr_count($sql, '?'), count($binding), $sql);
+            $this->assertSame(substr_count($sql, '?'), count($bindingList), $sql);
             $this->assertDoesNotMatchRegularExpression('/group by\s*\(/i', $sql, 'GROUP BY subquery = ORA-22818');
         }
     }
@@ -121,20 +121,20 @@ class JurnalTest extends TestCase
     /** Urut waktu; waktu sama = urutan katalog; HPP 1 Desember sesudah transaksi jam 00:00:00. */
     public function test_baris_urut_waktu_lalu_katalog_lalu_hpp(): void
     {
-        $this->dbTiruan(fn (string $sql, array $binding, int $urutan) => match ($urutan) {
+        $this->dbTiruan(fn (string $sql, array $bindingList, int $urutan) => match ($urutan) {
             0 => [$this->barisJurnal('A akhir', '2026-12-05 09:00:00'), $this->barisJurnal('A awal', '2026-12-01 00:00:00')],
             1 => [$this->barisJurnal('B awal', '2026-12-01 00:00:00'), $this->barisJurnal('B pagi', '2026-12-01 07:00:00')],
             default => [],
         });
 
-        $barisList = Jurnal::baris(self::PERSEDIAAN, Jurnal::SISI_ACC, '2026-12-01', '2026-12-31');
+        $jurnalRows = Jurnal::baris(self::PERSEDIAAN, Jurnal::SISI_ACC, '2026-12-01', '2026-12-31');
 
-        $this->assertSame(['A awal', 'B awal', 'HPP', 'B pagi', 'A akhir'], $barisList->pluck('txn_name')->all());
-        $this->assertSame([0, 1, 2, 3, 4], $barisList->keys()->all());
+        $this->assertSame(['A awal', 'B awal', 'HPP', 'B pagi', 'A akhir'], $jurnalRows->pluck('txn_name')->all());
+        $this->assertSame([0, 1, 2, 3, 4], $jurnalRows->keys()->all());
         $this->assertEquals((object) [
             'txn_name' => 'HPP', 'txn_acc' => self::PERSEDIAAN, 'txn_acc_k' => self::HPP, 'shift' => '1',
             'txn_date' => '2026-12-01 00:00:00', 'txn_d' => 0.0, 'txn_k' => self::NILAI_HPP,
-        ], $barisList[2]);
+        ], $jurnalRows[2]);
     }
 
     public function test_hpp_pada_arus_dan_bisa_dimatikan(): void
@@ -154,20 +154,20 @@ class JurnalTest extends TestCase
     public function test_hpp_pada_sisi_lawan(): void
     {
         $this->dbTiruan(fn () => []);
-        $barisList = Jurnal::baris(self::HPP, Jurnal::SISI_ACCK, '2026-12-01', '2026-12-31');
+        $jurnalRows = Jurnal::baris(self::HPP, Jurnal::SISI_ACCK, '2026-12-01', '2026-12-31');
 
         $this->assertSame([[self::PERSEDIAAN, self::HPP, 0.0, self::NILAI_HPP]],
-            $barisList->map(fn ($baris) => [$baris->txn_acc, $baris->txn_acc_k, $baris->txn_d, $baris->txn_k])->all());
+            $jurnalRows->map(fn ($row) => [$row->txn_acc, $row->txn_acc_k, $row->txn_d, $row->txn_k])->all());
     }
 
     /** Akun D: dijumlah SQL dari baris miliknya. Akun K: dijumlah PHP dari baris lawan. Shift tidak berpengaruh. */
     public function test_saldo_kas_dua_sisi_dan_shift(): void
     {
         foreach ([null, '1', '3'] as $shift) {
-            $this->dbTiruan(fn (string $sql, array $binding, int $urutan) => $urutan === 0 ? [(object) ['acc' => self::KAS, 'd' => '300', 'k' => '120']] : []);
+            $this->dbTiruan(fn (string $sql, array $bindingList, int $urutan) => $urutan === 0 ? [(object) ['acc' => self::KAS, 'd' => '300', 'k' => '120']] : []);
             $this->assertSame(['awal' => 1000.0, 'masuk' => 300.0, 'keluar' => 120.0, 'saldo' => 1180.0], SaldoKas::rincian(self::KAS, 'D', '2026-08-31', $shift));
 
-            $this->dbTiruan(fn (string $sql, array $binding, int $urutan) => $urutan === 0
+            $this->dbTiruan(fn (string $sql, array $bindingList, int $urutan) => $urutan === 0
                 ? [(object) ['txn_date' => '2026-08-02 08:00:00', 'txn_d' => '300', 'txn_k' => null], (object) ['txn_date' => '2026-08-01 08:00:00', 'txn_d' => '0', 'txn_k' => '120']]
                 : []);
             $this->assertSame(['awal' => 40.0, 'masuk' => 120.0, 'keluar' => 300.0, 'saldo' => -140.0], SaldoKas::rincian(self::KAS, 'K', '2026-08-31', $shift));

@@ -32,44 +32,44 @@ new class extends Component
 
     /** Jumlah baris yang hitungannya sekarang beda dengan saldo awal tersimpan (0 = masih sesuai). */
     #[Computed]
-    public function jumlahBerubah(): int
+    public function jumlahSaldoBerbeda(): int
     {
         return $this->sudahDiproses
-            ? TutupBukuTahunan::jumlahBerubah(TutupBukuTahunan::HUTANG_PBF, $this->tahun, TutupBukuSupplier::barisSaldoAwal($this->baris, $this->tahun))
+            ? TutupBukuTahunan::jumlahSaldoBerbeda(TutupBukuTahunan::HUTANG_PBF, $this->tahun, TutupBukuSupplier::barisSaldoAwal($this->saldoSupplierRows, $this->tahun))
             : 0;
     }
 
     #[Computed]
-    public function baris(): array
+    public function saldoSupplierRows(): array
     {
-        return TutupBukuSupplier::pratinjau($this->tahun);
+        return TutupBukuSupplier::hitungSaldoAwalSupplierBerikutnya($this->tahun);
     }
 
     /** Baris yang ditampilkan: supplier yang punya saldo atau transaksi. */
-    public function tampil(): array
+    public function saldoSupplierTampilRows(): array
     {
-        return array_values(array_filter($this->baris, fn ($r) => abs($r['hutangAwal']) + abs($r['beli']) + abs($r['bayar'])
-            + abs($r['dpAwal']) + abs($r['setor']) + abs($r['pakaiDp']) >= 0.5));
+        return array_values(array_filter($this->saldoSupplierRows, fn ($row) => abs($row['hutangAwal']) + abs($row['beli']) + abs($row['bayar'])
+            + abs($row['dpAwal']) + abs($row['setor']) + abs($row['pakaiDp']) >= 0.5));
     }
 
     #[Computed]
-    public function total(): array
+    public function ringkasan(): array
     {
-        $b = collect($this->baris);
+        $saldoSupplierRows = collect($this->saldoSupplierRows);
 
         return [
-            'supplier' => $b->count(),
-            'hutangAwal' => $b->sum('hutangAwal'), 'beli' => $b->sum('beli'), 'bayar' => $b->sum('bayar'), 'hutangBaru' => $b->sum('hutangBaru'),
-            'dpAwal' => $b->sum('dpAwal'), 'setor' => $b->sum('setor'), 'pakaiDp' => $b->sum('pakaiDp'), 'dpBaru' => $b->sum('dpBaru'),
+            'jumlahSupplier' => $saldoSupplierRows->count(),
+            'totalHutangAwal' => $saldoSupplierRows->sum('hutangAwal'), 'totalBeli' => $saldoSupplierRows->sum('beli'), 'totalBayar' => $saldoSupplierRows->sum('bayar'), 'totalHutangAkhir' => $saldoSupplierRows->sum('hutangHitung'),
+            'totalDpAwal' => $saldoSupplierRows->sum('dpAwal'), 'totalSetor' => $saldoSupplierRows->sum('setor'), 'totalPakaiDp' => $saldoSupplierRows->sum('pakaiDp'), 'totalDpAkhir' => $saldoSupplierRows->sum('dpHitung'),
         ];
     }
 };
 ?>
 
 <div class="space-y-4">
-    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah="$this->jumlahBerubah" />
+    <x-tutup-buku.catatan-berubah :tahun="$tahun" :jumlah-berbeda="$this->jumlahSaldoBerbeda" />
 
-    @php $tot = $this->total; $tampil = $this->tampil(); @endphp
+    @php $ringkasan = $this->ringkasan; $saldoSupplierTampilRows = $this->saldoSupplierTampilRows(); @endphp
     <div class="overflow-auto border shadow-sm max-h-[60vh] bg-canvas border-hairline rounded-2xl dark:border-gray-700 dark:bg-gray-900">
         <table class="w-full min-w-full text-sm">
             <thead class="sticky top-0 z-10 text-left text-muted bg-surface-card dark:bg-gray-800 dark:text-gray-300">
@@ -90,20 +90,20 @@ new class extends Component
                 </tr>
             </thead>
             <tbody class="divide-y text-body divide-hairline dark:divide-gray-700 dark:text-gray-200">
-                @forelse ($tampil as $row)
+                @forelse ($saldoSupplierTampilRows as $row)
                     <tr wire:key="tb-supp-{{ $row['suppId'] }}" class="hover:bg-surface-soft dark:hover:bg-gray-800/60">
                         <td class="px-4 py-2">
-                            <div class="font-medium text-ink dark:text-gray-100">{{ $row['nama'] }}</div>
+                            <div class="font-medium text-ink dark:text-gray-100">{{ $row['namaSupplier'] }}</div>
                             <div class="font-mono text-xs text-muted dark:text-gray-400">{{ $row['suppId'] }}</div>
                         </td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap border-l border-hairline dark:border-gray-700">{{ number_format($row['hutangAwal'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['beli'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['bayar'], 0, ',', '.') }}</td>
-                        <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">{{ number_format($row['hutangBaru'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">{{ number_format($row['hutangHitung'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap border-l border-hairline dark:border-gray-700">{{ number_format($row['dpAwal'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['setor'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 font-mono text-right whitespace-nowrap">{{ number_format($row['pakaiDp'], 0, ',', '.') }}</td>
-                        <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">{{ number_format($row['dpBaru'], 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 font-mono font-semibold text-right whitespace-nowrap">{{ number_format($row['dpHitung'], 0, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="9" class="px-6 py-12 text-center text-muted dark:text-gray-400">Tidak ada supplier bersaldo / bertransaksi.</td></tr>
@@ -112,14 +112,14 @@ new class extends Component
             <tfoot class="sticky bottom-0 font-semibold bg-surface-card dark:bg-gray-800">
                 <tr>
                     <td class="px-4 py-2 text-ink dark:text-gray-100">Total</td>
-                    <td class="px-3 py-2 font-mono text-right border-l border-hairline dark:border-gray-700">{{ number_format($tot['hutangAwal'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['beli'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['bayar'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['hutangBaru'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right border-l border-hairline dark:border-gray-700">{{ number_format($tot['dpAwal'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['setor'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['pakaiDp'], 0, ',', '.') }}</td>
-                    <td class="px-3 py-2 font-mono text-right">{{ number_format($tot['dpBaru'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right border-l border-hairline dark:border-gray-700">{{ number_format($ringkasan['totalHutangAwal'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalBeli'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalBayar'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalHutangAkhir'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right border-l border-hairline dark:border-gray-700">{{ number_format($ringkasan['totalDpAwal'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalSetor'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalPakaiDp'], 0, ',', '.') }}</td>
+                    <td class="px-3 py-2 font-mono text-right">{{ number_format($ringkasan['totalDpAkhir'], 0, ',', '.') }}</td>
                 </tr>
             </tfoot>
         </table>

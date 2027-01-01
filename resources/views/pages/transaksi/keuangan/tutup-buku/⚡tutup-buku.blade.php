@@ -41,28 +41,28 @@ new class extends Component
     /** Tahun diketik — dipakai bila 4 digit & dalam rentang 2020..tahun ini. */
     public function updatedTahunTeks(): void
     {
-        $teks = $this->tahunTeks;
-        if (preg_match('/^\d{4}$/', $teks) && (int) $teks >= 2020 && (int) $teks <= (int) now()->year) {
-            $this->tahun = (int) $teks;
-            $this->segarkan();
+        $tahunDiketik = $this->tahunTeks;
+        if (preg_match('/^\d{4}$/', $tahunDiketik) && (int) $tahunDiketik >= 2020 && (int) $tahunDiketik <= (int) now()->year) {
+            $this->tahun = (int) $tahunDiketik;
+            $this->muatUlangRingkasan();
         }
     }
 
-    private function segarkan(): void
+    private function muatUlangRingkasan(): void
     {
-        unset($this->jumlahBerikut, $this->jumlahSesudahnya, $this->ringkasan);
+        unset($this->jumlahSaldoAwalTahunBerikutnya, $this->jumlahSaldoAwalDuaTahunLagi, $this->ringkasan);
     }
 
     /** Nama buku => jumlah baris saldo awal T+1. Ada satu baris saja = tahun ini sudah diproses. */
     #[Computed]
-    public function jumlahBerikut(): array
+    public function jumlahSaldoAwalTahunBerikutnya(): array
     {
         return TutupBukuTahunan::jumlahPerBuku($this->tahun + 1);
     }
 
     /** Nama buku => jumlah baris saldo awal T+2. Bila ada, tahun ini tidak boleh dibatalkan. */
     #[Computed]
-    public function jumlahSesudahnya(): array
+    public function jumlahSaldoAwalDuaTahunLagi(): array
     {
         return TutupBukuTahunan::jumlahPerBuku($this->tahun + 2);
     }
@@ -70,15 +70,16 @@ new class extends Component
     /** $tahunDikonfirmasi = tahun yang tertulis di dialog. */
     public function proses(int $tahunDikonfirmasi): void
     {
-        $this->jalankan('proses', $tahunDikonfirmasi);
+        $this->jalankanTutupBuku('proses', $tahunDikonfirmasi);
     }
 
     public function batalTutupBuku(int $tahunDikonfirmasi): void
     {
-        $this->jalankan('batal', $tahunDikonfirmasi);
+        $this->jalankanTutupBuku('batal', $tahunDikonfirmasi);
     }
 
-    private function jalankan(string $aksi, int $tahunDikonfirmasi): void
+    /** $aksiTutupBuku: 'proses' | 'batal'; nilai lain ditolak match, tidak pernah jatuh ke batal. */
+    private function jalankanTutupBuku(string $aksiTutupBuku, int $tahunDikonfirmasi): void
     {
         if (! auth()->user()?->can('keuangan.tutup-buku.ubah')) {
             $this->dispatch('toast', type: 'error', message: 'Anda tidak memiliki akses untuk memproses atau membatalkan tutup buku.');
@@ -92,12 +93,15 @@ new class extends Component
             return;
         }
 
-        $konteksLog = ['aksi' => $aksi, 'tahun_ditutup' => $this->tahun, 'user' => auth()->user()?->myuser_code];
+        $konteksLog = ['aksi' => $aksiTutupBuku, 'tahun_ditutup' => $this->tahun, 'user' => auth()->user()?->myuser_code];
         set_time_limit(300); // keempat buku dihitung berurutan
         try {
-            $jumlahPerBuku = $aksi === 'proses' ? TutupBukuTahunan::proses($this->tahun) : TutupBukuTahunan::batal($this->tahun);
+            $jumlahPerBuku = match ($aksiTutupBuku) {
+                'proses' => TutupBukuTahunan::proses($this->tahun),
+                'batal' => TutupBukuTahunan::batal($this->tahun),
+            };
         } catch (\DomainException $e) {
-            $this->segarkan();
+            $this->muatUlangRingkasan();
             $this->dispatch('toast', type: 'warning', message: $e->getMessage());
 
             return;
@@ -109,11 +113,12 @@ new class extends Component
         }
 
         Log::info('Tutup buku tahunan', $konteksLog + ['baris' => $jumlahPerBuku]);
-        $this->segarkan();
-        $jumlah = number_format(array_sum($jumlahPerBuku), 0, ',', '.');
-        $this->dispatch('toast', type: 'success', message: $aksi === 'proses'
-            ? "Tutup buku {$this->tahun} selesai: {$jumlah} baris saldo awal ".($this->tahun + 1).' tersimpan.'
-            : "Tutup buku {$this->tahun} dibatalkan: {$jumlah} baris saldo awal ".($this->tahun + 1).' dihapus. Betulkan datanya, lalu proses ulang.');
+        $this->muatUlangRingkasan();
+        $teksJumlahBaris = number_format(array_sum($jumlahPerBuku), 0, ',', '.');
+        $this->dispatch('toast', type: 'success', message: match ($aksiTutupBuku) {
+            'proses' => "Tutup buku {$this->tahun} selesai: {$teksJumlahBaris} baris saldo awal ".($this->tahun + 1).' tersimpan.',
+            'batal' => "Tutup buku {$this->tahun} dibatalkan: {$teksJumlahBaris} baris saldo awal ".($this->tahun + 1).' dihapus. Betulkan datanya, lalu proses ulang.',
+        });
     }
 
     public function setTab(string $tab): void
@@ -127,44 +132,44 @@ new class extends Component
      * Ringkasan per buku: jumlah baris dan catatan bila ada yang perlu diperiksa dulu (stok minus /
      * neraca tak seimbang) atau datanya berubah sesudah diproses. Hanya membaca (tidak menulis).
      *
-     * @return list<array{tab: string, nama: string, isi: string, total: int, berubah: int, catatan: string}>
+     * @return list<array{tab: string, namaBuku: string, keterangan: string, jumlahBaris: int, jumlahBerbeda: int, catatan: string}>
      */
     #[Computed]
     public function ringkasan(): array
     {
         $tahun = $this->tahun;
-        $akun = TutupBukuAkun::pratinjau($tahun);
-        $selisihDK = collect($akun)->where('dk', 'D')->sum('baru') - collect($akun)->where('dk', 'K')->sum('baru');
-        $stokMedis = TutupBukuStok::pratinjau(TutupBukuStok::JENIS_MEDIS, $tahun);
-        $stokNonMedis = TutupBukuStok::pratinjau(TutupBukuStok::JENIS_NON_MEDIS, $tahun);
+        $saldoAkunRows = TutupBukuAkun::hitungSaldoAwalAkunBerikutnya($tahun);
+        $selisihDebitKredit = collect($saldoAkunRows)->where('sisiDebitKredit', 'D')->sum('saldoHitung') - collect($saldoAkunRows)->where('sisiDebitKredit', 'K')->sum('saldoHitung');
+        $stokMedisRows = TutupBukuStok::hitungStokAwalBerikutnya(TutupBukuStok::JENIS_MEDIS, $tahun);
+        $stokNonMedisRows = TutupBukuStok::hitungStokAwalBerikutnya(TutupBukuStok::JENIS_NON_MEDIS, $tahun);
 
         return [
-            ['tab' => 'akun', 'nama' => 'Saldo Akun (Kas & Neraca)', 'isi' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan',
-                'catatan' => abs($selisihDK) >= 1 ? 'Debit − Kredit belum seimbang: '.number_format($selisihDK, 0, ',', '.') : '']
-                + $this->keadaan(TutupBukuTahunan::AKUN, $tahun, TutupBukuAkun::barisSaldoAwal($akun, $tahun)),
-            ['tab' => 'stok', 'nama' => 'Stok Medis', 'isi' => 'saldo stok per obat/BMHP', 'catatan' => $this->catatanStokMinus($stokMedis)]
-                + $this->keadaan(TutupBukuTahunan::STOK_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, $stokMedis, $tahun)),
-            ['tab' => 'stok', 'nama' => 'Stok Non-Medis', 'isi' => 'saldo stok per barang non-medis', 'catatan' => $this->catatanStokMinus($stokNonMedis)]
-                + $this->keadaan(TutupBukuTahunan::STOK_NON_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, $stokNonMedis, $tahun)),
-            ['tab' => 'supplier', 'nama' => 'Hutang & DP Supplier PBF', 'isi' => 'sisa hutang & saldo uang muka (DP) per supplier', 'catatan' => '']
-                + $this->keadaan(TutupBukuTahunan::HUTANG_PBF, $tahun, TutupBukuSupplier::barisSaldoAwal(TutupBukuSupplier::pratinjau($tahun), $tahun)),
+            ['tab' => 'akun', 'namaBuku' => 'Saldo Akun (Kas & Neraca)', 'keterangan' => 'kas, piutang, persediaan, uang muka, hutang, modal, laba berjalan',
+                'catatan' => abs($selisihDebitKredit) >= 1 ? 'Debit − Kredit belum seimbang: '.number_format($selisihDebitKredit, 0, ',', '.') : '']
+                + $this->hitungJumlahBaris(TutupBukuTahunan::AKUN, $tahun, TutupBukuAkun::barisSaldoAwal($saldoAkunRows, $tahun)),
+            ['tab' => 'stok', 'namaBuku' => 'Stok Medis', 'keterangan' => 'saldo stok per obat/BMHP', 'catatan' => $this->catatanStokMinus($stokMedisRows)]
+                + $this->hitungJumlahBaris(TutupBukuTahunan::STOK_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_MEDIS, $stokMedisRows, $tahun)),
+            ['tab' => 'stok', 'namaBuku' => 'Stok Non-Medis', 'keterangan' => 'saldo stok per barang non-medis', 'catatan' => $this->catatanStokMinus($stokNonMedisRows)]
+                + $this->hitungJumlahBaris(TutupBukuTahunan::STOK_NON_MEDIS, $tahun, TutupBukuStok::barisSaldoAwal(TutupBukuStok::JENIS_NON_MEDIS, $stokNonMedisRows, $tahun)),
+            ['tab' => 'supplier', 'namaBuku' => 'Hutang & DP Supplier PBF', 'keterangan' => 'sisa hutang & saldo uang muka (DP) per supplier', 'catatan' => '']
+                + $this->hitungJumlahBaris(TutupBukuTahunan::HUTANG_PBF, $tahun, TutupBukuSupplier::barisSaldoAwal(TutupBukuSupplier::hitungSaldoAwalSupplierBerikutnya($tahun), $tahun)),
         ];
     }
 
-    /** @return array{total: int, berubah: int} */
-    private function keadaan(string $namaBuku, int $tahun, array $barisSaldoAwal): array
+    /** @return array{jumlahBaris: int, jumlahBerbeda: int} */
+    private function hitungJumlahBaris(string $namaBuku, int $tahun, array $saldoAwalRows): array
     {
         return [
-            'total' => count($barisSaldoAwal),
-            'berubah' => array_sum($this->jumlahBerikut) > 0 ? TutupBukuTahunan::jumlahBerubah($namaBuku, $tahun, $barisSaldoAwal) : 0,
+            'jumlahBaris' => count($saldoAwalRows),
+            'jumlahBerbeda' => array_sum($this->jumlahSaldoAwalTahunBerikutnya) > 0 ? TutupBukuTahunan::jumlahSaldoBerbeda($namaBuku, $tahun, $saldoAwalRows) : 0,
         ];
     }
 
-    private function catatanStokMinus(array $pratinjau): string
+    private function catatanStokMinus(array $stokProdukRows): string
     {
-        $minus = count(array_filter($pratinjau, fn ($produk) => $produk['whBaru'] < 0));
+        $jumlahStokMinus = count(array_filter($stokProdukRows, fn ($row) => $row['stokGudangHitung'] < 0));
 
-        return $minus > 0 ? "{$minus} produk saldo akhirnya minus" : '';
+        return $jumlahStokMinus > 0 ? "{$jumlahStokMinus} produk saldo akhirnya minus" : '';
     }
 };
 ?>
@@ -175,16 +180,16 @@ new class extends Component
 
     <div class="px-6 pt-2 pb-6 space-y-4 bg-surface-soft dark:bg-gray-800 min-h-[calc(100vh-5rem)]">
         @php
-            $jumlahBerikut = $this->jumlahBerikut;
-            $sudahDiproses = array_sum($jumlahBerikut) > 0;
-            $bukuKosong = implode(', ', array_keys($jumlahBerikut, 0, true));
-            $alasanTolakBatal = $sudahDiproses ? TutupBukuTahunan::alasanTolakBatal($tahun, $jumlahBerikut, $this->jumlahSesudahnya) : null;
-            $pesanBatal = number_format(array_sum($jumlahBerikut), 0, ',', '.') . ' baris saldo awal ' . ($tahun + 1)
-                . ' di SEMUA buku akan dihapus: ' . implode(', ', array_keys($jumlahBerikut)) . '. Koreksi manual ikut terhapus, termasuk Edit Saldo di Saldo Kas.'
+            $jumlahSaldoAwalTahunBerikutnya = $this->jumlahSaldoAwalTahunBerikutnya;
+            $sudahDiproses = array_sum($jumlahSaldoAwalTahunBerikutnya) > 0;
+            $bukuKosong = implode(', ', array_keys($jumlahSaldoAwalTahunBerikutnya, 0, true));
+            $alasanTolakBatal = $sudahDiproses ? TutupBukuTahunan::alasanTolakBatal($tahun, $jumlahSaldoAwalTahunBerikutnya, $this->jumlahSaldoAwalDuaTahunLagi) : null;
+            $pesanBatal = number_format(array_sum($jumlahSaldoAwalTahunBerikutnya), 0, ',', '.') . ' baris saldo awal ' . ($tahun + 1)
+                . ' di SEMUA buku akan dihapus: ' . implode(', ', array_keys($jumlahSaldoAwalTahunBerikutnya)) . '. Koreksi manual ikut terhapus, termasuk Edit Saldo di Saldo Kas.'
                 . ' Transaksi tidak disentuh. HPP stok medis ikut terhapus; proses ulang memakai harga beli master terbaru, jadi HPP ' . ($tahun + 1)
                 . ' bisa berubah. Segera proses ulang: sampai itu dilakukan, kas, neraca, dan stok ' . ($tahun + 1)
                 . ' berjalan tanpa saldo awal, jadi jangan Opname Kas atau Stock Opname dulu.';
-            $pesanProses = 'Saldo akhir ' . $tahun . ' menjadi saldo awal ' . ($tahun + 1) . ' untuk semua buku sekaligus: ' . implode(', ', array_keys($jumlahBerikut))
+            $pesanProses = 'Saldo akhir ' . $tahun . ' menjadi saldo awal ' . ($tahun + 1) . ' untuk semua buku sekaligus: ' . implode(', ', array_keys($jumlahSaldoAwalTahunBerikutnya))
                 . '. HPP stok medis memakai harga beli master saat ini. Proses memakan waktu beberapa saat.';
         @endphp
 
@@ -197,7 +202,7 @@ new class extends Component
             <div class="flex-1 min-w-0 text-sm text-body dark:text-gray-300">
                 @if ($sudahDiproses)
                     <div class="text-2xl font-semibold text-emerald-800 dark:text-emerald-300">Sudah diproses</div>
-                    <div>Saldo awal {{ $tahun + 1 }} tersimpan: @foreach ($jumlahBerikut as $namaBuku => $jumlahBaris){{ $loop->first ? '' : ' · ' }}{{ $namaBuku }} {{ number_format($jumlahBaris, 0, ',', '.') }}@endforeach baris.</div>
+                    <div>Saldo awal {{ $tahun + 1 }} tersimpan: @foreach ($jumlahSaldoAwalTahunBerikutnya as $namaBuku => $jumlahBaris){{ $loop->first ? '' : ' · ' }}{{ $namaBuku }} {{ number_format($jumlahBaris, 0, ',', '.') }}@endforeach baris.</div>
                     @if ($bukuKosong !== '')
                         <div class="mt-1 font-medium text-amber-800 dark:text-amber-200">Masih kosong: {{ $bukuKosong }}. Bila seharusnya berisi, Batal lalu Proses ulang.</div>
                     @endif
@@ -206,7 +211,7 @@ new class extends Component
                     @endif
                 @else
                     <div class="text-2xl font-semibold text-ink dark:text-gray-100">Belum diproses</div>
-                    <div>Satu kali Proses menulis saldo awal {{ $tahun + 1 }} untuk {{ implode(', ', array_keys($jumlahBerikut)) }}.</div>
+                    <div>Satu kali Proses menulis saldo awal {{ $tahun + 1 }} untuk {{ implode(', ', array_keys($jumlahSaldoAwalTahunBerikutnya)) }}.</div>
                 @endif
                 <span wire:loading wire:target="tahunTeks" class="text-muted"><x-loading /> Menghitung...</span>
             </div>
@@ -276,26 +281,26 @@ new class extends Component
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($this->ringkasan as $r)
+                        @foreach ($this->ringkasan as $row)
                             <tr wire:key="tb-ringkasan-{{ $loop->index }}">
                                 <td>
-                                    <div class="font-medium text-ink dark:text-gray-100">{{ $r['nama'] }}</div>
-                                    <div class="text-xs text-muted dark:text-gray-400">{{ $r['isi'] }}</div>
+                                    <div class="font-medium text-ink dark:text-gray-100">{{ $row['namaBuku'] }}</div>
+                                    <div class="text-xs text-muted dark:text-gray-400">{{ $row['keterangan'] }}</div>
                                 </td>
-                                <td class="font-mono text-right">{{ number_format($r['total'], 0, ',', '.') }}</td>
+                                <td class="font-mono text-right">{{ number_format($row['jumlahBaris'], 0, ',', '.') }}</td>
                                 <td>
-                                    @if ($r['total'] === 0)
+                                    @if ($row['jumlahBaris'] === 0)
                                         <x-badge variant="gray">Tidak ada data</x-badge>
-                                    @elseif ($r['berubah'] > 0)
+                                    @elseif ($row['jumlahBerbeda'] > 0)
                                         <x-badge variant="warning">Data berubah — Batal lalu Proses ulang</x-badge>
-                                    @elseif ($r['catatan'] !== '')
-                                        <x-badge variant="danger">Periksa dulu — {{ $r['catatan'] }}</x-badge>
+                                    @elseif ($row['catatan'] !== '')
+                                        <x-badge variant="danger">Periksa dulu — {{ $row['catatan'] }}</x-badge>
                                     @else
                                         <span class="text-xs text-muted dark:text-gray-400">—</span>
                                     @endif
                                 </td>
                                 <td class="text-right">
-                                    <x-secondary-button wire:click="setTab('{{ $r['tab'] }}')" class="!px-3 !py-1.5 !text-xs">
+                                    <x-secondary-button wire:click="setTab('{{ $row['tab'] }}')" class="!px-3 !py-1.5 !text-xs">
                                         <x-ikon nama="lihat" /> Buka
                                     </x-secondary-button>
                                 </td>
